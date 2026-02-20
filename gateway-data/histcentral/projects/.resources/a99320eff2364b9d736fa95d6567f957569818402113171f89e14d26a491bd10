@@ -1,0 +1,195 @@
+{
+  "custom": {},
+  "params": {},
+  "props": {
+    "defaultSize": {
+      "width": 1055
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tprovider\u003d\"default\"\n\tself.parent.switchHistory(provider)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_0"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{[histedge_edge]Random/RandomDouble0.historyEnabled}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "fallbackDelay": 2.5,
+                "mode": "direct",
+                "tagPath": "[default]Random/RandomDouble0.HistoryEnabled"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "This Gateway: History OFF"
+                    },
+                    {
+                      "input": false,
+                      "output": "This Gateway: History ON"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "tag"
+            }
+          }
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\t#randomLoop\n\tprovider\u003d\"histedge_edge\"\n\tself.parent.switchHistory(provider)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_1"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{[default]Random/RandomDouble0.historyEnabled}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "fallbackDelay": 2.5,
+                "mode": "direct",
+                "tagPath": "[histedge_edge]Random/RandomDouble0.HistoryEnabled"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "Edge Gateway: History OFF"
+                    },
+                    {
+                      "input": false,
+                      "output": "Edge Gateway: History ON"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "tag"
+            }
+          }
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "meta": {
+          "name": "PowerChart"
+        },
+        "position": {
+          "basis": "600px",
+          "grow": 1
+        },
+        "props": {
+          "config": {
+            "endDate": {
+              "$": [
+                "ts",
+                0,
+                1771608320840
+              ],
+              "$ts": 1475121540000
+            },
+            "measureOfTime": "minutes",
+            "mode": "historical",
+            "startDate": {
+              "$": [
+                "ts",
+                0,
+                1771608320840
+              ],
+              "$ts": 1472771786000
+            },
+            "unitOfTime": 30,
+            "visibility": {
+              "showTagBrowser": true
+            }
+          },
+          "interaction": {
+            "chartZoomLevel": 1,
+            "panAndZoom": {
+              "freeRange": true
+            },
+            "rangeZoomLevel": 1
+          }
+        },
+        "type": "ia.chart.powerchart"
+      }
+    ],
+    "custom": {
+      "tags": "value"
+    },
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [
+        {
+          "name": "switchHistory",
+          "params": [
+            "provider"
+          ],
+          "script": "\tdefaultSetting\u003dsystem.tag.readBlocking([\"[{}]Random/RandomDouble0.HistoryEnabled\".format(provider)])[0].value\n\t\n\ttagPaths\u003d[]\n\tvalues\u003d[]\n\tfor x in range(10):\n\t\ttagPaths.append(\"[{}]Random/RandomDouble{}.HistoryEnabled\".format(provider,x))\n\t\ttagPaths.append(\"[{}]Realistic/Realistic{}.HistoryEnabled\".format(provider,x))\n\t\tvalues.append(not defaultSetting)\n\t\tvalues.append(not defaultSetting)\n\t\tsystem.tag.writeBlocking(tagPaths, values)"
+        }
+      ],
+      "extensionFunctions": null,
+      "messageHandlers": []
+    },
+    "type": "ia.container.flex"
+  }
+}

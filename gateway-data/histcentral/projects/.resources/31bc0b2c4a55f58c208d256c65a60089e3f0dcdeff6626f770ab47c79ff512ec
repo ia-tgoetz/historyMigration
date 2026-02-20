@@ -1,0 +1,539 @@
+{
+  "custom": {},
+  "params": {
+    "enableDropdowns": true,
+    "filterList": [],
+    "gateways": [
+      {
+        "name": "histcentral"
+      }
+    ],
+    "headerText": "",
+    "historyProvider": "",
+    "likeTagName": "",
+    "map": null,
+    "selectedGateway": null,
+    "tagId": ""
+  },
+  "propConfig": {
+    "params.enableDropdowns": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.filterList": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.gateways": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.headerText": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.historyProvider": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.likeTagName": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.map": {
+      "binding": {
+        "config": {
+          "path": "/root/tagProviderDropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.selectedGateway": {
+      "binding": {
+        "config": {
+          "path": "/root/gatewayDropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.tagId": {
+      "binding": {
+        "config": {
+          "path": "/root/Radio/RadioGroup.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 328,
+      "width": 648
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.headerText"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "2px"
+          },
+          "textStyle": {
+            "textAlign": "center"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "gatewayDropdown",
+          "tooltip": {
+            "text": "Mapping Cannot Be Executed Across Different History Providers"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.params.enableDropdowns}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "path": "view.params.enableDropdowns"
+              },
+              "type": "property"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.params.gateways"
+              },
+              "transforms": [
+                {
+                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn options\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x[\u0027name\u0027],\n\t\t\t  \"label\": x[\u0027name\u0027]\n\t\t\t} )\n\treturn options",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": " \"Select Mapped Gateway (\"+len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": null
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "tagProviderDropdown",
+          "tooltip": {
+            "text": "Mapping Cannot Be Executed Across Different History Providers"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.params.enableDropdowns}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "path": "view.params.enableDropdowns"
+              },
+              "type": "property"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "parameters": {
+                  "database": "{view.params.historyProvider}",
+                  "gatewayName": "{../gatewayDropdown.props.value}"
+                },
+                "queryPath": "Exchange/HistoryMigration/UI/GetProviderMapByGateway",
+                "returnFormat": "json"
+              },
+              "transforms": [
+                {
+                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn []\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x,\n\t\t\t  \"label\": x[\u0027provider\u0027]\n\t\t\t} )\n\treturn options\n\t",
+                  "type": "script"
+                }
+              ],
+              "type": "query"
+            },
+            "onChange": {
+              "enabled": null,
+              "script": "\tif len(currentValue.value)\u003d\u003d0:\n\t\tself.props.value\u003dNone"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": "\"Select Tag Provider (\"+len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": null
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "Search"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.likeTagName"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "deferUpdates": false,
+          "placeholder": "Like Tag Path Search...",
+          "spellcheck": false,
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "meta": {
+                  "name": "NumericEntryField"
+                },
+                "position": {
+                  "basis": "40px",
+                  "shrink": 0
+                },
+                "props": {
+                  "inputBounds": {
+                    "maximum": 10,
+                    "minimum": 0
+                  },
+                  "style": {
+                    "marginRight": "2px"
+                  },
+                  "value": 0
+                },
+                "type": "ia.input.numeric-entry-field"
+              },
+              {
+                "meta": {
+                  "name": "Label"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "text": "Match Parent Folder Levels",
+                  "textStyle": {
+                    "marginLeft": "2px",
+                    "marginRight": "2px",
+                    "textAlign": "right"
+                  }
+                },
+                "type": "ia.display.label"
+              }
+            ],
+            "meta": {
+              "name": "Like",
+              "tooltip": {}
+            },
+            "position": {
+              "grow": 1,
+              "shrink": 0
+            },
+            "propConfig": {
+              "meta.tooltip.enabled": {
+                "binding": {
+                  "config": {
+                    "path": ".../Search.props.text"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn value is not None and value!\u003d\"\"",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "meta.tooltip.text": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "depth": "{./NumericEntryField.props.value}",
+                      "likeTagName": "{.../Search.props.text}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn \u0027Searching for: \"{}\"\u0027.format(\"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]))",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              },
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "expression": "{.../Search.props.text}!\u003d\"\" \u0026\u0026 {.../Search.props.text}!\u003dNull"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "props": {
+              "alignItems": "center",
+              "style": {
+                "paddingBottom": "2px"
+              }
+            },
+            "type": "ia.container.flex"
+          },
+          {
+            "meta": {
+              "name": "ShowAlreadyMapped"
+            },
+            "props": {
+              "checkedIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              },
+              "indeterminateIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              },
+              "style": {
+                "marginRight": "16px"
+              },
+              "text": "Show Already Mapped",
+              "uncheckedIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              }
+            },
+            "type": "ia.input.checkbox"
+          },
+          {
+            "meta": {
+              "name": "ShowRetired"
+            },
+            "props": {
+              "checkedIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              },
+              "indeterminateIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              },
+              "text": "Show Retired Tags",
+              "uncheckedIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              }
+            },
+            "type": "ia.input.checkbox"
+          }
+        ],
+        "meta": {
+          "name": "CheckBoxes"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "props": {
+          "justify": "flex-end",
+          "style": {
+            "paddingLeft": "2px",
+            "paddingTop": "2px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "RadioGroup"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "custom.query": {
+                "binding": {
+                  "config": {
+                    "parameters": {
+                      "database": "{view.params.historyProvider}",
+                      "logicalId": "{.../tagProviderDropdown.props.value.logicalid}",
+                      "retired": "{.../CheckBoxes/ShowRetired.props.selected}"
+                    },
+                    "queryPath": "Exchange/HistoryMigration/UI/GetTagsByLogicalId",
+                    "returnFormat": "json"
+                  },
+                  "type": "query"
+                }
+              },
+              "props.radios": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "depth": "{.../CheckBoxes/Like/NumericEntryField.props.value}",
+                      "filterList": "{view.params.filterList}",
+                      "likeTagName": "{.../Search.props.text}",
+                      "mapFilter": "{.../CheckBoxes/ShowAlreadyMapped.props.selected}",
+                      "queryResults": "{this.custom.query}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None:\n\t\treturn []\n\tfor x in queryResults:\n\t\t\n\t\t\n\t\t\n\t\tif value[\u0027mapFilter\u0027] or (x[\u0027id\u0027] not in value[\u0027filterList\u0027] and not value[\u0027mapFilter\u0027]):\n\t\t\ttext\u003d\u0027{}: (tagid:{})\u0027.format(x[\u0027tagpath\u0027],x[\u0027id\u0027])\n\t\t\tif x[\u0027retired\u0027] is not None:\n\t\t\t\ttext+\u003d\u0027 (RETIRED TAG)\u0027\n\t\t\t\n\t\t\tif value[\u0027likeTagName\u0027] is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and \"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]).lower() in str(x[\u0027tagpath\u0027].lower())):\n\t\t\t\n\t\t\t\tradios.append({\n\t\t\t\t  \"text\": text,\n\t\t\t\t  \"selected\": False,\n\t\t\t\t  \"value\": {\"tagid\":x[\u0027id\u0027], \"tagpath\": x[\u0027tagpath\u0027]}\n\t\t\t\t})\n\t\t\n\treturn radios",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "align": "start",
+              "index": null,
+              "orientation": "column",
+              "radioStyle": {
+                "fontSize": "12px",
+                "marginBottom": "1px",
+                "marginTop": "1px",
+                "paddingBottom": "1px",
+                "paddingTop": "1px"
+              },
+              "selectedIcon": {
+                "style": {
+                  "height": "15px",
+                  "width": "15px"
+                }
+              },
+              "style": {
+                "whiteSpace": "nowrap"
+              },
+              "unselectedIcon": {
+                "style": {
+                  "height": "16px",
+                  "width": "16px"
+                }
+              },
+              "value": ""
+            },
+            "type": "ia.input.radio-group"
+          }
+        ],
+        "meta": {
+          "name": "Radio"
+        },
+        "position": {
+          "basis": "200px"
+        },
+        "props": {
+          "direction": "column"
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "backgroundColor": "--neutral-30",
+        "fontSize": "12px",
+        "margin": "4px",
+        "padding": "4px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

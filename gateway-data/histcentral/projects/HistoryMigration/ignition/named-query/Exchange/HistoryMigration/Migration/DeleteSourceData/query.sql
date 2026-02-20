@@ -1,0 +1,1 @@
+DELETE FROM {sourceTable} WHERE tagid = :oldTagId

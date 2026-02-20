@@ -1,0 +1,105 @@
+services:
+  histcentral:
+    image: inductiveautomation/ignition:${IGN_VERSION}
+    container_name: ${IGN_CONTAINER}
+    hostname: ${IGN_HOSTNAME}
+    user: 0:0
+    volumes:
+      # Ignition data
+      - ignhistcentral:/usr/local/bin/ignition/data.
+      - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${IGN_HOSTNAME}
+    environment:
+      ACCEPT_IGNITION_EULA: 'Y'
+      GATEWAY_ADMIN_USERNAME: ${IGN_USERNAME}
+      GATEWAY_ADMIN_PASSWORD: ${IGN_PASSWORD}
+      IGNITION_EDITION: ${IGN_EDITION}
+      TZ: ${IGN_TZ:-America/New_York}
+      DISABLE_QUICKSTART: ${ING_SKIP_QUICKSTART}
+    command: >
+      -n ${IGN_GATEWAY_NAME}
+      -h 80
+      -s 443
+      -a ${IGN_HOSTNAME}
+      --
+      wrapper.java.maxmemory=4096
+      wrapper.java.initmemory=4096
+      -Dignition.projects.scanFrequency=10
+    networks:
+      - default
+  histedge:
+    image: inductiveautomation/ignition:${IGN_VERSION}
+    container_name: ${IGN_CONTAINER2}
+    hostname: ${IGN_HOSTNAME2}
+    user: 0:0
+    volumes:
+      # Ignition data
+      - ./gateway-data/histedge/projects:/usr/local/bin/ignition/data/projects
+      - ignhistedge:/usr/local/bin/ignition/data
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${IGN_HOSTNAME2}
+    environment:
+      ACCEPT_IGNITION_EULA: 'Y'
+      GATEWAY_ADMIN_USERNAME: ${IGN_USERNAME}
+      GATEWAY_ADMIN_PASSWORD: ${IGN_PASSWORD}
+      IGNITION_EDITION: edge
+      TZ: ${IGN_TZ:-America/New_York}
+      DISABLE_QUICKSTART: ${ING_SKIP_QUICKSTART}
+    command: >
+      -n ${IGN_GATEWAY_NAME2}
+      -h 80
+      -s 443
+      -a ${IGN_HOSTNAME2}
+      --
+      -Dignition.projects.scanFrequency=10
+    networks:
+      - default
+
+  pgHist:
+    image: postgres
+    hostname: ${POSTG_HOSTNAME}
+    container_name: ${POSTG_CONTAINER}
+    volumes:
+      - pgHist:/var/lib/postgresql/data
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${POSTG_HOSTNAME}
+    environment:
+      POSTGRES_DB: ${POSTG_DB}
+      POSTGRES_USER: ${POSTG_USER}
+      POSTGRES_PASSWORD: ${POSTG_PASSWORD}
+      TZ: ${IGN_TZ:-America/New_York}
+    networks:
+      - default
+      
+  mySqlHist:
+    image: mysql:latest  # Or a specific version like mysql:8.0
+    hostname: ${MYSQL_HOSTNAME}
+    container_name: ${MYSQL_CONTAINER}
+    volumes:
+      - mysqlData:/var/lib/mysql
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mysql.rule=Host(`${MYSQL_HOSTNAME}`)
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DB}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD} # MySQL requires a root password
+      TZ: ${IGN_TZ:-America/New_York}
+    networks:
+      - default
+
+networks:
+  default:
+    external: true
+    name: proxy
+    driver: bridge
+volumes:
+  ignhistcentral:
+  ignhistedge:
+  pgHist:
+  mysqlData:
