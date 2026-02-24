@@ -1,6 +1,14 @@
 {
   "custom": {},
-  "params": {},
+  "params": {
+    "historyMap": []
+  },
+  "propConfig": {
+    "params.historyMap": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
   "props": {
     "defaultSize": {
       "width": 1055
@@ -132,29 +140,73 @@
           "basis": "600px",
           "grow": 1
         },
+        "propConfig": {
+          "props.pens[0].data.source": {
+            "binding": {
+              "config": {
+                "path": "../Table.props.selection.data[0].Target"
+              },
+              "overlayOptOut": true,
+              "type": "property"
+            }
+          },
+          "props.pens[0].enabled": {
+            "binding": {
+              "config": {
+                "path": "../Table.props.selection.data[0].Target"
+              },
+              "overlayOptOut": true,
+              "transforms": [
+                {
+                  "code": "\treturn value is not None",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.pens[1].data.source": {
+            "binding": {
+              "config": {
+                "path": "../Table.props.selection.data[0].Source"
+              },
+              "overlayOptOut": true,
+              "type": "property"
+            }
+          },
+          "props.pens[1].enabled": {
+            "binding": {
+              "config": {
+                "path": "../Table.props.selection.data[0].Source"
+              },
+              "overlayOptOut": true,
+              "transforms": [
+                {
+                  "code": "\treturn value is not None",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
         "props": {
           "config": {
-            "endDate": {
+            "rangeEndDate": {
               "$": [
                 "ts",
                 0,
-                1771608320840
+                1771951170370
               ],
-              "$ts": 1475121540000
+              "$ts": 1771951074353
             },
-            "measureOfTime": "minutes",
-            "mode": "historical",
-            "startDate": {
+            "rangeStartDate": {
               "$": [
                 "ts",
                 0,
-                1771608320840
+                1771951170370
               ],
-              "$ts": 1472771786000
-            },
-            "unitOfTime": 30,
-            "visibility": {
-              "showTagBrowser": true
+              "$ts": 1771922370353
             }
           },
           "interaction": {
@@ -163,9 +215,171 @@
               "freeRange": true
             },
             "rangeZoomLevel": 1
-          }
+          },
+          "pens": [
+            {
+              "axis": "",
+              "data": {
+                "aggregateMode": "default"
+              },
+              "display": {
+                "breakLine": true,
+                "interpolation": "curveLinear",
+                "radius": 3,
+                "styles": {
+                  "highlighted": {
+                    "fill": {
+                      "color": "#63BEA2",
+                      "opacity": 1
+                    },
+                    "stroke": {
+                      "color": "#63BEA2",
+                      "dashArray": 0,
+                      "opacity": 1,
+                      "width": 1
+                    }
+                  },
+                  "muted": {
+                    "fill": {
+                      "color": "#63BEA2",
+                      "opacity": 0.4
+                    },
+                    "stroke": {
+                      "color": "#63BEA2",
+                      "dashArray": 0,
+                      "opacity": 0.4,
+                      "width": 1
+                    }
+                  },
+                  "normal": {
+                    "fill": {
+                      "color": "#63BEA2",
+                      "opacity": 0.8
+                    },
+                    "stroke": {
+                      "color": "#63BEA2",
+                      "dashArray": 0,
+                      "opacity": 0.8,
+                      "width": 1
+                    }
+                  },
+                  "selected": {
+                    "fill": {
+                      "color": "#63BEA2",
+                      "opacity": 1
+                    },
+                    "stroke": {
+                      "color": "#63BEA2",
+                      "dashArray": 0,
+                      "opacity": 1,
+                      "width": 1
+                    }
+                  }
+                },
+                "type": "line"
+              },
+              "name": "Target",
+              "plot": 0,
+              "selectable": true,
+              "visible": true
+            },
+            {
+              "axis": "",
+              "data": {
+                "aggregateMode": "default"
+              },
+              "display": {
+                "breakLine": true,
+                "interpolation": "curveLinear",
+                "radius": 3,
+                "styles": {
+                  "highlighted": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 1
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 1,
+                      "width": 1
+                    }
+                  },
+                  "muted": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 0.4
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 0.4,
+                      "width": 1
+                    }
+                  },
+                  "normal": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 0.8
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 0.8,
+                      "width": 1
+                    }
+                  },
+                  "selected": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 1
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 1,
+                      "width": 1
+                    }
+                  }
+                },
+                "type": "line"
+              },
+              "name": "Source",
+              "plot": 0,
+              "selectable": true,
+              "visible": true
+            }
+          ]
         },
         "type": "ia.chart.powerchart"
+      },
+      {
+        "meta": {
+          "name": "Table"
+        },
+        "position": {
+          "basis": "400px",
+          "grow": 1
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "len({view.params.historyMap})\u003e0"
+              },
+              "type": "expr"
+            }
+          },
+          "props.data": {
+            "binding": {
+              "config": {
+                "path": "view.params.historyMap"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "type": "ia.display.table"
       }
     ],
     "custom": {

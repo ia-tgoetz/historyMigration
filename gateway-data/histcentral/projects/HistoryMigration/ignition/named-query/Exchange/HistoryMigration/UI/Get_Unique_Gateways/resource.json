@@ -16,9 +16,9 @@
     "enabled": true,
     "cacheAmount": 1,
     "cacheEnabled": false,
-    "database": "{}",
+    "database": "Timescale",
     "fallbackEnabled": false,
-    "lastModificationSignature": "d47748af2f97ac81ec91ab13f50aebd99664144d773bb6a14639d1db2be04040",
+    "lastModificationSignature": "2b0f6b3bc99a6c3e11d2905d90877c57af84ea2cc5d417cd8f89512a42d8ac3a",
     "permissions": [
       {
         "zone": "",
@@ -27,12 +27,12 @@
     ],
     "lastModification": {
       "actor": "admin",
-      "timestamp": "2026-02-17T14:37:10Z"
+      "timestamp": "2026-02-24T19:13:10Z"
     },
     "parameters": [
       {
-        "type": "Database",
-        "identifier": "database",
+        "type": "QueryString",
+        "identifier": "tableName",
         "sqlType": 7
       }
     ]

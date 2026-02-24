@@ -1,7 +1,14 @@
 {
   "custom": {
     "duplicateRecords": false,
-    "gateways": [],
+    "gateways": [
+      {
+        "name": "histedge"
+      },
+      {
+        "name": "histcentral"
+      }
+    ],
     "newDrvId": null,
     "oldDrvId": null,
     "tagMapDict": [],
@@ -114,54 +121,12 @@
   },
   "props": {
     "defaultSize": {
-      "height": 785,
-      "width": 1111
+      "height": 941,
+      "width": 981
     }
   },
   "root": {
     "children": [
-      {
-        "meta": {
-          "name": "DropdownDatabase"
-        },
-        "position": {
-          "basis": "30px",
-          "shrink": 0
-        },
-        "propConfig": {
-          "props.options": {
-            "binding": {
-              "config": {
-                "expression": "1"
-              },
-              "transforms": [
-                {
-                  "code": "\t# Convert raw dataset to PyDataSet for easy looping\n\tdata \u003d system.dataset.toPyDataSet(system.db.getConnections())\n\toptions \u003d []\n\tfor row in data:\n\t    # Only include \u0027Valid\u0027 connections if desired\n\t    if row[\"Status\"] \u003d\u003d \"Valid\":\n\t        options.append({\n\t            \"value\": row[\"Name\"],\n\t            \"label\": row[\"Name\"]\n\t        })\n\t\n\treturn options",
-                  "type": "script"
-                }
-              ],
-              "type": "expr"
-            }
-          },
-          "props.placeholder.text": {
-            "binding": {
-              "config": {
-                "expression": " \"Select History Provider (\"+len({this.props.options}) + \" available)...\""
-              },
-              "type": "expr"
-            }
-          }
-        },
-        "props": {
-          "placeholder": {},
-          "showClearIcon": true,
-          "style": {
-            "margin": "2px"
-          },
-          "value": null
-        },
-        "type": "ia.input.dropdown"
-      },
       {
         "children": [
           {
@@ -188,34 +153,17 @@
                   },
                   "type": "property"
                 }
-              },
-              "props.params.gateways": {
-                "binding": {
-                  "config": {
-                    "path": "view.custom.gateways"
-                  },
-                  "type": "property"
-                }
-              },
-              "props.params.historyProvider": {
-                "binding": {
-                  "config": {
-                    "path": ".../DropdownDatabase.props.value"
-                  },
-                  "type": "property"
-                }
               }
             },
             "props": {
               "params": {
                 "headerText": "Source History Mapping",
-                "likeTagName": "",
                 "map": null,
                 "selectedGateway": null,
-                "showLike": true,
+                "selectedHistProvider": null,
                 "tagId": ""
               },
-              "path": "Exchange/HistoryMigration/Templates/TagSelection"
+              "path": "Exchange/HistoryMigration/Templates/CrossDBTagSelection"
             },
             "type": "ia.display.view"
           },
@@ -256,22 +204,6 @@
                   "type": "property"
                 }
               },
-              "props.params.gateways": {
-                "binding": {
-                  "config": {
-                    "path": "view.custom.gateways"
-                  },
-                  "type": "property"
-                }
-              },
-              "props.params.historyProvider": {
-                "binding": {
-                  "config": {
-                    "path": ".../DropdownDatabase.props.value"
-                  },
-                  "type": "property"
-                }
-              },
               "props.params.likeTagName": {
                 "binding": {
                   "config": {
@@ -280,7 +212,7 @@
                   "overlayOptOut": true,
                   "transforms": [
                     {
-                      "code": "\tif value\u003d\u003dNone: \n\t\treturn \"\"\n\telse: return value",
+                      "code": "\tif value is None:\n\t\treturn \"\"\n\treturn value",
                       "type": "script"
                     }
                   ],
@@ -293,10 +225,10 @@
                 "headerText": "Target History Mapping",
                 "map": null,
                 "selectedGateway": null,
-                "showLike": true,
+                "selectedHistProvider": "Timescale",
                 "tagId": ""
               },
-              "path": "Exchange/HistoryMigration/Templates/TagSelection"
+              "path": "Exchange/HistoryMigration/Templates/CrossDBTagSelection"
             },
             "type": "ia.display.view"
           }
@@ -324,10 +256,10 @@
                 "binding": {
                   "config": {
                     "struct": {
-                      "connection": "{.../DropdownDatabase.props.value}",
-                      "gateways": {
-                        "source": "{.../TagMapping/MoveFrom.props.params.selectedGateway}",
-                        "target": "{.../TagMapping/MoveTo.props.params.selectedGateway}"
+                      "gateways": "{view.custom.gateways}",
+                      "histProvider": {
+                        "source": "{.../TagMapping/MoveFrom.props.params.selectedHistProvider}",
+                        "target": "{.../TagMapping/MoveTo.props.params.selectedHistProvider}"
                       },
                       "map": "{view.custom.tagMapDict}",
                       "providers": {
@@ -339,7 +271,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\ttableData\u003d[]\n\ttry:\n\t\tfor x in value[\u0027map\u0027]:\n\t#\t\treturn x\n\t\t\ttableData.append(\n\t\t\t\t{\"Source\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027connection\u0027],value[\u0027gateways\u0027][\u0027source\u0027],value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027],x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027connection\u0027],value[\u0027gateways\u0027][\u0027target\u0027],value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027],x[\u0027newId\u0027][\u0027tagpath\u0027])\n\t\t\t\t}\n\t\t\t)\n\t\treturn tableData\n\texcept:\n\t\treturn []\n",
+                      "code": "\ttableData\u003d[]\n\ttry:\n\t\tfor x in value[\u0027map\u0027]:\n\t#\t\treturn x\n\t\t\ttableData.append(\n\t\t\t\t{\"Source\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027histProvider\u0027][\u0027source\u0027].lower(), value[\u0027gateways\u0027][\u0027source\u0027], value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027], x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027histProvider\u0027][\u0027target\u0027].lower(), value[\u0027gateways\u0027][\u0027target\u0027], value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027], x[\u0027newId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t}\n\t\t\t)\n\t\treturn tableData\n\texcept:\n\t\treturn []",
                       "type": "script"
                     }
                   ],
@@ -439,7 +371,7 @@
                   "viewParams": {},
                   "viewPath": "",
                   "visible": true,
-                  "width": ""
+                  "width": 5
                 },
                 {
                   "align": "center",
@@ -531,7 +463,7 @@
                   "viewParams": {},
                   "viewPath": "",
                   "visible": true,
-                  "width": ""
+                  "width": 5
                 }
               ],
               "rows": {
@@ -552,7 +484,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tself.view.custom.tagMapDict.append(self.view.custom.tagToMap)\n\tself.view.custom.tagMapList.append({\"newId\": self.view.custom.tagToMap.newId.tagid, \"oldId\": self.view.custom.tagToMap.oldId.tagid})"
+                        "script": "\tself.view.custom.tagMapDict.append(self.view.custom.tagToMap)\n\tself.view.custom.tagMapList.append({\"newId\": self.view.custom.tagToMap.newId.tagid, \"oldId\": self.view.custom.tagToMap.oldId.tagid})\n\tself.view.custom.gateways\u003d{\"source\": self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedGateway, \"target\":self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedGateway}"
                       },
                       "scope": "G",
                       "type": "script"
@@ -617,7 +549,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tself.view.custom.tagMapDict\u003d[]\n\tself.view.custom.tagMapList\u003d[]"
+                        "script": "\tself.view.custom.tagMapDict\u003d[]\n\tself.view.custom.tagMapList\u003d[]\n\tself.view.custom.gateways\u003d{\"source\": None, \"target\":None}"
                       },
                       "scope": "G",
                       "type": "script"
@@ -656,7 +588,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\timport json\n\tlogger \u003d system.util.getLogger(\"exchange.historymigration.UI\")\n\t# 1. UI Inputs\n\tdbName \u003d self.parent.parent.parent.getChild(\"DropdownDatabase\").props.value\n\tsrcMap \u003d  self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\n\ttagMapList\u003dself.view.custom.tagMapList\n\n\tif dbName and srcMap and tgtMap and tagMapList and len(tagMapList) \u003e 0:\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\tjob\u003dexchange.historyMigration.Migrate.InternalMigrator(\n\t\t    dbName\u003ddbName, \n\t\t    sourceMap\u003dsrcMap, \n\t\t    targetMap\u003dtgtMap\n\t\t)\n\t\trows \u003d job.migrate(tagMapList)\n\t\t\n\t\tsystem.perspective.print(\"Migration Complete! Total Rows: {}\".format(rows))\n\t\tself.view.custom.tagMapDict\u003d[]\n\t\tself.view.custom.tagMapList\u003d[]\n\telse:\n\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\n\t\t\n\t\t\n"
+                        "script": "# 1. Gather all inputs from the UI components\n\tlogger \u003d system.util.getLogger(\"exchange.historymigration.migrateInternalUI\")\n\tself.props.enabled\u003dFalse\n\tsrcDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedHistProvider\n\ttgtDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedHistProvider\n\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\ttagMapList \u003d self.view.custom.tagMapList\n\n\t# 2. Validation check to ensure nothing is blank\n\tif not (srcDb and tgtDb and srcMap and tgtMap and tagMapList):\n#\t\tsystem.perspective.openPopup(\"error-popup\", \"Popups/Error\", params\u003d{\"msg\": \"Please fill out all fields.\"})\n\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\tself.props.enabled\u003dTrue\n\t\treturn\n\n\t# 3. Validation check to ensure it\u0027s actually a Cross-DB move\n\tif srcDb \u003d\u003d tgtDb:\n#\t\tsystem.perspective.openPopup(\"error-popup\", \"Popups/Error\", params\u003d{\"msg\": \"Source and Target databases are the same. Use the Internal Migration tool.\"})\n\t\tlogger.error(\"Source and Target databases are the same. Use the Internal Migration tool.\")\n\t\tself.props.enabled\u003dTrue\n\t\treturn\n\t\n\t# 4. Asynchronous Execution Wrapper\n\t# Migrations take time. We run this in the background so the UI doesn\u0027t freeze.\n\ttry:\n\t\t# Instantiate the Job using the library we built\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\tjob \u003d exchange.historyMigration.Migrate.CrossDBMigrator(srcDb, tgtDb, srcMap, tgtMap)\n\t\t\n\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\t# NEW: TIMESCALEDB PREPARATION\n\t\t# If the target database is PostgreSQL-based, attempt to apply \n\t\t# the TimescaleDB Hypertable optimizations before moving data.\n\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\tif job.tgt_dialect \u003d\u003d \u0027postgresql\u0027:\n\t\t\tlogger.info(\"Target is PostgreSQL based. Attempting TimescaleDB optimizations...\")\n\t\t\tjob.prepare_timescale_target(tgtDb)\n\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\t\n\t\t# Execute the migration\n\t\trows_moved \u003d job.migrate(tagMapList)\n\t\t\n\t\t# Print to Gateway logs upon final completion\n\t\tlogger.info(\"Cross-DB migration finished. Moved %d rows.\" % rows_moved)\n\t\tself.view.custom.tagMapDict\u003d[]\n\t\tself.view.custom.tagMapList\u003d[]\n\t\tself.view.custom.gateways\u003d{\"source\": None, \"target\":None}\n\t\tself.props.enabled\u003dTrue # Don\u0027t forget to re-enable the button on success!\n\t\t\n\texcept Exception as e:\n\t\t# Catch errors and send an alert to the UI\n\t\tlogger.error(\"Migration crashed: %s\" % str(e))\n#\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": str(e)}, scope\u003d\"session\")\n\t\tself.props.enabled\u003dTrue # Re-enable the button on failure"
                       },
                       "scope": "G",
                       "type": "script"
@@ -667,8 +599,7 @@
                   "name": "Migrate Map"
                 },
                 "position": {
-                  "basis": "34px",
-                  "shrink": 0
+                  "basis": "34px"
                 },
                 "propConfig": {
                   "props.enabled": {
@@ -689,10 +620,51 @@
                   "text": "Migrate"
                 },
                 "type": "ia.input.button"
+              },
+              {
+                "events": {
+                  "component": {
+                    "onActionPerformed": {
+                      "config": {
+                        "draggable": true,
+                        "id": "HistoryView",
+                        "modal": false,
+                        "overlayDismiss": false,
+                        "resizable": true,
+                        "showCloseIcon": true,
+                        "title": "Power Chart",
+                        "type": "open",
+                        "viewParams": {
+                          "historyMap": "{/root/MappingControl/Table.props.data}"
+                        },
+                        "viewPath": "Exchange/HistoryMigration/TestingViews/HistorySwitch",
+                        "viewportBound": false
+                      },
+                      "scope": "C",
+                      "type": "popup"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "OpenHistory"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px",
+                    "paddingLeft": "4px",
+                    "paddingRight": "4px"
+                  },
+                  "text": "Open History View"
+                },
+                "type": "ia.input.button"
               }
             ],
             "meta": {
-              "name": "Buttons"
+              "name": "FlexContainer"
             },
             "position": {
               "shrink": 0
@@ -717,10 +689,7 @@
       "name": "root"
     },
     "props": {
-      "direction": "column",
-      "style": {
-        "margin": "4px"
-      }
+      "direction": "column"
     },
     "type": "ia.container.flex"
   }

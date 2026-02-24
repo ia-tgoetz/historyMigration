@@ -74,7 +74,23 @@ services:
       TZ: ${IGN_TZ:-America/New_York}
     networks:
       - default
-      
+  tsHist:
+    image: timescale/timescaledb-ha:pg16
+    hostname: ${TIMESCALEDB_HOSTNAME}
+    container_name: ${TIMESCALEDB_CONTAINER}
+    volumes:
+      - tsData:/var/lib/postgresql/data
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${TIMESCALEDB_HOSTNAME}
+    environment:
+      POSTGRES_DB: ${TIMESCALEDB_DB}
+      POSTGRES_USER: ${TIMESCALEDB_USER}
+      POSTGRES_PASSWORD: ${TIMESCALEDB_PASSWORD}
+      TZ: ${IGN_TZ:-America/New_York}
+    networks:
+      - default
+
   mySqlHist:
     image: mysql:latest  # Or a specific version like mysql:8.0
     hostname: ${MYSQL_HOSTNAME}
@@ -93,6 +109,64 @@ services:
     networks:
       - default
 
+  mssqlHist:
+    image: mcr.microsoft.com/mssql/server
+    hostname: ${MSSQLNC_HOSTNAME:-mssql}
+    container_name: ${MSSQLNC_CONTAINER:-mssql}
+    restart: always
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${MSSQLNC_HOSTNAME:-mssql}
+    environment:
+      ACCEPT_EULA: 'Y'
+      # The Product ID (Edition) that the container will run with
+      #  Developer | Express | Standard | Enterprise | EnterpriseCore
+      MSSQL_PID: ${MSSQLNC_VERSION:-Express}
+      MSSQL_SA_PASSWORD: ${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}
+      TZ: ${IGN_TZ:-America/New_York}   
+    ports:
+      - ${MSSQLNC_PORT:-1435}:1433
+    volumes:
+      - mssqlncData:/var/opt/mssql
+    networks:
+      - default
+
+  mariaHist:
+    image: mariadb:latest
+    hostname: ${MARIA_HOSTNAME}
+    container_name: ${MARIA_CONTAINER}
+    volumes:
+      - mariaData:/var/lib/mysql
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${MARIA_HOSTNAME}
+    environment:
+      # These must start with MARIADB_
+      MARIADB_DATABASE: ${MARIA_DB}
+      MARIADB_USER: ${MARIA_USER}
+      MARIADB_PASSWORD: ${MARIA_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIA_ROOT_PASSWORD}
+      TZ: ${IGN_TZ:-America/New_York}
+    networks:
+      - default
+
+  oracleHist:
+    image: container-registry.oracle.com/database/free:latest
+    hostname: ${ORACLE_HOSTNAME}
+    container_name: ${ORACLE_CONTAINER}
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${ORACLE_HOSTNAME}
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+      TZ: ${IGN_TZ:-America/New_York}
+    ports:
+      - ${ORACLE_PORT}:1521
+    volumes:
+      - oracleData:/opt/oracle/oradata
+    networks:
+      - default
+
 networks:
   default:
     external: true
@@ -103,3 +177,7 @@ volumes:
   ignhistedge:
   pgHist:
   mysqlData:
+  mssqlncData:
+  mariaData:
+  oracleData:
+  tsData:

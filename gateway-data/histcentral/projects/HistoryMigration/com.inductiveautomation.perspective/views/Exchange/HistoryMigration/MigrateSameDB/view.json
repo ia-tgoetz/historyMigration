@@ -1,7 +1,14 @@
 {
   "custom": {
     "duplicateRecords": false,
-    "gateways": [],
+    "gateways": [
+      {
+        "name": "histedge"
+      },
+      {
+        "name": "histcentral"
+      }
+    ],
     "newDrvId": null,
     "oldDrvId": null,
     "tagMapDict": [],
@@ -687,6 +694,47 @@
                     "paddingRight": "4px"
                   },
                   "text": "Migrate"
+                },
+                "type": "ia.input.button"
+              },
+              {
+                "events": {
+                  "component": {
+                    "onActionPerformed": {
+                      "config": {
+                        "draggable": true,
+                        "id": "HistoryView",
+                        "modal": false,
+                        "overlayDismiss": false,
+                        "resizable": true,
+                        "showCloseIcon": true,
+                        "title": "Power Chart",
+                        "type": "open",
+                        "viewParams": {
+                          "historyMap": "{/root/MappingControl/Table.props.data}"
+                        },
+                        "viewPath": "Exchange/HistoryMigration/TestingViews/HistorySwitch",
+                        "viewportBound": false
+                      },
+                      "scope": "C",
+                      "type": "popup"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "OpenHistory"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px",
+                    "paddingLeft": "4px",
+                    "paddingRight": "4px"
+                  },
+                  "text": "Open History View"
                 },
                 "type": "ia.input.button"
               }

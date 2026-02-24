@@ -1,2 +1,2 @@
-SELECT DISTINCT name 
+SELECT DISTINCT name
 FROM sqlth_drv
