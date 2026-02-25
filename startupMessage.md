@@ -1,7 +1,7 @@
-### 🛠️ Preparing for Your Data Migration
+## **Preparing for Your Data Migration**
 
-Migrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.
-
+Migrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.<br><br>
+**This tool DOES NOT SUPPORT ORACLE, but has been tested against MSSQL,MySQL, Postgres, SQLite, MariaDB, and Timescale**<br><br>
 **Please complete the following checklist before initiating a migration:**<br><br>
 - **The Golden Rule: Take a Database Backup** Before doing anything, take a full backup of both your Source and Target databases. Because this tool directly alters tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.
 - **Initialize the Target Tags** This tool does not create new tags; it only moves data into existing ones. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs required for the data mapping.

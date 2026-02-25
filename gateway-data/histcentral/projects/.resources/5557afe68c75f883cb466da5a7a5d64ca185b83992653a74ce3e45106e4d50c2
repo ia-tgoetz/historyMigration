@@ -3,6 +3,7 @@ module: exchange.historyMigration.Migrate
 Description: Enterprise Migration Suite (v4.3 - Partition Interrogation & UI Messaging)
 	- Integrates session messaging for live UI feedback.
 	- Universal Partition Interrogation prevents creating overlapping/duplicate partitions.
+	- Includes TimescaleDB Hypertable & Partition preparation.
 """
 import os
 import csv
@@ -58,7 +59,7 @@ class BaseMigrator(object):
 
 	def _resolve_existing_partition(self, source_start, source_end, target_phys_id, target_partitions):
 		"""
-		[NEW] Interrogates partitions to see if the source time range lives 
+		Interrogates partitions to see if the source time range lives 
 		entirely inside an already existing target partition.
 		"""
 		for tp in target_partitions:
@@ -89,13 +90,10 @@ class BaseMigrator(object):
 			self._run_query("Exchange/HistoryMigration/Migration/UpdateTagScanClass", 
 				{"newLogId": self.tgtMap['logicalid'], "tagId": tagMap['newId'], "database": target_db})
 			
-			# --- NEW: Fix the 'created' boundary trap (Oldest Wins) ---
+			# --- Fix the 'created' boundary trap (Oldest Wins) ---
 			try:
-				# Get the original creation date from the Source DB
 				orig_ds = self._run_query("Exchange/HistoryMigration/Migration/GetCreatedDate", 
 										  {"tagId": tagMap['oldId'], "database": self.db})
-				
-				# Get the current creation date from the Target DB
 				new_ds = self._run_query("Exchange/HistoryMigration/Migration/GetCreatedDate", 
 										 {"tagId": tagMap['newId'], "database": target_db})
 				
@@ -103,19 +101,16 @@ class BaseMigrator(object):
 					orig_created = orig_ds.getValueAt(0, "created")
 					new_created = new_ds.getValueAt(0, "created")
 					
-					# Ensure we have a valid old date to work with
 					if orig_created is not None:
-						# If the target tag has no date, OR the old tag is strictly older: overwrite it.
 						if new_created is None or orig_created < new_created:
 							self._run_query("Exchange/HistoryMigration/Migration/UpdateCreatedDate", 
 											{"createdDate": orig_created, "tagId": tagMap['newId'], "database": target_db})
 							self.logger.info("Backdated Target Tag ID %s from %s to older Source time %s." % (tagMap['newId'], new_created, orig_created))
 						else:
-							self.logger.trace("Target Tag ID %s is already older or equal to Source Tag ID %s. No created date update needed." % (tagMap['newId'], tagMap['oldId']))
+							self.logger.trace("Target Tag ID %s is already older or equal to Source Tag ID %s." % (tagMap['newId'], tagMap['oldId']))
 			
 			except Exception as e:
 				self.logger.warn("Could not evaluate/backdate 'created' timestamp for tag %s: %s" % (tagMap['newId'], str(e)))
-			# ------------------------------------------------------------
 			
 			# 2. Existing Retire Logic
 			if tagMap['oldId'] != tagMap['newId']:
@@ -139,6 +134,71 @@ class BaseMigrator(object):
 				scope="session"
 			)
 			self.messageUpdateSent = nowTime
+
+	# =============================================================================
+	# NEW: TIMESCALEDB PREPARATION TOOL
+	# =============================================================================
+	def prepare_timescale_target(self, target_db):
+		"""
+		Prepares the destination database for TimescaleDB ingestion by mapping 
+		all partitions to Epoch 0 -> Year 2100 and converting to a Hypertable.
+		Safely aborts if the database is standard PostgreSQL.
+		"""
+		try:
+			# --- Guard Clause ---
+			# CheckTimescaleExtension is a Scalar Query, so it returns a number (long) directly.
+			ext_check = self._run_query("Exchange/HistoryMigration/TimescalePrep/CheckTimescaleExtension", {"database": target_db})
+			
+			# If the count is 0, it's standard Postgres. Back out safely.
+			if ext_check == 0:
+				self.logger.info("Standard PostgreSQL detected on %s. Skipping TimescaleDB optimizations." % target_db)
+				return
+			# -------------------------
+
+			self.logger.info("Preparing TimescaleDB optimizations on connection: " + target_db)
+			self._sendSessionMessage("MigrationUpdate", status="Running", step="Prep", tool="Base Migrator", message="Configuring TimescaleDB Hypertables...", timed=True)
+			
+			# 1. Get active partition table
+			# GetActivePartition is a Scalar Query, so it returns the string name directly (or None)
+			active_table = self._run_query("Exchange/HistoryMigration/TimescalePrep/GetActivePartition", {"database": target_db})
+			
+			if not active_table:
+				self.logger.warn("No partitions found in %s. Ensure the history provider is initialized with at least one tag." % target_db)
+				return
+
+			self.logger.info("Found active target partition: " + str(active_table))
+
+			# 2. Update boundaries
+			self._run_query("Exchange/HistoryMigration/TimescalePrep/UpdatePartitionBounds", 
+							{"tableName": active_table, "database": target_db})
+			self.logger.info("Updated partition boundaries for " + str(active_table))
+
+			# 3. Create Hypertable (using QueryString parameter 'tableName')
+			self._run_query("Exchange/HistoryMigration/TimescalePrep/CreateHypertable", 
+							{"tableName": active_table, "database": target_db})
+			self.logger.info("Successfully ensured %s is a TimescaleDB Hypertable." % active_table)
+			
+			# Refresh local cache of partitions so the migrator knows about the boundary changes
+			if hasattr(self, 'tgt_partitions') and target_db == getattr(self, 'tgt_db', None):
+				self.tgt_partitions = self._fetch_partition_list(target_db)
+
+		except Exception as e:
+			self.logger.error("Error checking/preparing TimescaleDB: " + str(e))
+			self._sendSessionMessage("MigrationUpdate", status="Error", step="Prep Failed", tool="Base Migrator", message="Timescale configuration failed: " + str(e), timed=False)
+# =============================================================================
+# TOOL 1: INTERNAL MIGRATOR
+# =============================================================================
+# ... (InternalMigrator remains identical) ...
+
+# =============================================================================
+# TOOL 2: CROSS-DB MIGRATOR
+# =============================================================================
+# ... (CrossDBMigrator remains identical) ...
+
+# =============================================================================
+# TOOL 3: CSV TO HISTORIAN MIGRATOR
+# =============================================================================
+# ... (CsvMigrator remains identical) ...
 
 # =============================================================================
 # TOOL 1: INTERNAL MIGRATOR
@@ -223,7 +283,6 @@ class CrossDBMigrator(BaseMigrator):
 		for part in source_parts:
 			# 1. Interrogate existing target partitions FIRST
 			target_table = self._resolve_existing_partition(part["start"], part["end"], self.tgtMap['physicalid'], self.tgt_partitions)
-			
 			# 2. Create if missing
 			if not target_table:
 				target_table = self._calculate_target_name(part["pname"])
@@ -579,6 +638,7 @@ class CsvMigrator(BaseMigrator):
 				raise e
 
 		return data_list
+
 
 
 #add system.tag.storeTagHistory for 8.1 and corresponding function for 8.3 system.historian.storeDataPoints
