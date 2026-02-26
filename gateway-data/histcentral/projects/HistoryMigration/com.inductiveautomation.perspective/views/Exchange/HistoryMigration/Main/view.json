@@ -34,7 +34,7 @@
   "props": {
     "defaultSize": {
       "height": 822,
-      "width": 1260
+      "width": 1403
     }
   },
   "root": {
@@ -58,7 +58,7 @@
               "name": "MigrateCrossDB"
             },
             "position": {
-              "tabIndex": 2
+              "tabIndex": 3
             },
             "props": {
               "path": "Exchange/HistoryMigration/MigrateCrossDB"
@@ -89,10 +89,34 @@
               "name": "ImportCSS"
             },
             "position": {
+              "tabIndex": 6
+            },
+            "props": {
+              "path": "Exchange/HistoryMigration/ImportCSV"
+            },
+            "type": "ia.display.view"
+          },
+          {
+            "meta": {
+              "name": "MigrateSQLToHist"
+            },
+            "position": {
               "tabIndex": 4
             },
             "props": {
-              "path": "Exchange/HistoryMigration/ImportCSS"
+              "path": "Exchange/HistoryMigration/MigrateSQLToHist"
+            },
+            "type": "ia.display.view"
+          },
+          {
+            "meta": {
+              "name": "MigrateNativeHist"
+            },
+            "position": {
+              "tabIndex": 5
+            },
+            "props": {
+              "path": "Exchange/HistoryMigration/MigrateNativeHist"
             },
             "type": "ia.display.view"
           }
@@ -129,18 +153,18 @@
               "type": "property"
             }
           },
-          "props.tabs[2].viewParams.targetPopupParams.md": {
-            "binding": {
-              "config": {
-                "path": "view.custom.CrossDBMD"
-              },
-              "type": "property"
-            }
-          },
           "props.tabs[3].viewParams.currentTabIndex": {
             "binding": {
               "config": {
                 "path": "this.props.currentTabIndex"
+              },
+              "type": "property"
+            }
+          },
+          "props.tabs[3].viewParams.targetPopupParams.md": {
+            "binding": {
+              "config": {
+                "path": "view.custom.CrossDBMD"
               },
               "type": "property"
             }
@@ -152,11 +176,28 @@
               },
               "type": "property"
             }
+          },
+          "props.tabs[5].viewParams.currentTabIndex": {
+            "binding": {
+              "config": {
+                "path": "this.props.currentTabIndex"
+              },
+              "type": "property"
+            }
+          },
+          "props.tabs[6].viewParams.currentTabIndex": {
+            "binding": {
+              "config": {
+                "path": "this.props.currentTabIndex"
+              },
+              "type": "property"
+            }
           }
         },
         "props": {
           "menuType": "modern",
           "tabSize": {
+            "height": 42,
             "width": 300
           },
           "tabStyle": {
@@ -179,7 +220,7 @@
                 "myIndex": 1,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Internal Migration Tool"
+                "text": "SQL Internal\nMigration Tool"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -187,35 +228,60 @@
               "viewParams": {
                 "icon": "material/info",
                 "myIndex": 2,
+                "targetPopupParams": {
+                  "md": "### **The Internal Migrator (`InternalMigrator`)**\n**The \"High-Speed SQL Native\" Tool**\u003cbr\u003e\u003cbr\u003e\n\n**How it works:** This tool operates entirely _inside_ your database engine. It uses lightning-fast `INSERT INTO ... SELECT` SQL commands. Because the data never actually leaves the database server to travel to the Ignition Gateway, it can move millions of rows very quickly.\u003cbr\u003e\u003cbr\u003e\n\n**Prerequisite:** History Paths Must Already Exist in the Target Provider.  This tool relies on mapping an `oldId` to a `newId`. It **does not** create new tags in the target database; it only moves historical data into existing ones.\u003cbr\u003e\u003cbr\u003e\n- **How to satisfy this:** Before running the migration tool, you must be recording tag data (`newId`) to the Target Tag Provider. Before running the migration tool, your system must already be recording data (generating a `newId`) to the Target Tag Provider. You can achieve this in two common ways:\u003cbr\u003e\u003cbr\u003e\n\t1. **Simple Provider Change:** Open the Designer and simply change the \"History Provider\" property on your existing tags to point to the new target database. \n\t2. **Gateway Scale-Out (Edge):** Move your tags and device connections to an Edge gateway. As they synchronize across the Gateway Network, Ignition will automatically create a new history provider and log the new IDs within the central historian.\u003cbr\u003e\u003cbr\u003e\n\n**When to use it:** Any time the Source and Target exist within the **exact same database connection** in Ignition.\u003cbr\u003e\u003cbr\u003e\n\n**Example Use Cases:**\n\n- **Tag Refactoring / UDT Upgrades:** You reorganized your Tag Browser folders (e.g., moving `Line1/Motor/Amps` to `Enterprise/Site/Line1/Motor1/Amps`). Ignition treats this as a brand new tag. You use this tool to stitch the old history onto the new UDT path.\n- **Edge Gateway Scale-Out (Architecture Shift):** You recently installed an Ignition Edge gateway on the plant floor to take over device polling from your central gateway. The Edge node pushes its history back to the central server via the Gateway Network, but Ignition logs it under a newly created Edge History Provider. Because both the old central data and the new Edge data reside in the exact same SQL database, you use this tool to map the old central Tag IDs to the new Edge Tag IDs, keeping your long-term trends perfectly unbroken.\n- **Lineage Healing (The \"Broken Trend\" Fix):** A junior engineer accidentally deleted a critical `Tank_Level` tag and recreated it. Now, the Vision/Perspective trend only shows data from today, and years of history are \"lost\" on the retired Tag ID. You use this tool to merge the retired ID\u0027s data directly into the new active ID.\n-   **Provider Consolidation (Same DB):** You have two Historical Providers (e.g., `Process_History` and `Packaging_History`) that both point to the same underlying Microsoft SQL Server instance, and you want to merge them into one."
+                },
+                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "text": "Core Historian Internal\nMigration Tool"
+              },
+              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+            },
+            {
+              "viewParams": {
+                "icon": "material/info",
+                "myIndex": 3,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Cross DB Migration Tool"
+                "text": "SQL Cross DB\nMigration Tool"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
             {
               "disabled": false,
               "viewParams": {
-                "icon": "material/handyman",
-                "myIndex": 3,
+                "icon": "material/info",
+                "myIndex": 4,
                 "targetPopupParams": {
                   "md": "Coming Soon\nWill Support Migrating to The Core Historian and Use Ignitions Store and Forward options"
                 },
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Store Via System Function(s)"
+                "text": "SQL To Native Functions\nMigration Tool"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
             {
               "disabled": false,
               "viewParams": {
-                "icon": "material/handyman",
-                "myIndex": 4,
+                "icon": "material/info",
+                "myIndex": 5,
                 "targetPopupParams": {
                   "md": "(Coming Soon)\n"
                 },
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "CVS Import Tool"
+                "text": "Fully Native Function\nMigration Tool"
+              },
+              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+            },
+            {
+              "disabled": false,
+              "viewParams": {
+                "icon": "material/info",
+                "myIndex": 6,
+                "targetPopupParams": {
+                  "md": "(Coming Soon)\n"
+                },
+                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "text": "CVS to SQL\nImport Tool"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             }

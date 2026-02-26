@@ -2,6 +2,9 @@
   "custom": {
     "gateways": [
       {
+        "name": "histedge"
+      },
+      {
         "name": "histcentral"
       }
     ]
@@ -24,8 +27,8 @@
   },
   "props": {
     "defaultSize": {
-      "height": 360,
-      "width": 369
+      "height": 717,
+      "width": 361
     }
   },
   "root": {
@@ -55,7 +58,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "SQLite"
+          "value": "Postgres"
         },
         "type": "ia.input.dropdown"
       },

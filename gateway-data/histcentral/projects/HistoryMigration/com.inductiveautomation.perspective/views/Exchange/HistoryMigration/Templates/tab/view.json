@@ -8,7 +8,7 @@
     "myIndex": 0,
     "targetPopupParams": {},
     "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-    "text": "value"
+    "text": "SQL Internal\\nMigration Tool"
   },
   "propConfig": {
     "custom.key": {
@@ -41,8 +41,8 @@
   },
   "props": {
     "defaultSize": {
-      "height": 34,
-      "width": 201
+      "height": 81,
+      "width": 193
     }
   },
   "root": {
@@ -67,7 +67,8 @@
         },
         "props": {
           "textStyle": {
-            "textAlign": "center"
+            "textAlign": "center",
+            "whiteSpace": "pre"
           }
         },
         "type": "ia.display.label"
