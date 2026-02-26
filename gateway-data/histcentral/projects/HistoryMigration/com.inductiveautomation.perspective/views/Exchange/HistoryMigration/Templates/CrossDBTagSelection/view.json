@@ -152,7 +152,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": " \"Select History Provider (\"+len({this.props.options}) + \" available)...\""
+                "expression": " \"Select Database Connection  (\"+len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -576,7 +576,8 @@
           "name": "Radio"
         },
         "position": {
-          "basis": "200px"
+          "basis": "200px",
+          "grow": 1
         },
         "props": {
           "direction": "column"

@@ -1,0 +1,18 @@
+{
+  "scope": "G",
+  "documentation": "in 8.1 data storage can only be done against the gateway this script is running on",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "view.json",
+    "thumbnail.png"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "admin",
+      "timestamp": "2026-02-26T17:50:29Z"
+    },
+    "lastModificationSignature": "f9a1c4c3b697106be1e3e0b4b8456081af3cba7ab2d4d2ca9a414d97aa6cab8a"
+  }
+}

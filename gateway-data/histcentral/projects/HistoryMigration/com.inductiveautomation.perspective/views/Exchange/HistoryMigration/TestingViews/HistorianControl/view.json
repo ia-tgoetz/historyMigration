@@ -1,0 +1,278 @@
+{
+  "custom": {
+    "databaseConnections": [
+      {
+        "label": "MariaDB: (Valid)",
+        "value": {
+          "Name": "MariaDB",
+          "Status": "Valid"
+        }
+      },
+      {
+        "label": "MSSQL: (Valid)",
+        "value": {
+          "Name": "MSSQL",
+          "Status": "Valid"
+        }
+      },
+      {
+        "label": "MySQL: (Valid)",
+        "value": {
+          "Name": "MySQL",
+          "Status": "Valid"
+        }
+      },
+      {
+        "label": "Postgres: (Valid)",
+        "value": {
+          "Name": "Postgres",
+          "Status": "Valid"
+        }
+      },
+      {
+        "label": "SQLite: (Valid)",
+        "value": {
+          "Name": "SQLite",
+          "Status": "Valid"
+        }
+      },
+      {
+        "label": "Timescale: (Valid)",
+        "value": {
+          "Name": "Timescale",
+          "Status": "Valid"
+        }
+      }
+    ],
+    "historyProviders": [
+      {
+        "label": "MySQL",
+        "value": "MySQL"
+      },
+      {
+        "label": "Postgres",
+        "value": "Postgres"
+      },
+      {
+        "label": "SQLite",
+        "value": "SQLite"
+      },
+      {
+        "label": "Timescale",
+        "value": "Timescale"
+      }
+    ]
+  },
+  "params": {},
+  "propConfig": {
+    "custom.databaseConnections": {
+      "binding": {
+        "config": {
+          "expression": "now(1000)"
+        },
+        "transforms": [
+          {
+            "code": "\tdbs \u003d system.db.getConnections()\n\tpy_dbs \u003d system.dataset.toPyDataSet(dbs)\n\theaders \u003d py_dbs.getColumnNames()\n\tconnections_list \u003d []\n\n\tfor row in py_dbs:\n\t\trow_dict \u003d {}\n\t\tfor header in headers:\n\t\t\trow_dict[header] \u003d row[header]\n\t\tconnections_list.append(row_dict)\n\t\n\toptions\u003d[]\n\tfor x in connections_list:\n\t\toptions.append({\n\t\t  \"value\": {\u0027Name\u0027: x[\u0027Name\u0027], \u0027Status\u0027:x[\u0027Status\u0027]},\n\t\t  \"label\": \u0027{}: ({})\u0027.format(x[\u0027Name\u0027],x[\u0027Status\u0027])\n\t\t})\n\treturn (options)",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.historyProviders": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": null,
+            "prov": null,
+            "sys": null
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    }
+  },
+  "props": {},
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "HistoryProvider"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.custom.historyProviders"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "allowCustomOptions": true,
+          "placeholder": {
+            "text": "Select History Provider..."
+          },
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": "SQLite"
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tfrom com.inductiveautomation.ignition.gateway import IgnitionGateway\n\tfrom com.inductiveautomation.ignition.gateway.tags.api import TagProviderSettingsRecord\n\t\n\tdef toggle_tag_provider(provider_name):\n\t\t# 1. Get the GatewayContext\n\t\tcontext \u003d IgnitionGateway.get()\n\t\t\n\t\t# 2. Get the Persistence Interface (Internal DB Manager)\n\t\tdb \u003d context.getPersistenceInterface()\n\t\t\n\t\t# 3. Query the internal DB for the Tag Provider record\n\t\trecord \u003d db.query(TagProviderSettingsRecord.META).where(\n\t\t\tTagProviderSettingsRecord.Name.eq(provider_name)\n\t\t).first()\n\t\tsystem.perspective.print(str(record))\n\t\tif record is not None:\n\t\t\t# 4. Check current enabled state\n\t\t\t# (Most profile records in Ignition inherit an \u0027Enabled\u0027 property)\n\t\t\tcurrent_state \u003d record.getBoolean(TagProviderSettingsRecord.Enabled)\n\t\t\t\n\t\t\t# 5. Toggle the state\n\t\t\tnew_state \u003d not current_state\n\t\t\trecord.setBoolean(TagProviderSettingsRecord.Enabled, new_state)\n\t\t\t\n\t\t\t# 6. Save the change back to the internal database\n\t\t\tdb.save(record)\n\t\t\t\n\t\t\tsystem.perspective.print(\"Successfully toggled provider \u0027{}\u0027 to: {}\".format(provider_name, new_state))\n\t\t\treturn True\n\t\telse:\n\t\t\tsystem.perspective.print(\"Error: Could not find Tag Provider named \u0027{}\u0027\".format(provider_name))\n\t\t\treturn False\n\t\t\t\n\ttoggle_tag_provider(\"Postgres\")"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_0"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "../DatabaseConnections.props.value.Status"
+              },
+              "transforms": [
+                {
+                  "fallback": "Enable History Provider Connection",
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": "Valid",
+                      "output": "Disable History Provider Connection"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "meta": {
+          "name": "DatabaseConnections"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.custom.databaseConnections"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {
+            "text": "Select Database Connection..."
+          },
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": {
+            "Name": "Timescale",
+            "Status": "Disabled"
+          }
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tselection\u003dself.getSibling(\"DatabaseConnections\").props.value\n\tName\u003dselection[\u0027Name\u0027]\n\tStatus\u003dselection[\u0027Status\u0027]\n\tenabled\u003dTrue\n\tif Status \u003d\u003d \"Valid\":\n\t\tenabled\u003dFalse\n\t\n\tsystem.db.setDatasourceEnabled(Name, enabled)\n\tself.view.refreshBinding(\"custom.databaseConnections\")"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "../DatabaseConnections.props.value.Status"
+              },
+              "transforms": [
+                {
+                  "fallback": "Enable Database Connection",
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": "Valid",
+                      "output": "Disable Database Connection"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.button"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "type": "ia.container.flex"
+  }
+}
