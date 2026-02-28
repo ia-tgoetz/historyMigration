@@ -18,7 +18,7 @@
     "cacheEnabled": false,
     "database": "{}",
     "fallbackEnabled": false,
-    "lastModificationSignature": "5baf0fd00fc90adf0e89962ab3fed5f1f97f5233852ec98c802198a19e75d0e3",
+    "lastModificationSignature": "84d9230aad6fdd074f192613810187deeb4ad83abd9483c91940cbe17b7012b0",
     "permissions": [
       {
         "zone": "",
@@ -26,8 +26,8 @@
       }
     ],
     "lastModification": {
-      "actor": "admin",
-      "timestamp": "2026-02-27T16:39:31Z"
+      "actor": "external",
+      "timestamp": "2026-02-28T13:50:29Z"
     },
     "parameters": [
       {
