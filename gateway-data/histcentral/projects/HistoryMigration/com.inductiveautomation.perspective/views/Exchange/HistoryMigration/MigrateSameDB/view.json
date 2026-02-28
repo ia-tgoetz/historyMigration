@@ -1,14 +1,7 @@
 {
   "custom": {
     "duplicateRecords": false,
-    "gateways": [
-      {
-        "name": "histedge"
-      },
-      {
-        "name": "histcentral"
-      }
-    ],
+    "gateways": [],
     "newDrvId": null,
     "oldDrvId": null,
     "tagMapDict": [],
@@ -688,7 +681,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.UI\")\n\t\n\t# Disable button immediately to prevent users from double-clicking\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# 1. Gather UI Inputs\n\t\tdbName \u003d self.parent.parent.parent.getChild(\"DropdownDatabase\").props.value\n\t\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\tretire \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t# CRITICAL FIX: Cast Perspective Array to standard Python list for thread safety\n\t\ttagMapList \u003d list(self.view.custom.tagMapList)\n\t\t\n\t\t# NOTE: Set this to True if you want the tool to officially retire the old tags.\n\t\tretire_tags \u003d retire \n\n\t\t# 2. Validation\n\t\tif dbName and srcMap and tgtMap and tagMapList and len(tagMapList) \u003e 0:\n\t\t\t\n\t\t\t# Open Status Popup\n\t\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\t\n\t\t\t# 3. Instantiate the Job (Now including the retire flag)\n\t\t\tjob \u003d exchange.historyMigration.Migrate.InternalMigrator(\n\t\t\t\tdbName, \n\t\t\t\tsrcMap, \n\t\t\t\ttgtMap,\n\t\t\t\tretire_source_tags\u003dretire_tags\n\t\t\t)\n\t\t\t\n\t\t\t# 4. Execute\n\t\t\trows \u003d job.migrate(tagMapList)\n\t\t\t\n\t\t\t# 5. Cleanup on Success\n\t\t\tlogger.info(\"Internal Migration Complete! Total Rows: {}\".format(rows))\n\t\t\tself.view.custom.tagMapDict \u003d []\n\t\t\tself.view.custom.tagMapList \u003d []\n\t\t\t\n\t\telse:\n\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\t\n\texcept Exception as e:\n\t\t# Catch any unexpected Python or Database errors\n\t\tlogger.error(\"Error during Internal Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# FINALLY block guarantees the button is re-enabled, even if the script crashes\n\t\tself.props.enabled \u003d True"
+                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.UI\")\n\t\n\t# Disable button immediately to prevent users from double-clicking\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# 1. Gather UI Inputs\n\t\tdbName \u003d self.parent.parent.parent.getChild(\"DropdownDatabase\").props.value\n\t\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\tretire \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t# CRITICAL FIX: Cast Perspective Array to standard Python list for thread safety\n\t\ttagMapList \u003d list(self.view.custom.tagMapList)\n\t\t\n\t\t# NOTE: Set this to True if you want the tool to officially retire the old tags.\n\t\tretire_tags \u003d retire \n\n\t\t# 2. Validation\n\t\tif dbName and srcMap and tgtMap and tagMapList and len(tagMapList) \u003e 0:\n\t\t\t\n\t\t\t# Open Status Popup\n\t\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\t\n\t\t\t# 3. Instantiate the Job (Now including the retire flag)\n\t\t\tjob \u003d exchange.historyMigration.Migrate.InternalMigrator(\n\t\t\t\tdbName, \n\t\t\t\tsrcMap, \n\t\t\t\ttgtMap,\n\t\t\t\tretire_source_tags\u003dretire_tags\n\t\t\t)\n\t\t\t\n\t\t\t# 4. Execute\n\t\t\trows \u003d job.migrate(tagMapList)\n\t\t\t\n\t\t\t# 5. Cleanup on Success\n\t\t\tlogger.info(\"Internal Migration Complete! Total Rows: {}\".format(rows))\n\t\t\tself.view.custom.tagMapDict \u003d []\n\t\t\tself.view.custom.tagMapList \u003d []\n\t\t\t\n\t\telse:\n\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\tsystem.perspective.sendMessage(\"refreshRadios\", {})\t\n\texcept Exception as e:\n\t\t# Catch any unexpected Python or Database errors\n\t\tlogger.error(\"Error during Internal Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# FINALLY block guarantees the button is re-enabled, even if the script crashes\n\t\tself.props.enabled \u003d True"
                       },
                       "scope": "G",
                       "type": "script"

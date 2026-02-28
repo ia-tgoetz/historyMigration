@@ -2,66 +2,11 @@
   "custom": {
     "dataList": 8306755,
     "gateway": "histcentral",
-    "historicalTagPath": "histprov:none:/sys:histcentral:/prov:none:/tag:",
-    "historyProviders": [
-      {
-        "label": "Postgres",
-        "value": "Postgres"
-      },
-      {
-        "label": "SQLite",
-        "value": "SQLite"
-      }
-    ],
-    "key": [
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble0",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble1",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble2",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble3",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble4",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble5",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble6",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble7",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble8",
-      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble9",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic0",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic1",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic2",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic3",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic4",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic5",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic6",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic7",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic8",
-      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic9",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble0",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble1",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble2",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble3",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble4",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble5",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble6",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble7",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble8",
-      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble9",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic0",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic1",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic2",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic3",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic4",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic5",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic6",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic7",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic8",
-      "histprov:Postgres:/drv:histcentral:default:/tag:realistic/realistic9"
-    ],
+    "historicalTagPath": null,
     "migratorInfo": {
-      "customGateway": "",
-      "customPath": "",
       "delete_source_file": false,
-      "history_prov": null,
       "selectCustomGateway": false,
-      "selected_tz": null,
+      "selected_tz": "+0000",
       "source_csv": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv",
       "tagBrowseSelection": [],
       "tagConfig": {
@@ -74,15 +19,8 @@
         "path": "[default]Random/RandomDouble0",
         "tagType": "AtomicTag",
         "valueSource": "opc"
-      },
-      "tag_prov": null
-    },
-    "tagProviders": [
-      {
-        "label": "default",
-        "value": "default"
       }
-    ]
+    }
   },
   "params": {},
   "propConfig": {
@@ -112,122 +50,45 @@
       },
       "persistent": true
     },
-    "custom.historyProviders": {
-      "binding": {
-        "config": {
-          "struct": {
-            "histprov": null,
-            "prov": null,
-            "sys": null
-          },
-          "waitOnAll": true
-        },
-        "transforms": [
-          {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
-      },
-      "persistent": true
-    },
-    "custom.key": {
-      "binding": {
-        "config": {
-          "struct": {
-            "histprov": null,
-            "prov": null,
-            "sys": null
-          },
-          "waitOnAll": true
-        },
-        "transforms": [
-          {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn parts",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
-      },
-      "persistent": true
-    },
     "custom.migratorInfo": {
       "persistent": true
     },
     "custom.migratorInfo.gateway": {
       "binding": {
         "config": {
-          "fallbackDelay": 2.5,
-          "mode": "direct",
-          "tagPath": "[System]Gateway/SystemName"
+          "path": "/root/GetHistoryPath.props.params.selectedGateway"
         },
-        "type": "tag"
+        "type": "property"
       }
     },
-    "custom.migratorInfo.histGateway": {
+    "custom.migratorInfo.history_prov": {
       "binding": {
         "config": {
-          "struct": {
-            "customGateway": "{view.custom.migratorInfo.customGateway}",
-            "gateway": "{view.custom.migratorInfo.gateway}",
-            "selectCustomGateway": "{view.custom.migratorInfo.selectCustomGateway}"
-          },
-          "waitOnAll": true
+          "path": "/root/GetHistoryPath.props.params.selectedHistProvider"
         },
-        "transforms": [
-          {
-            "code": "\tif value[\u0027selectCustomGateway\u0027] and value[\u0027customGateway\u0027]!\u003d\"\":\n\t\treturn value[\u0027customGateway\u0027]\n\telse:\n\t\treturn value[\u0027gateway\u0027]\n\t",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
+        "type": "property"
       }
     },
     "custom.migratorInfo.tag_path": {
       "binding": {
         "config": {
-          "struct": {
-            "customPath": "{view.custom.migratorInfo.customPath}",
-            "selectedPath": "{view.custom.migratorInfo.tagConfig.path}",
-            "selection": "{view.custom.migratorInfo.tagBrowseSelection}",
-            "tagType": "{view.custom.migratorInfo.tagConfig.tagType}",
-            "tag_prov": "{view.custom.migratorInfo.tag_prov}"
-          },
-          "waitOnAll": true
+          "path": "/root/GetHistoryPath.props.params.tagId.tagpath"
         },
-        "transforms": [
-          {
-            "code": "\ttag_prov \u003d value[\u0027tag_prov\u0027]\n\tselectedPath \u003d value[\u0027selectedPath\u0027]\n\tcustomPath \u003d value[\u0027customPath\u0027]\n\ttagType \u003d value[\u0027tagType\u0027]\n\tselection \u003d value[\u0027selection\u0027]\n\t\n\tpath \u003d str(selectedPath).replace(\"[{}]\".format(tag_prov), \"\")\n\tif tagType \u003d\u003d \"Folder\" or len(selection) \u003c\u003d 0:\n\t\tif len(selection) \u003d\u003d 0:\n\t\t\treturn customPath\n\t\telse:\n\t\t\treturn \u0027{}/{}\u0027.format(path, customPath)\n\telse:\n\t\treturn path",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
+        "type": "property"
       }
     },
-    "custom.tagProviders": {
+    "custom.migratorInfo.tag_prov": {
       "binding": {
         "config": {
-          "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
-            "prov": null,
-            "sys": "{view.custom.gateway}"
-          },
-          "waitOnAll": true
+          "path": "/root/GetHistoryPath.props.params.tagProvider"
         },
-        "transforms": [
-          {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
-      },
-      "persistent": true
+        "type": "property"
+      }
     }
   },
   "props": {
     "defaultSize": {
+      "height": 1448,
       "width": 600
     }
   },
@@ -337,7 +198,7 @@
           }
         ],
         "meta": {
-          "name": "Gateway"
+          "name": "Gatewaysel"
         },
         "position": {
           "basis": "40px",
@@ -365,33 +226,6 @@
           "text": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv"
         },
         "type": "ia.input.text-field"
-      },
-      {
-        "meta": {
-          "name": "deleteOrigin"
-        },
-        "position": {
-          "basis": "30px",
-          "shrink": 0
-        },
-        "propConfig": {
-          "props.selected": {
-            "binding": {
-              "config": {
-                "bidirectional": true,
-                "path": "view.custom.migratorInfo.delete_source_file"
-              },
-              "type": "property"
-            }
-          }
-        },
-        "props": {
-          "style": {
-            "margin": "4px"
-          },
-          "text": "Delete Origanal CSV After Complete"
-        },
-        "type": "ia.input.checkbox"
       },
       {
         "meta": {
@@ -507,209 +341,63 @@
       },
       {
         "meta": {
-          "name": "HistoryProvider"
+          "name": "deleteOrigin"
         },
         "position": {
           "basis": "30px",
           "shrink": 0
         },
         "propConfig": {
-          "props.options": {
-            "binding": {
-              "config": {
-                "path": "view.custom.historyProviders"
-              },
-              "type": "property"
-            }
-          },
-          "props.value": {
+          "props.selected": {
             "binding": {
               "config": {
                 "bidirectional": true,
-                "path": "view.custom.migratorInfo.history_prov"
+                "path": "view.custom.migratorInfo.delete_source_file"
               },
               "type": "property"
             }
           }
         },
         "props": {
-          "placeholder": {
-            "text": "Select History Provider..."
-          },
-          "showClearIcon": true,
           "style": {
             "margin": "4px"
-          }
+          },
+          "text": "Delete Origanal CSV After Complete"
         },
-        "type": "ia.input.dropdown"
+        "type": "ia.input.checkbox"
       },
       {
         "meta": {
-          "name": "TagProvider"
+          "name": "GetHistoryPath"
         },
         "position": {
-          "basis": "30px",
+          "basis": "320px",
           "shrink": 0
         },
-        "propConfig": {
-          "props.options": {
-            "binding": {
-              "config": {
-                "path": "view.custom.tagProviders"
-              },
-              "transforms": [
-                {
-                  "code": "\tvalDict\u003dsystem.util.jsonDecode(system.util.jsonEncode(value))\n\tfor x in range(len(valDict)):\n\t\tif valDict[x][\u0027label\u0027]\u003d\u003d\"System\":\n\t\t\tdel value[x]\n\t\t\t\n\treturn value",
-                  "type": "script"
-                }
-              ],
-              "type": "property"
-            }
-          },
-          "props.value": {
-            "binding": {
-              "config": {
-                "bidirectional": true,
-                "path": "view.custom.migratorInfo.tag_prov"
-              },
-              "type": "property"
-            }
-          }
-        },
         "props": {
-          "placeholder": {
-            "text": "Select Tag Provider..."
+          "params": {
+            "customPath": true,
+            "datesNeeded": false,
+            "enableDropdowns": true,
+            "endDate": null,
+            "filterList": [],
+            "headerText": "Target History Path",
+            "isTargetApplyGatewayRule": true,
+            "likeTagName": "",
+            "map": {
+              "logicalid": null,
+              "physicalid": null,
+              "provider": null
+            },
+            "selectedGateway": "histcentral",
+            "selectedHistProvider": null,
+            "startDate": null,
+            "tagId": "",
+            "tagProvider": null
           },
-          "showClearIcon": true,
-          "style": {
-            "margin": "4px"
-          }
+          "path": "Exchange/HistoryMigration/Templates/GetHistoryPath"
         },
-        "type": "ia.input.dropdown"
-      },
-      {
-        "children": [
-          {
-            "events": {
-              "component": {
-                "onNodeClick": {
-                  "config": {
-                    "script": "\tselectedConfig\u003dsystem.tag.getConfiguration(event.path, False)\n\tself.view.custom.migratorInfo.tagConfig\u003dselectedConfig[0]"
-                  },
-                  "scope": "G",
-                  "type": "script"
-                }
-              }
-            },
-            "meta": {
-              "name": "TagBrowseTree"
-            },
-            "position": {
-              "basis": "235px",
-              "grow": 1
-            },
-            "propConfig": {
-              "props.root.path": {
-                "binding": {
-                  "config": {
-                    "path": ".../TagProvider.props.value"
-                  },
-                  "transforms": [
-                    {
-                      "code": "\tif value is None:\n\t\treturn \"\"\n\treturn \u0027[{}]\u0027.format(value)",
-                      "type": "script"
-                    }
-                  ],
-                  "type": "property"
-                }
-              },
-              "props.selection.values": {
-                "binding": {
-                  "config": {
-                    "bidirectional": true,
-                    "path": "view.custom.migratorInfo.tagBrowseSelection"
-                  },
-                  "type": "property"
-                }
-              }
-            },
-            "props": {
-              "filter": {
-                "text": "System"
-              },
-              "root": {},
-              "selection": {
-                "mode": "single"
-              },
-              "style": {
-                "padding": "4px"
-              }
-            },
-            "type": "ia.display.tag-browse-tree"
-          },
-          {
-            "meta": {
-              "name": "TextField"
-            },
-            "position": {
-              "basis": "30px",
-              "shrink": 0
-            },
-            "propConfig": {
-              "position.display": {
-                "binding": {
-                  "config": {
-                    "struct": {
-                      "folder": "{view.custom.migratorInfo.tagConfig.tagType}",
-                      "selection": "{../TagBrowseTree.props.selection.values}"
-                    },
-                    "waitOnAll": true
-                  },
-                  "transforms": [
-                    {
-                      "code": "\treturn value[\u0027folder\u0027]\u003d\u003d\"Folder\" or len(value[\u0027selection\u0027])\u003c\u003d0",
-                      "type": "script"
-                    }
-                  ],
-                  "type": "expr-struct"
-                }
-              },
-              "props.text": {
-                "binding": {
-                  "config": {
-                    "bidirectional": true,
-                    "path": "view.custom.migratorInfo.customPath"
-                  },
-                  "type": "property"
-                }
-              }
-            },
-            "props": {
-              "placeholder": "Add Tag Name...",
-              "style": {
-                "margin": "4px"
-              }
-            },
-            "type": "ia.input.text-field"
-          }
-        ],
-        "meta": {
-          "name": "TagLocation"
-        },
-        "propConfig": {
-          "meta.visible": {
-            "binding": {
-              "config": {
-                "expression": "{../TagProvider.props.value}!\u003dNull"
-              },
-              "type": "expr"
-            }
-          }
-        },
-        "props": {
-          "direction": "column"
-        },
-        "type": "ia.container.flex"
+        "type": "ia.display.view"
       },
       {
         "events": {
@@ -763,7 +451,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tlogger \u003d system.util.getLogger(\"exchange.historyMigration.Migrate.CsvMigrator\")\n\t\n\t# 1. Disable button immediately to prevent double-click race conditions!\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# Start UI progress indicators\n\t\tself.getSibling(\"Progress\").props.value \u003d 0\n\t\tself.props.style.backgroundColor \u003d \"#ffa500\"\n\t\tself.getSibling(\"Progress\").props.mode \u003d \"indeterminate\"\n\t\t\n\t\tmigratorInfo \u003d self.view.custom.migratorInfo\n\t\tgateway \u003d migratorInfo[\u0027histGateway\u0027]\n\t\tsource_csv \u003d migratorInfo[\u0027source_csv\u0027]\n\t\thistory_prov \u003d migratorInfo[\u0027history_prov\u0027]\n\t\ttag_prov \u003d migratorInfo[\u0027tag_prov\u0027]\n\t\tselected_tz \u003d migratorInfo[\u0027selected_tz\u0027]\n\t\tdelete_source_file \u003d migratorInfo[\u0027delete_source_file\u0027]\n\t\ttag_path \u003d migratorInfo[\u0027tag_path\u0027]\n\n\t\t# 2. Open the Status Popup immediately\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\n\t\t# 3. Execute the Migration Synchronously\n\t\tmigrator \u003d exchange.historyMigration.Migrate.CsvMigrator(\n\t\t\tsource_filepath\u003dsource_csv, \n\t\t\thistory_provider\u003dhistory_prov, \n\t\t\ttag_provider\u003dtag_prov, \n\t\t\ttag_path\u003dtag_path, \n\t\t\tgateway_name\u003dgateway, \n\t\t\tselected_tz_value\u003dselected_tz,\n\t\t\tdelete_source_file\u003ddelete_source_file\n\t\t)\n\t\t\n\t\ttotal_rows_written \u003d migrator.migrate()\n\t\t\n\t\t\n\texcept Exception as e:\n\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# 4. Guarantee the button turns back on when everything is done!\n\t\tself.props.enabled \u003d True"
+                "script": "\tlogger \u003d system.util.getLogger(\"exchange.historyMigration.Migrate.CsvMigrator\")\n\t\n\t# 1. Disable button immediately to prevent double-click race conditions!\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# Start UI progress indicators\n\t\tself.getSibling(\"Progress\").props.value \u003d 0\n\t\tself.props.style.backgroundColor \u003d \"#ffa500\"\n\t\tself.getSibling(\"Progress\").props.mode \u003d \"indeterminate\"\n\t\t\n\t\tmigratorInfo \u003d self.view.custom.migratorInfo\n\t\tgateway \u003d migratorInfo[\u0027gateway\u0027]\n\t\tsource_csv \u003d migratorInfo[\u0027source_csv\u0027]\n\t\thistory_prov \u003d migratorInfo[\u0027history_prov\u0027]\n\t\ttag_prov \u003d migratorInfo[\u0027tag_prov\u0027]\n\t\tselected_tz \u003d migratorInfo[\u0027selected_tz\u0027]\n\t\tdelete_source_file \u003d migratorInfo[\u0027delete_source_file\u0027]\n\t\ttag_path \u003d migratorInfo[\u0027tag_path\u0027]\n\n\t\t# 2. Open the Status Popup immediately\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\n\t\t# 3. Execute the Migration Synchronously\n\t\tmigrator \u003d exchange.historyMigration.Migrate.CsvMigrator(\n\t\t\tsource_filepath\u003dsource_csv, \n\t\t\thistory_provider\u003dhistory_prov, \n\t\t\ttag_provider\u003dtag_prov, \n\t\t\ttag_path\u003dtag_path, \n\t\t\tgateway_name\u003dgateway, \n\t\t\tselected_tz_value\u003dselected_tz,\n\t\t\tdelete_source_file\u003ddelete_source_file\n\t\t)\n\t\t\n\t\ttotal_rows_written \u003d migrator.migrate()\n\t\t\n\t\tsystem.perspective.sendMessage(\"refreshRadios\", {})\n\texcept Exception as e:\n\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# 4. Guarantee the button turns back on when everything is done!\n\t\tself.props.enabled \u003d True"
               },
               "scope": "G",
               "type": "script"
@@ -785,7 +473,7 @@
               },
               "transforms": [
                 {
-                  "code": "\t# \u0027value\u0027 is your migratorInfo dictionary\n\tinfo \u003d value\n\tif not info:\n\t\treturn False\n\t\n\t# --- 1. Core Variables Must Not Be Empty ---\n\tsource_csv \u003d info.get(\u0027source_csv\u0027, \u0027\u0027)\n\thistory_prov \u003d info.get(\u0027history_prov\u0027, \u0027\u0027)\n\ttag_prov \u003d info.get(\u0027tag_prov\u0027, \u0027\u0027)\n\tselected_tz \u003d info.get(\u0027selected_tz\u0027, \u0027\u0027)\n\t\n\tcore_valid \u003d bool(source_csv and history_prov and tag_prov and selected_tz)\n\t\n\t# --- 2. Gateway Logic Must Be Satisfied ---\n\tselect_custom \u003d info.get(\u0027selectCustomGateway\u0027, False)\n\tgateway \u003d info.get(\u0027gateway\u0027, \u0027\u0027)\n\tcustom_gateway \u003d info.get(\u0027customGateway\u0027, \u0027\u0027)\n\t\n\tif select_custom:\n\t\tgateway_valid \u003d bool(custom_gateway)\n\telse:\n\t\tgateway_valid \u003d bool(gateway)\n\t\t\n\t# --- 3. Tag Path Logic Must Resolve to a Valid Destination ---\n\ttag_selection \u003d info.get(\u0027tagBrowseSelection\u0027, [])\n\tcustom_path \u003d info.get(\u0027customPath\u0027, \u0027\u0027)\n\t\n\t# Safely get the nested tagConfig dictionary\n\ttag_config \u003d info.get(\u0027tagConfig\u0027, {})\n\ttag_type \u003d tag_config.get(\u0027tagType\u0027, \u0027\u0027)\n\ttag_path \u003d tag_config.get(\u0027path\u0027, \u0027\u0027)\n\t\n\tpath_valid \u003d False\n\tif not tag_selection:\n\t\t# Condition A: Nothing selected in tree -\u003e customPath is required\n\t\tpath_valid \u003d bool(custom_path)\n\telif tag_type \u003d\u003d \"Folder\":\n\t\t# Condition B: Folder selected -\u003e customPath is required to name the final tag\n\t\tpath_valid \u003d bool(custom_path)\n\telse:\n\t\t# Condition C: Specific Tag selected -\u003e the tag\u0027s path must exist\n\t\tpath_valid \u003d bool(tag_path)\n\t\t\n\t# --- 4. Final Evaluation ---\n\t# The button is enabled (True) only if ALL conditions are met\n\treturn core_valid and gateway_valid and path_valid",
+                  "code": "\t# \u0027value\u0027 is your migratorInfo dictionary\n\tinfo \u003d value\n\n\tif not info:\n\t\treturn False\n\t\n\t# --- 1. Core Variables Must Not Be Empty ---\n\tsource_csv \u003d info.get(\u0027source_csv\u0027, \u0027\u0027)\n\thistory_prov \u003d info.get(\u0027history_prov\u0027, \u0027\u0027)\n\ttag_prov \u003d info.get(\u0027tag_prov\u0027, \u0027\u0027)\n\tselected_tz \u003d info.get(\u0027selected_tz\u0027, \u0027\u0027)\n\t\n\tcore_valid \u003d bool(source_csv and history_prov and tag_prov and selected_tz)\n\t# --- 2. Gateway Logic Must Be Satisfied ---\n\tgateway \u003d info.get(\u0027gateway\u0027, \u0027\u0027)\n\t\n\tgateway_valid \u003d bool(gateway)\n\t\t\n\t# --- 3. Tag Path Logic Must Resolve to a Valid Destination ---\n\ttag_selection \u003d info.get(\u0027tagBrowseSelection\u0027, [])\n\tcustom_path \u003d info.get(\u0027customPath\u0027, \u0027\u0027)\n\t\n\t# Safely get the nested tagConfig dictionary\n\ttag_path \u003d info.get(\u0027tag_path\u0027, False)\n\t\n\tpath_valid \u003d bool(tag_path)\n\t\t\n\t# --- 4. Final Evaluation ---\n\t# The button is enabled (True) only if ALL conditions are met\n\treturn core_valid and gateway_valid and path_valid",
                   "type": "script"
                 }
               ],
@@ -857,7 +545,7 @@
           "props.pens[0].data.source": {
             "binding": {
               "config": {
-                "path": "../Label.props.text"
+                "path": "../GetHistoryPath.props.params.tagId.fullHistPath"
               },
               "type": "property"
             }
@@ -869,36 +557,35 @@
               "$": [
                 "ts",
                 0,
-                1771603851842
+                1772218496582
               ],
-              "$ts": 1714118516032
+              "$ts": 1714125965058
             },
-            "measureOfTime": "weeks",
-            "mode": "historical",
+            "measureOfTime": "minutes",
             "rangeEndDate": {
               "$": [
                 "ts",
                 0,
-                1771603852349
+                1772218522756
               ],
-              "$ts": 1714110166756
+              "$ts": 1772218521141
             },
             "rangeSelectorPen": "histprov:ignitioncore:/sys:demotest83:/prov:default:/tag:folder/tag",
             "rangeStartDate": {
               "$": [
                 "ts",
                 0,
-                1771603852349
+                1772218522756
               ],
-              "$ts": 1711613672834
+              "$ts": 1772218042741
             },
             "startDate": {
               "$": [
                 "ts",
                 0,
-                1771603851842
+                1772218496582
               ],
-              "$ts": 1711613672834
+              "$ts": 1711443441487
             }
           },
           "interaction": {

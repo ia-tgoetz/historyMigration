@@ -8,6 +8,7 @@ services:
       # Ignition data
       - ignhistcentral:/usr/local/bin/ignition/data.
       - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
+      - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
     labels:
       - traefik.enable=true
       - traefik.hostname=${IGN_HOSTNAME}
@@ -119,8 +120,6 @@ services:
       - traefik.hostname=${MSSQLNC_HOSTNAME:-mssql}
     environment:
       ACCEPT_EULA: 'Y'
-      # The Product ID (Edition) that the container will run with
-      #  Developer | Express | Standard | Enterprise | EnterpriseCore
       MSSQL_PID: ${MSSQLNC_VERSION:-Express}
       MSSQL_SA_PASSWORD: ${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}
       TZ: ${IGN_TZ:-America/New_York}   
@@ -130,6 +129,29 @@ services:
       - mssqlncData:/var/opt/mssql
     networks:
       - default
+
+  # --- The Init Container ---
+  mssql-init:
+    image: mcr.microsoft.com/mssql/server
+    networks:
+      - default
+    depends_on:
+      - mssqlHist
+    command: >
+      bash -c "
+        echo 'Waiting for SQL Server to initialize...'
+        
+        # This loop pings the server every 3 seconds until it gets a successful response
+        until /opt/mssql-tools18/bin/sqlcmd -S mssqlHist -U sa -P '${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}' -C -Q 'SELECT 1' &> /dev/null; do
+          echo 'SQL Server not ready yet. Waiting 3 seconds...'
+          sleep 3
+        done
+        
+        echo 'SQL Server is online! Running database creation...'
+        /opt/mssql-tools18/bin/sqlcmd -S mssqlHist -U sa -P '${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}' -C -Q \"IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = '${MSSQLNC_DB:-IgnitionDB}') BEGIN CREATE DATABASE [${MSSQLNC_DB:-IgnitionDB}] END\"
+        
+        echo 'Database setup complete. Container shutting down.'
+      "
 
   mariaHist:
     image: mariadb:latest
