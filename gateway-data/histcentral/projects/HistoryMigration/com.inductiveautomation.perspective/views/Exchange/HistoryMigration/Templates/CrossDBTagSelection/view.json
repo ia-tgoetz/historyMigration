@@ -569,6 +569,19 @@
               },
               "value": ""
             },
+            "scripts": {
+              "customMethods": [],
+              "extensionFunctions": null,
+              "messageHandlers": [
+                {
+                  "messageType": "refreshRadios",
+                  "pageScope": true,
+                  "script": "\tself.refreshBinding(\"custom.query\")",
+                  "sessionScope": false,
+                  "viewScope": false
+                }
+              ]
+            },
             "type": "ia.input.radio-group"
           }
         ],

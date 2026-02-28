@@ -2,9 +2,48 @@
   "custom": {
     "gateways": [
       {
+        "label": "histcentral",
+        "value": "histcentral"
+      },
+      {
         "label": "histedge",
         "value": "histedge"
       }
+    ],
+    "key": [
+      "histprov:MariaDB:/drv:histcentral:default:/tag:random/randomdouble0",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble0",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble1",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble2",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble3",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble4",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble5",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble6",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble7",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble8",
+      "histprov:SQLite:/drv:histedge:edge:/tag:random/randomdouble9",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic0",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic1",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic2",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic3",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic4",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic5",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic6",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic7",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic8",
+      "histprov:SQLite:/drv:histedge:edge:/tag:realistic/realistic9",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble0",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble1",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble2",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble3",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble4",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble5",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble6",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble7",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble8",
+      "histprov:SQLite:/drv:histcentral:default:/tag:random/randomdouble9",
+      "histprov:MySQL:/drv:histcentral:default:/tag:random/randomdouble0",
+      "histprov:Postgres:/drv:histcentral:default:/tag:random/randomdouble0"
     ]
   },
   "params": {
@@ -14,6 +53,7 @@
     "endDate": null,
     "filterList": [],
     "headerText": "",
+    "isTargetApplyGatewayRule": false,
     "likeTagName": "",
     "map": {
       "logicalid": null,
@@ -85,6 +125,26 @@
         "type": "expr-struct"
       }
     },
+    "custom.key": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": null,
+            "prov": null,
+            "sys": null
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn parts",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    },
     "custom.tagProviders": {
       "binding": {
         "config": {
@@ -131,6 +191,14 @@
       "persistent": true
     },
     "params.headerText": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.isTargetApplyGatewayRule": {
+      "onChange": {
+        "enabled": null,
+        "script": "\tif currentValue.value and str(system.util.getVersion())[:3] in (\"8.1\"):\n\t\tthisGateway\u003dsystem.tag.readBlocking([\"[System]Gateway/SystemName\"])[0].value\n\t\tself.getChild(\"root\").getChild(\"gatewayDropdown\").props.value\u003dthisGateway"
+      },
       "paramDirection": "input",
       "persistent": true
     },
@@ -274,7 +342,7 @@
         "meta": {
           "name": "gatewayDropdown",
           "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
+            "text": "In 8.1.x the \"system.tag.storeTagHistory\" only allows for storing data as THIS gateway"
           }
         },
         "position": {
@@ -285,7 +353,7 @@
           "meta.tooltip.enabled": {
             "binding": {
               "config": {
-                "expression": "!{view.params.enableDropdowns}"
+                "expression": "!{this.props.enabled}"
               },
               "type": "expr"
             }
@@ -293,9 +361,9 @@
           "props.enabled": {
             "binding": {
               "config": {
-                "path": "view.params.enableDropdowns"
+                "expression": "{view.params.enableDropdowns}\u0026\u0026!{view.params.isTargetApplyGatewayRule}"
               },
-              "type": "property"
+              "type": "expr"
             }
           },
           "props.options": {
@@ -368,6 +436,7 @@
           }
         },
         "props": {
+          "allowCustomOptions": true,
           "placeholder": {},
           "showClearIcon": true,
           "style": {
@@ -593,6 +662,7 @@
               "name": "Checkbox"
             },
             "props": {
+              "selected": true,
               "text": "Show Full History Path"
             },
             "type": "ia.input.checkbox"
@@ -691,6 +761,19 @@
                 }
               },
               "value": ""
+            },
+            "scripts": {
+              "customMethods": [],
+              "extensionFunctions": null,
+              "messageHandlers": [
+                {
+                  "messageType": "refreshRadios",
+                  "pageScope": true,
+                  "script": "\tself.refreshBinding(\"custom.query\")",
+                  "sessionScope": false,
+                  "viewScope": false
+                }
+              ]
             },
             "type": "ia.input.radio-group"
           }

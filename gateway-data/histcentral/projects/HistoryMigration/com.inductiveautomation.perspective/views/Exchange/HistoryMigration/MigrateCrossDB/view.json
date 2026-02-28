@@ -1,10 +1,6 @@
 {
   "custom": {
     "duplicateRecords": false,
-    "gateways": {
-      "source": null,
-      "target": null
-    },
     "newDrvId": null,
     "oldDrvId": null,
     "tagMapDict": [],
@@ -34,25 +30,6 @@
           }
         ],
         "type": "expr-struct"
-      },
-      "persistent": true
-    },
-    "custom.gateways": {
-      "binding": {
-        "config": {
-          "parameters": {
-            "database": "{/root/DropdownDatabase.props.value}"
-          },
-          "queryPath": "Exchange/HistoryMigration/UI/Get_Unique_Gateways",
-          "returnFormat": "json"
-        },
-        "transforms": [
-          {
-            "code": "\tif value is None:\n\t\treturn []\n\treturn value",
-            "type": "script"
-          }
-        ],
-        "type": "query"
       },
       "persistent": true
     },
@@ -603,7 +580,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\t# 1. Gather all inputs from the UI components\n\tlogger \u003d system.util.getLogger(\"exchange.historymigration.migrateInternalUI\")\n\tself.props.enabled \u003d False\n\t\n\tsrcDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedHistProvider\n\ttgtDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedHistProvider\n\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\tretire \u003d self.getSibling(\"RetireSource\").props.selected\n\t# CRITICAL FIX: Cast Perspective Array to standard Python list to ensure thread safety\n\ttagMapList \u003d list(self.view.custom.tagMapList)\n\n\t# (Optional) If you added a checkbox to the UI to retire tags, you would grab its value here:\n\t# retire_tags \u003d self.parent.parent.parent.getChild(\"chkRetireTags\").props.selected\n\tretire_tags \u003d self.getSibling(\"RetireSource\").props.selected\n\n\t# 2. Validation check to ensure nothing is blank\n\tif not (srcDb and tgtDb and srcMap and tgtMap and tagMapList):\n\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\tself.props.enabled \u003d True\n\t\treturn\n\n\t# 3. Validation check to ensure it\u0027s actually a Cross-DB move\n\tif srcDb \u003d\u003d tgtDb:\n\t\tlogger.error(\"Source and Target databases are the same. Use the Internal Migration tool.\")\n\t\tself.props.enabled \u003d True\n\t\treturn\n\t\n\t# 4. Execution Wrapper\n\ttry:\n\t\t# Open the status popup so the user sees the live session messages\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# Instantiate the Job using the library we built (passing the retire_tags boolean)\n\t\tjob \u003d exchange.historyMigration.Migrate.CrossDBMigrator(srcDb, tgtDb, srcMap, tgtMap, retire_source_tags\u003dretire_tags)\n\t\t\n\t\t# Execute the migration \n\t\t# (TimescaleDB optimizations and Oracle checks are now handled automatically inside this call!)\n\t\trows_moved \u003d job.migrate(tagMapList)\n\t\t\n\t\t# Print to Gateway logs upon final completion\n\t\tlogger.info(\"Cross-DB migration finished. Moved %d rows.\" % rows_moved)\n\t\t\n\t\t# Cleanup UI properties\n\t\tself.view.custom.tagMapDict \u003d []\n\t\tself.view.custom.tagMapList \u003d []\n\t\tself.view.custom.gateways \u003d {\"source\": None, \"target\": None}\n\t\tself.props.enabled \u003d True \n\t\t\n\texcept Exception as e:\n\t\t# Catch errors and send an alert to the UI\n\t\tlogger.error(\"Migration crashed: %s\" % str(e))\n\t\tself.props.enabled \u003d True"
+                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.migrateInternalUI\")\n\t\n\t# 1. Disable button immediately to prevent double-clicks\n\tself.props.enabled \u003d False\n\t\n\ttry:\n\t\t# Gather all inputs from the UI components\n\t\tsrcDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedHistProvider\n\t\ttgtDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedHistProvider\n\t\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\t\n\t\t# Grab the Retire toggle\n\t\tretire_tags \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t\n\t\t# Cast Perspective Array to standard Python list for thread safety\n\t\ttagMapList \u003d list(self.view.custom.tagMapList)\n\n\t\t# 2. Validation check to ensure nothing is blank\n\t\tif not (srcDb and tgtDb and srcMap and tgtMap and tagMapList):\n\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\treturn # The \u0027finally\u0027 block will re-enable the button\n\n\t\t# 3. Validation check to ensure it\u0027s actually a Cross-DB move\n\t\tif srcDb \u003d\u003d tgtDb:\n\t\t\tlogger.error(\"Source and Target databases are the same. Use the Internal Migration tool.\")\n\t\t\treturn\n\t\t\n\t\t# 4. Execution Wrapper\n\t\t# Open the status popup so the user sees the live session messages\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# Instantiate the Job using pure positional arguments for Jython safety\n\t\tjob \u003d exchange.historyMigration.Migrate.CrossDBMigrator(\n\t\t\tsrcDb,\t\t# Arg 1: source_db\n\t\t\ttgtDb,\t\t# Arg 2: target_db\n\t\t\tsrcMap,\t   # Arg 3: sourceMap\n\t\t\ttgtMap,\t   # Arg 4: targetMap\n\t\t\tretire_tags   # Arg 5: retire_source_tags (Now dynamically tied to your UI!)\n\t\t)\n\t\t\n\t\t# Execute the migration \n\t\trows_moved \u003d job.migrate(tagMapList)\n\t\t\n\t\t# Print to Gateway logs upon final completion\n\t\tlogger.info(\"Cross-DB migration finished. Moved %d rows.\" % rows_moved)\n\t\t\n\t\t# Cleanup UI properties\n\t\tself.view.custom.tagMapDict \u003d []\n\t\tself.view.custom.tagMapList \u003d []\n\t\tself.view.custom.gateways \u003d {\"source\": None, \"target\": None}\n\t\tsystem.perspective.sendMessage(\"refreshRadios\", {})\n\texcept Exception as e:\n\t\t# Catch errors and send an alert to the UI/Logs\n\t\tlogger.error(\"Migration crashed: %s\" % str(e))\n\t\t\n\tfinally:\n\t\t# 5. Guarantee the button turns back on no matter what happened above\n\t\tself.props.enabled \u003d True"
                       },
                       "scope": "G",
                       "type": "script"
@@ -642,7 +619,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tself.view.custom.tagMapDict\u003d[]\n\tself.view.custom.tagMapList\u003d[]\n\tself.view.custom.gateways\u003d{\"source\": None, \"target\":None}"
+                        "script": "\tself.view.custom.tagMapDict\u003d[]\n\tself.view.custom.tagMapList\u003d[]"
                       },
                       "scope": "G",
                       "type": "script"

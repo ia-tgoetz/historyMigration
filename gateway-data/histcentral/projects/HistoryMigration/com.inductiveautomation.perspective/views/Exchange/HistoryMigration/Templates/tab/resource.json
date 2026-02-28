@@ -9,9 +9,9 @@
   ],
   "attributes": {
     "lastModification": {
-      "actor": "admin",
-      "timestamp": "2026-02-26T11:40:46Z"
+      "actor": "external",
+      "timestamp": "2026-02-26T19:50:55Z"
     },
-    "lastModificationSignature": "3ed5e4ce0a02c4fe0720276ffb51a8b915812e1fd5bb8b2eac2509f9b4b19e7f"
+    "lastModificationSignature": "22a3a7c9b6694fd324f79a18b851dce1f0633fd5a9702bba79ae03f0d4af1ad2"
   }
 }

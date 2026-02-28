@@ -3,7 +3,7 @@
     "duplicateRecords": false,
     "gateways": {
       "source": null,
-      "target": null
+      "target": "histcentral"
     },
     "newDrvId": {
       "logicalid": null,
@@ -247,12 +247,13 @@
                 "enableDropdowns": true,
                 "endDate": null,
                 "headerText": "Target History Mapping",
+                "isTargetApplyGatewayRule": true,
                 "map": {
                   "logicalid": null,
                   "physicalid": null,
                   "provider": null
                 },
-                "selectedGateway": null,
+                "selectedGateway": "histcentral",
                 "selectedHistProvider": null,
                 "startDate": null,
                 "tagId": "",
