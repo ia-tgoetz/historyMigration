@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "arrow_down_green.png"
+  ],
+  "attributes": {
+    "width": 16,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 328,
+    "lastModificationSignature": "9fe1701b73e4d12f85680c95fbe723c59fe9ec9a1a4cb6cf9cb4b339ecfc7878",
+    "height": 16
+  }
+}

@@ -1,0 +1,13 @@
+/* Direct stylesheet authoring is an advanced feature. Knowledge of CSS required.*/
+
+/* Fix Markdown List Wrapping */
+
+.psc-markdown-fix ul {
+    list-style-position: outside !important;
+    padding-left: 25px !important;
+    margin-top: 8px !important;
+}
+
+.psc-markdown-fix li {
+    margin-bottom: 8px !important; /* Adds breathing room between bullets */
+}

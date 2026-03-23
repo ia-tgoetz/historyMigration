@@ -1,0 +1,1 @@
+CREATE TABLE {targetTable} (LIKE {sourceTable} INCLUDING ALL)

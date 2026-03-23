@@ -1,0 +1,35 @@
+{
+  "connectURL": "jdbc:mariadb://mariaHist/mariaign",
+  "connectionProps": "connectTimeout\u003d120000;socketTimeout\u003d120000;rewriteBatchedStatements\u003dtrue;",
+  "connectionResetParams": "",
+  "defaultTransactionLevel": "DEFAULT",
+  "driver": "MariaDB",
+  "evictionRate": -1,
+  "evictionTests": 3,
+  "evictionTime": 1800000,
+  "failoverMode": "STANDARD",
+  "includeSchemaInTableName": false,
+  "password": {
+    "data": {
+      "ciphertext": "PsigRYFWUa3yPQ",
+      "encrypted_key": "z1rpydON-iff6cCTLaSwTQaxWpA3yJbrKjJg7Qb74g6ba0Bi7xupcQ",
+      "iv": "UZZmR5M6Z4M14BaM",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzczMjQ1MzMzLCJ6aXAiOiJERUYifQ",
+      "tag": "i1YrPtK9GEViNuFvfpycRw"
+    },
+    "type": "Embedded"
+  },
+  "poolInitSize": 0,
+  "poolMaxActive": 8,
+  "poolMaxIdle": 8,
+  "poolMaxWait": 5000,
+  "poolMinIdle": 0,
+  "slowQueryLogThreshold": 60000,
+  "testOnBorrow": true,
+  "testOnReturn": false,
+  "testWhileIdle": false,
+  "translator": "MYSQL",
+  "username": "ignition",
+  "validationQuery": "SELECT 1",
+  "validationSleepTime": 10000
+}

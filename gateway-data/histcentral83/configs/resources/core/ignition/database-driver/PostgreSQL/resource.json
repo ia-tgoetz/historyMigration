@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "description": "The official PostgreSQL JDBC Driver.",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json",
+    "postgresql-42.7.2.jar"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:08:53Z"
+    },
+    "uuid": "f55709f4-96be-4631-bf92-dc5915e0af77",
+    "lastModificationSignature": "f9bf5bd0cabdbede93e50c25549bef30234eb1da679a768bc4635abfe67c19c4",
+    "enabled": true
+  }
+}

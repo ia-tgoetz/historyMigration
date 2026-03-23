@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "trafficlight_yellow.png"
+  ],
+  "attributes": {
+    "width": 24,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 596,
+    "lastModificationSignature": "403b2d1e5ab7cf3030bc83e5e6105359c31d1629309d66e57b41ab41b078adc7",
+    "height": 24
+  }
+}

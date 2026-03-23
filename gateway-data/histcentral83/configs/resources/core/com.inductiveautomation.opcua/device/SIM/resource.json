@@ -1,0 +1,19 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json",
+    "instructions.csv"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:31Z"
+    },
+    "uuid": "2073e4d2-5769-427c-a0bd-e8a5c557456c",
+    "lastModificationSignature": "3c0cf637f62714129ae1ec18ac048f1ead125ffe7a086827dd5ec40674a6af1b",
+    "enabled": true
+  }
+}

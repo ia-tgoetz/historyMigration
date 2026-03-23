@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "description": "The Oracle Database JDBC driver.",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json",
+    "ojdbc17.jar"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:08:53Z"
+    },
+    "uuid": "ac32b46d-1aa3-4969-bcd1-99ef44f9146b",
+    "lastModificationSignature": "c2a40c456e9389d60f052623c91bf1d52b6ba8841049e26348965f651e06c387",
+    "enabled": true
+  }
+}

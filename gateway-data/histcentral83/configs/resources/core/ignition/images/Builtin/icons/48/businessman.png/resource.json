@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "businessman.png"
+  ],
+  "attributes": {
+    "width": 48,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 1926,
+    "lastModificationSignature": "dda40608dbbc63c461b503584cbf7a0669d93d44b9f3a8fd0fdc1f78b28df5bf",
+    "height": 48
+  }
+}

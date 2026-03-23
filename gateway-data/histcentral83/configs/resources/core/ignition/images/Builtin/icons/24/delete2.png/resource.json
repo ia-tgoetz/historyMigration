@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "delete2.png"
+  ],
+  "attributes": {
+    "width": 24,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 365,
+    "lastModificationSignature": "f4fb265619f06c468adcfc8be2ad50e33a9ebbc7a1a88a3c598af87347f56613",
+    "height": 24
+  }
+}

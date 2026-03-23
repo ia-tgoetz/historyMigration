@@ -1,0 +1,86 @@
+[
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble8",
+    "dataType": "Float8",
+    "name": "RandomDouble8",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble0",
+    "dataType": "Float8",
+    "historyProvider": "Core",
+    "name": "RandomDouble0",
+    "historyEnabled": true,
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble9",
+    "dataType": "Float8",
+    "name": "RandomDouble9",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble3",
+    "dataType": "Float8",
+    "name": "RandomDouble3",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble1",
+    "dataType": "Float8",
+    "historyProvider": "CoreImportTest",
+    "name": "RandomDouble1",
+    "historyEnabled": false,
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble2",
+    "dataType": "Float8",
+    "name": "RandomDouble2",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble5",
+    "dataType": "Float8",
+    "name": "RandomDouble5",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble7",
+    "dataType": "Float8",
+    "name": "RandomDouble7",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble6",
+    "dataType": "Float8",
+    "name": "RandomDouble6",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  },
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble4",
+    "dataType": "Float8",
+    "name": "RandomDouble4",
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  }
+]

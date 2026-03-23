@@ -1,0 +1,1 @@
+UPDATE sqlth_te SET retired = :timestamp WHERE id = :oldTagId

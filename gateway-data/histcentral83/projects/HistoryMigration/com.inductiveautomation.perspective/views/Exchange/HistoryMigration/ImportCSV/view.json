@@ -1,0 +1,889 @@
+{
+  "custom": {
+    "dataList": 8306755,
+    "gateway": "histcentral83",
+    "historicalTagPath": "histprov:none:/sys:none:/prov:none:/tag:1",
+    "migratorInfo": {
+      "delete_source_file": false,
+      "selectCustomGateway": false,
+      "selected_tz": "+0000",
+      "source_csv": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv",
+      "tagBrowseSelection": [],
+      "tagConfig": {
+        "dataType": "Float8",
+        "historyEnabled": true,
+        "historyProvider": "SQLite",
+        "name": "RandomDouble0",
+        "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble0",
+        "opcServer": "Ignition OPC UA Server",
+        "path": "[default]Random/RandomDouble0",
+        "tagType": "AtomicTag",
+        "valueSource": "opc"
+      }
+    },
+    "test": "value",
+    "thisGateway": "histcentral83"
+  },
+  "params": {},
+  "propConfig": {
+    "custom.gateway": {
+      "binding": {
+        "config": {
+          "expression": "if({/root/GetHistoryPath.props.params.selectedGateway}!\u003dnull,{/root/GetHistoryPath.props.params.selectedGateway},{view.custom.thisGateway})"
+        },
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.historicalTagPath": {
+      "binding": {
+        "config": {
+          "path": "view.custom.migratorInfo"
+        },
+        "transforms": [
+          {
+            "code": "\tif value[\u0027selectCustomGateway\u0027] and value[\u0027customGateway\u0027]!\u003d\"\":\n\t\tgateway\u003dvalue[\u0027customGateway\u0027]\n\telse:\n\t\tgateway\u003dvalue[\u0027gateway\u0027]\n\t\n\thistorian\u003dvalue[\u0027history_prov\u0027]\n\ttagProvider\u003dvalue[\u0027tag_prov\u0027]\n\tpath\u003dstr(value[\u0027tagConfig\u0027][\u0027path\u0027]).replace(\"[{}]\".format(tagProvider),\"\")\n\tif value[\u0027tagConfig\u0027][\u0027tagType\u0027]\u003d\u003d\"Folder\" or len(value[\u0027tagBrowseSelection\u0027])\u003c\u003d0:\n\t\tif len(value[\u0027tagBrowseSelection\u0027])\u003d\u003d0:\n\t\t\ttagPath\u003dvalue[\u0027customPath\u0027]\n\t\telse:\n\t\t\ttagPath\u003d\u0027{}/{}\u0027.format(path,value[\u0027customPath\u0027])\n\telse:\n\t\ttagPath\u003dpath\n\n\treturn \"histprov:{}:/sys:{}:/prov:{}:/tag:{}\".format(historian, gateway, tagProvider, tagPath).lower()",
+            "type": "script"
+          }
+        ],
+        "type": "property"
+      },
+      "persistent": true
+    },
+    "custom.migratorInfo": {
+      "persistent": true
+    },
+    "custom.migratorInfo.customPath": {
+      "binding": {
+        "config": {
+          "path": "/root/GetHistoryPath.props.params.customPath"
+        },
+        "type": "property"
+      }
+    },
+    "custom.migratorInfo.gateway": {
+      "binding": {
+        "config": {
+          "path": "/root/GetHistoryPath.props.params.selectedGateway"
+        },
+        "type": "property"
+      }
+    },
+    "custom.migratorInfo.history_prov": {
+      "binding": {
+        "config": {
+          "path": "/root/GetHistoryPath.props.params.selectedHistProvider"
+        },
+        "type": "property"
+      }
+    },
+    "custom.migratorInfo.tag_path": {
+      "binding": {
+        "config": {
+          "path": "/root/GetHistoryPath.props.params.tagId.tagpath"
+        },
+        "type": "property"
+      }
+    },
+    "custom.migratorInfo.tag_prov": {
+      "binding": {
+        "config": {
+          "path": "/root/GetHistoryPath.props.params.tagProvider"
+        },
+        "type": "property"
+      }
+    },
+    "custom.test": {
+      "persistent": true
+    },
+    "custom.thisGateway": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "direct",
+          "tagPath": "[System]Gateway/SystemName"
+        },
+        "type": "tag"
+      },
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 1448,
+      "width": 600
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "ToggleSwitch"
+            },
+            "propConfig": {
+              "props.selected": {
+                "binding": {
+                  "config": {
+                    "bidirectional": true,
+                    "path": "view.custom.migratorInfo.selectCustomGateway"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "label": {
+                "text": "Custom Gateway"
+              }
+            },
+            "type": "ia.input.toggle-switch"
+          },
+          {
+            "meta": {
+              "name": "Label"
+            },
+            "position": {
+              "basis": "50px",
+              "grow": 1
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "expression": "!{../ToggleSwitch.props.selected}"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.migratorInfo.gateway"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn \u0027This Gateway \"{}\"\u0027.format(value)",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "margin": "4px"
+              },
+              "textStyle": {
+                "fontWeight": "bolder"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "meta": {
+              "name": "TextField"
+            },
+            "position": {
+              "basis": "150px",
+              "grow": 1
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "expression": "{../ToggleSwitch.props.selected}"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "bidirectional": true,
+                    "path": "view.custom.migratorInfo.customGateway"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "deferUpdates": false,
+              "placeholder": "Define Storing Gateway...",
+              "style": {
+                "margin": "4px"
+              }
+            },
+            "type": "ia.input.text-field"
+          }
+        ],
+        "meta": {
+          "name": "Gatewaysel"
+        },
+        "position": {
+          "basis": "40px",
+          "shrink": 0
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "meta": {
+          "name": "CSVLocation",
+          "tooltip": {
+            "enabled": true,
+            "text": "The file must exist on the same server as the Gateway"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "props": {
+          "placeholder": "CVS File Location...",
+          "style": {
+            "margin": "4px"
+          },
+          "text": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv"
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "meta": {
+          "name": "Timezone"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.value": {
+            "binding": {
+              "config": {
+                "bidirectional": true,
+                "path": "view.custom.migratorInfo.selected_tz"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "options": [
+            {
+              "label": "Coordinated Universal Time (UTC/GMT)",
+              "value": "+0000"
+            },
+            {
+              "label": "Eastern Standard Time (EST)",
+              "value": "-0500"
+            },
+            {
+              "label": "Central Standard Time (CST)",
+              "value": "-0600"
+            },
+            {
+              "label": "Mountain Standard Time (MST)",
+              "value": "-0700"
+            },
+            {
+              "label": "Pacific Standard Time (PST)",
+              "value": "-0800"
+            },
+            {
+              "label": "Alaska Standard Time (AKST)",
+              "value": "-0900"
+            },
+            {
+              "label": "Hawaii-Aleutian Standard Time (HST)",
+              "value": "-1000"
+            },
+            {
+              "label": "Western European Time (WET)",
+              "value": "+0000"
+            },
+            {
+              "label": "Central European Time (CET)",
+              "value": "+0100"
+            },
+            {
+              "label": "Eastern European Time (EET)",
+              "value": "+0200"
+            },
+            {
+              "label": "Moscow Standard Time (MSK)",
+              "value": "+0300"
+            },
+            {
+              "label": "Gulf Standard Time (GST)",
+              "value": "+0400"
+            },
+            {
+              "label": "Pakistan Standard Time (PKT)",
+              "value": "+0500"
+            },
+            {
+              "label": "India Standard Time (IST)",
+              "value": "+0530"
+            },
+            {
+              "label": "China Standard Time (CST)",
+              "value": "+0800"
+            },
+            {
+              "label": "Japan Standard Time (JST)",
+              "value": "+0900"
+            },
+            {
+              "label": "Australian Western Standard Time (AWST)",
+              "value": "+0800"
+            },
+            {
+              "label": "Australian Central Standard Time (ACST)",
+              "value": "+0930"
+            },
+            {
+              "label": "Australian Eastern Standard Time (AEST)",
+              "value": "+1000"
+            },
+            {
+              "label": "New Zealand Standard Time (NZST)",
+              "value": "+1200"
+            }
+          ],
+          "placeholder": {
+            "text": "Select Timezone Represented In CSV \"TIME\" column..."
+          },
+          "showClearIcon": true,
+          "style": {
+            "margin": "4px"
+          }
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "deleteOrigin"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.selected": {
+            "binding": {
+              "config": {
+                "bidirectional": true,
+                "path": "view.custom.migratorInfo.delete_source_file"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "4px"
+          },
+          "text": "Delete Origanal CSV After Complete"
+        },
+        "type": "ia.input.checkbox"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "Label"
+            },
+            "position": {
+              "basis": "95px",
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "marginRight": "4px"
+              },
+              "text": "Batch Size:",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "meta": {
+              "name": "NumericEntryField"
+            },
+            "position": {
+              "basis": "100px",
+              "shrink": 0
+            },
+            "props": {
+              "inputBounds": {
+                "maximum": 50000,
+                "minimum": 1
+              },
+              "spinner": {
+                "enabled": false
+              },
+              "value": 1000
+            },
+            "type": "ia.input.numeric-entry-field"
+          },
+          {
+            "meta": {
+              "name": "Label_0"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "marginLeft": "4px"
+              },
+              "text": "rows",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          }
+        ],
+        "meta": {
+          "name": "Batch",
+          "tooltip": {
+            "enabled": true,
+            "style": {
+              "whiteSpace": "pre"
+            },
+            "text": "The number of rows written to the target system\nper transaction. Higher values improve write\nthroughput, but setting this too high will overflow\nthe Store \u0026 Forward memory buffer.\n"
+          }
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "Label"
+            },
+            "position": {
+              "basis": "95px",
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "marginRight": "4px"
+              },
+              "text": "Rows/CSV:",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "meta": {
+              "name": "NumericEntryField"
+            },
+            "position": {
+              "basis": "100px",
+              "shrink": 0
+            },
+            "props": {
+              "inputBounds": {
+                "maximum": 50000,
+                "minimum": 1
+              },
+              "spinner": {
+                "enabled": false
+              },
+              "value": 50000
+            },
+            "type": "ia.input.numeric-entry-field"
+          },
+          {
+            "meta": {
+              "name": "Label_0"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "marginLeft": "4px"
+              },
+              "text": "rows",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          }
+        ],
+        "meta": {
+          "name": "Batch_0",
+          "tooltip": {
+            "enabled": true,
+            "style": {
+              "whiteSpace": "pre"
+            },
+            "text": "The number of rows written to the target system\nper transaction. Higher values improve write\nthroughput, but setting this too high will overflow\nthe Store \u0026 Forward memory buffer.\n"
+          }
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "meta": {
+          "name": "GetHistoryPath"
+        },
+        "position": {
+          "basis": "320px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.params.isTargetApplyGatewayRule": {
+            "binding": {
+              "config": {
+                "expression": "1"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn float(str(system.util.getVersion())[:3])\u003c8.3",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "params": {
+            "customPath": true,
+            "datesNeeded": false,
+            "enableDropdowns": true,
+            "endDate": null,
+            "filterList": [],
+            "headerText": "Target History Path",
+            "likeTagName": "",
+            "map": {
+              "logicalid": null,
+              "physicalid": null,
+              "provider": null
+            },
+            "selectedGateway": null,
+            "selectedHistProvider": null,
+            "startDate": null,
+            "tagId": "",
+            "tagProvider": null
+          },
+          "path": "Exchange/HistoryMigration/Templates/GetHistoryPath"
+        },
+        "type": "ia.display.view"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\n#\tdata\u003dself.view.custom.jsonDataString\n\t\n\tif self.parent.getChild(\"Gateway\").getChild(\"ToggleSwitch\").props.selected:\n\t\tgateway\u003dself.parent.getChild(\"Gateway\").getChild(\"TextField\").props.text\n\telse:\n\t\tgateway\u003dself.view.custom.GatewayName\n\t\n\thistorian\u003dself.getSibling(\"HistoryProvider\").props.value\n\ttagProvider\u003dself.getSibling(\"TagProvider\").props.value\n\tpath\u003dstr(self.parent.getChild(\"TagLocation\").getChild(\"TagBrowseTree\").custom.key.path).strip(\"[{}]\".format(tagProvider))\n\tif self.parent.getChild(\"TagLocation\").getChild(\"TagBrowseTree\").custom.key.tagType\u003d\u003d\"Folder\":\n\t\ttagPath\u003d\u0027{}/{}\u0027.format(path,self.parent.getChild(\"TagLocation\").getChild(\"TextField\").props.text)\n\telse:\n\t\ttagPath\u003dpath\n\t\t\n\tself.view.custom.historyWriteSuccess\u003dcsvToHistory.batchWrites(data,historian,tagProvider,gateway,tagPath,batchSize\u003d10)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Label"
+        },
+        "position": {
+          "basis": "16px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.visible": {
+            "binding": {
+              "config": {
+                "expression": "{this.props.text}!\u003dnull"
+              },
+              "overlayOptOut": true,
+              "type": "expr"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.custom.historicalTagPath"
+              },
+              "overlayOptOut": true,
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "textStyle": {
+            "fontSize": 10,
+            "textAlign": "center"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tlogger \u003d system.util.getLogger(\"exchange.historyMigration.Migrate.CsvMigrator\")\n\t\n\t# 1. Disable button immediately to prevent double-click race conditions!\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# Start UI progress indicators\n\t\tself.getSibling(\"Progress\").props.value \u003d 0\n\t\tself.props.style.backgroundColor \u003d \"#ffa500\"\n\t\tself.getSibling(\"Progress\").props.mode \u003d \"indeterminate\"\n\t\t\n\t\tmigratorInfo \u003d self.view.custom.migratorInfo\n\t\tgateway \u003d migratorInfo[\u0027gateway\u0027]\n\t\tsource_csv \u003d migratorInfo[\u0027source_csv\u0027]\n\t\thistory_prov \u003d migratorInfo[\u0027history_prov\u0027]\n\t\ttag_prov \u003d migratorInfo[\u0027tag_prov\u0027]\n\t\tselected_tz \u003d migratorInfo[\u0027selected_tz\u0027]\n\t\tdelete_source_file \u003d migratorInfo[\u0027delete_source_file\u0027]\n\t\ttag_path \u003d migratorInfo[\u0027tag_path\u0027]\n\t\tbatchSize\u003dint(self.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value)\n\n\t\t# 2. Open the Status Popup immediately\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\n\t\t# 3. Execute the Migration Synchronously\n\t\tmigrator \u003d exchange.historyMigration.Migrate.CsvMigrator(\n\t\t\tsource_filepath\u003dsource_csv, \n\t\t\thistory_provider\u003dhistory_prov, \n\t\t\ttag_provider\u003dtag_prov, \n\t\t\ttag_path\u003dtag_path, \n\t\t\tgateway_name\u003dgateway, \n\t\t\tselected_tz_value\u003dselected_tz,\n\t\t\tdelete_source_file\u003ddelete_source_file,\n\t\t\tbatchSize\u003dbatchSize\n\t\t)\n\t\t\n\t\ttotal_rows_written \u003d migrator.migrate()\n\t\t\n\t\tsystem.perspective.sendMessage(\"refreshRadios\", {})\n\texcept Exception as e:\n\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# 4. Guarantee the button turns back on when everything is done!\n\t\tself.props.enabled \u003d True"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "ConvertHistory"
+        },
+        "position": {
+          "basis": "34px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "path": "view.custom.migratorInfo"
+              },
+              "transforms": [
+                {
+                  "code": "\t# \u0027value\u0027 is your migratorInfo dictionary\n\tinfo \u003d value\n\n\tif not info:\n\t\treturn False\n\t\n\t# --- 1. Core Variables Must Not Be Empty ---\n\tsource_csv \u003d info.get(\u0027source_csv\u0027, \u0027\u0027)\n\thistory_prov \u003d info.get(\u0027history_prov\u0027, \u0027\u0027)\n\ttag_prov \u003d info.get(\u0027tag_prov\u0027, \u0027\u0027)\n\tselected_tz \u003d info.get(\u0027selected_tz\u0027, \u0027\u0027)\n\t\n\tcore_valid \u003d bool(source_csv and history_prov and tag_prov and selected_tz)\n\t# --- 2. Gateway Logic Must Be Satisfied ---\n\tgateway \u003d info.get(\u0027gateway\u0027, \u0027\u0027)\n\t\n\tgateway_valid \u003d bool(gateway)\n\t\t\n\t# --- 3. Tag Path Logic Must Resolve to a Valid Destination ---\n\ttag_selection \u003d info.get(\u0027tagBrowseSelection\u0027, [])\n\tcustom_path \u003d info.get(\u0027customPath\u0027, \u0027\u0027)\n\t\n\t# Safely get the nested tagConfig dictionary\n\ttag_path \u003d info.get(\u0027tag_path\u0027, False)\n\t\n\tpath_valid \u003d bool(tag_path)\n\t\t\n\t# --- 4. Final Evaluation ---\n\t# The button is enabled (True) only if ALL conditions are met\n\treturn core_valid and gateway_valid and path_valid",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "confirm": {
+            "enabled": true
+          },
+          "readyState": {
+            "icon": {
+              "style": {
+                "height": "24px",
+                "width": "2rem"
+              }
+            },
+            "text": "Import History To Storage Provider"
+          },
+          "style": {
+            "backgroundColor": "",
+            "margin": "4px"
+          },
+          "writingState": {
+            "icon": {
+              "path": "material/hourglass_empty",
+              "style": {
+                "height": "24px",
+                "width": "2rem"
+              }
+            },
+            "text": "Writing History..."
+          }
+        },
+        "type": "ia.input.oneshotbutton"
+      },
+      {
+        "meta": {
+          "name": "Progress"
+        },
+        "position": {
+          "basis": "20px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px"
+          },
+          "value": 0
+        },
+        "type": "ia.display.progress"
+      },
+      {
+        "meta": {
+          "name": "PowerChart"
+        },
+        "position": {
+          "basis": "600px"
+        },
+        "propConfig": {
+          "meta.visible": {
+            "binding": {
+              "config": {
+                "path": "../ConvertHistory.props.enabled"
+              },
+              "type": "property"
+            }
+          },
+          "props.pens[0].data.source": {
+            "binding": {
+              "config": {
+                "path": "../GetHistoryPath.props.params.tagId.fullHistPath"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "config": {
+            "endDate": {
+              "$": [
+                "ts",
+                0,
+                1774033603534
+              ],
+              "$ts": 1774033554002
+            },
+            "measureOfTime": "minutes",
+            "rangeEndDate": {
+              "$": [
+                "ts",
+                0,
+                1774033736075
+              ],
+              "$ts": 1774033734465
+            },
+            "rangeSelectorPen": "histprov:ignitioncore:/sys:demotest83:/prov:default:/tag:folder/tag",
+            "rangeStartDate": {
+              "$": [
+                "ts",
+                0,
+                1774033736075
+              ],
+              "$ts": 1774033256065
+            },
+            "startDate": {
+              "$": [
+                "ts",
+                0,
+                1774033603534
+              ],
+              "$ts": 1774033171466
+            }
+          },
+          "interaction": {
+            "chartZoomLevel": 1,
+            "panAndZoom": {
+              "freeRange": true
+            },
+            "rangeZoomLevel": 1
+          },
+          "pens": [
+            {
+              "axis": "",
+              "data": {
+                "aggregateMode": "default"
+              },
+              "display": {
+                "breakLine": true,
+                "interpolation": "curveLinear",
+                "radius": 3,
+                "styles": {
+                  "highlighted": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 1
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 1,
+                      "width": 1
+                    }
+                  },
+                  "muted": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 0.4
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 0.4,
+                      "width": 1
+                    }
+                  },
+                  "normal": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 0.8
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 0.8,
+                      "width": 1
+                    }
+                  },
+                  "selected": {
+                    "fill": {
+                      "color": "#FC8D62",
+                      "opacity": 1
+                    },
+                    "stroke": {
+                      "color": "#FC8D62",
+                      "dashArray": 0,
+                      "opacity": 1,
+                      "width": 1
+                    }
+                  }
+                },
+                "type": "line"
+              },
+              "enabled": true,
+              "name": "randomdouble0",
+              "plot": 0,
+              "selectable": true,
+              "visible": true
+            }
+          ]
+        },
+        "type": "ia.chart.powerchart"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "CSVMigrationComplete",
+          "pageScope": false,
+          "script": "\t# Retrieve the rows written from the async payload\n\tself.view.custom.dataList \u003d payload[\"totalRows\"]\n\t\n\t# Reset the UI (Because this handler is on the button, self.getSibling still works!)\n\tself.getChild(\"Progress\").props.mode \u003d \"determinate\"\n\tself.getChild(\"Progress\").props.value \u003d 100\n\t# self.props.value \u003d 0 # (If you have a custom value prop on the button)\n\tself.getChild(\"ConvertHistory\").props.style.backgroundColor \u003d \"--success\"\n\tself.getChild(\"ConvertHistory\").props.value\u003d0",
+          "sessionScope": true,
+          "viewScope": false
+        }
+      ]
+    },
+    "type": "ia.container.flex"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "photo_portrait.png"
+  ],
+  "attributes": {
+    "width": 16,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 525,
+    "lastModificationSignature": "45ad51db24ad615e9d8f234bfaaac999387e550b27a9cf7a96cf6c286cb565d0",
+    "height": 16
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "connectURL": "jdbc:sqlserver://mssqlHist",
+  "connectionProps": "databaseName\u003dignition",
+  "connectionResetParams": "",
+  "defaultTransactionLevel": "DEFAULT",
+  "driver": "Microsoft SQLServer",
+  "evictionRate": -1,
+  "evictionTests": 3,
+  "evictionTime": 1800000,
+  "failoverMode": "STANDARD",
+  "includeSchemaInTableName": false,
+  "password": {
+    "data": {
+      "ciphertext": "fY34488fyrtGjsRrIg",
+      "encrypted_key": "k8HaDG4qhc3eGCiKPIHbKbvkk_SBiowq8tshATCMo1aTRlV1s02KAw",
+      "iv": "ReaYTiw4tlbhbfdb",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzczMjQ1MzMzLCJ6aXAiOiJERUYifQ",
+      "tag": "Hpx6N4EMFp4LrTdvJv8JUA"
+    },
+    "type": "Embedded"
+  },
+  "poolInitSize": 0,
+  "poolMaxActive": 8,
+  "poolMaxIdle": 8,
+  "poolMaxWait": 5000,
+  "poolMinIdle": 0,
+  "slowQueryLogThreshold": 60000,
+  "testOnBorrow": true,
+  "testOnReturn": false,
+  "testWhileIdle": false,
+  "translator": "MSSQL",
+  "username": "sa",
+  "validationQuery": "SELECT 1",
+  "validationSleepTime": 10000
+}

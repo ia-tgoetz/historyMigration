@@ -1,6 +1,5 @@
-### 2. The Cross-DB Migrator (CrossDBMigrator)
-
-**The “Universal Bridge” Tool**<br><br>
+### **The Cross-DB Migrator (`Cross-DB Migrator`)**
+**The "Universal Bridge" Tool**<br><br>
 
 **How it works:** This is an ETL (Extract, Transform, Load) tool. It uses a safe "Pump and Dump" strategy: it queries a chunk of data from Database A, pulls it into the Ignition Gateway's memory, translates the data types for the new database dialect, and bulk-inserts it into Database B. To protect your Gateway's memory from crashing, it processes the data in strict 24-hour time chunks and safe batch sizes.<br><br>
 

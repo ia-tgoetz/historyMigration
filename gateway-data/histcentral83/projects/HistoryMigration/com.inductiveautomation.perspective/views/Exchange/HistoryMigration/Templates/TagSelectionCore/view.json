@@ -1,0 +1,441 @@
+{
+  "custom": {},
+  "params": {
+    "headerText": "",
+    "historyProvider": null,
+    "likeTagName": "",
+    "selectedGateway": null,
+    "selectedProvider": null,
+    "tagId": ""
+  },
+  "propConfig": {
+    "custom.tagProviders": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": "{view.params.historyProvider}",
+            "prov": null,
+            "sys": null
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "#\tdef normalize_to_83(p_str):\n#\t\tif \"/drv:\" in p_str:\n#\t\t\ttry:\n#\t\t\t\t# Split prefix (\"histprov:sqlite:\") and remainder (\"histcentral83:default:/tag:...\")\n#\t\t\t\tprefix, remainder \u003d p_str.split(\"/drv:\", 1)\n#\t\t\t\t\n#\t\t\t\t# Split the driver portion from any trailing tags\n#\t\t\t\tdrv_part \u003d remainder.split(\":/\", 1)[0]\n#\t\t\t\tafter_drv \u003d remainder[len(drv_part):] # Keeps \":/tag:randomdouble0\" safely intact\n#\t\t\t\t\n#\t\t\t\t# Split Gateway and Tag Provider\n#\t\t\t\tgw_prov \u003d drv_part.split(\":\", 1)\n#\t\t\t\tgw \u003d gw_prov[0]\n#\t\t\t\ttp \u003d gw_prov[1] if len(gw_prov) \u003e 1 else \"\"\n#\t\t\t\t\n#\t\t\t\t# Rebuild using the new 8.3 syntax\n#\t\t\t\treturn \"{}/sys:{}:/prov:{}{}\".format(prefix, gw, tp, after_drv)\n#\t\t\texcept Exception:\n#\t\t\t\tpass\n#\t\treturn p_str\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\t\n\tdef build_tag_tree(path_list):\n\t\ttree \u003d {}\n\t\n\t\tfor p_str in path_list:\n\t\t\t# --- 1. Parsing Logic ---\n\t\t\tparts \u003d p_str.split(\":/\", 1)\n\t\t\traw_prov \u003d parts[0]\n\t\t\t# Clean histprov prefix\n\t\t\thist_prov \u003d raw_prov.replace(\"histprov:\", \"\")\n\t\t\t\n\t\t\tremainder \u003d \"/\" + parts[1] if len(parts) \u003e 1 else \"\"\n\t\n\t\t\t# Extract System/Gateway\n\t\t\tsys_val \u003d \"Unknown_Sys\"\n\t\t\tif \"/sys:\" in remainder:\n\t\t\t\t# .split(\":\")[0] ensures we don\u0027t grab the trailing colon from /sys:name:/\n\t\t\t\tsys_val \u003d remainder.split(\"/sys:\")[1].split(\"/\")[0].rstrip(\":\")\n\t\t\telif \"/drv:\" in remainder:\n\t\t\t\tsys_val \u003d remainder.split(\"/drv:\")[1].split(\":\")[0]\n\t\n\t\t\t# Extract Provider\n\t\t\tprov_val \u003d \"Unknown_Prov\"\n\t\t\tif \"/prov:\" in remainder:\n\t\t\t\t# .split(\"/\")[0] gets the segment, .rstrip(\":\") cleans the trailing char\n\t\t\t\tprov_val \u003d remainder.split(\"/prov:\")[1].split(\"/\")[0].rstrip(\":\")\n\t\t\telif \"/drv:\" in remainder:\n\t\t\t\tdrv_parts \u003d remainder.split(\"/drv:\")[1].split(\":/\")[0].split(\":\")\n\t\t\t\tif len(drv_parts) \u003e 1:\n\t\t\t\t\tprov_val \u003d drv_parts[1].rstrip(\":\")\n\t\n\t\t\t# Extract Tag Path\n\t\t\ttag_val \u003d \"\"\n\t\t\tif \"/tag:\" in remainder:\n\t\t\t\ttag_val \u003d remainder.split(\"/tag:\")[1]\n\t\n\t\t\t# --- 2. Build the Nested Structure ---\n\t\t\tif hist_prov not in tree:\n\t\t\t\ttree[hist_prov] \u003d {}\n\t\t\t\n\t\t\tif sys_val not in tree[hist_prov]:\n\t\t\t\ttree[hist_prov][sys_val] \u003d {}\n\t\t\t\t\n\t\t\tif prov_val not in tree[hist_prov][sys_val]:\n\t\t\t\ttree[hist_prov][sys_val][prov_val] \u003d []\n\t\t\t\t\n\t\t\ttree[hist_prov][sys_val][prov_val].append(tag_val)\n\t\n\t\treturn tree\n\t\t\n\t# --- Example Usage ---\n\tstructure \u003d build_tag_tree(parts)\n\n\treturn structure# json.dumps(structure, indent\u003d2)\n",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      }
+    },
+    "params.headerText": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.historyProvider": {
+      "onChange": {
+        "enabled": null,
+        "script": "\tself.getChild(\"root\").getChild(\"gatewayDropdown\").props.value\u003dNone\n\tself.getChild(\"root\").getChild(\"tagProviderDropdown\").props.value\u003dNone"
+      },
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.likeTagName": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.map": {
+      "binding": {
+        "config": {
+          "path": "/root/tagProviderDropdown.props.value"
+        },
+        "type": "property"
+      }
+    },
+    "params.selectedGateway": {
+      "binding": {
+        "config": {
+          "path": "/root/gatewayDropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.selectedProvider": {
+      "binding": {
+        "config": {
+          "path": "/root/tagProviderDropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.tagId": {
+      "binding": {
+        "config": {
+          "path": "/root/Radio/RadioGroup.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 328,
+      "width": 648
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.headerText"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "2px"
+          },
+          "textStyle": {
+            "textAlign": "center"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "gatewayDropdown",
+          "tooltip": {
+            "text": "Mapping Cannot Be Executed Across Different History Providers"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.params.enableDropdowns}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "fullTree": "{view.custom.tagProviders}",
+                  "historyProvider": "{view.params.historyProvider}"
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\tif len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": " \"Select Mapped Gateway (\"+len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": null
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "tagProviderDropdown",
+          "tooltip": {
+            "text": "Mapping Cannot Be Executed Across Different History Providers"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.params.enableDropdowns}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "fullTree": "{view.custom.tagProviders}",
+                  "historyProvider": "{view.params.historyProvider}",
+                  "system": "{../gatewayDropdown.props.value}"
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\tif len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None and value[\u0027system\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            },
+            "onChange": {
+              "enabled": null,
+              "script": "\tif len(currentValue.value)\u003d\u003d0:\n\t\tself.props.value\u003dNone"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": "\"Select Tag Provider (\"+len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": null
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "Search"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.likeTagName"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn value.split(\"/\")[-1].split(\":\")[-1]",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "deferUpdates": false,
+          "placeholder": "Like Tag Path Search...",
+          "spellcheck": false,
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "ShowAlreadyMapped"
+            },
+            "props": {
+              "checkedIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              },
+              "indeterminateIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              },
+              "style": {
+                "marginRight": "16px"
+              },
+              "text": "Show Already Mapped",
+              "uncheckedIcon": {
+                "style": {
+                  "height": "16px"
+                }
+              }
+            },
+            "type": "ia.input.checkbox"
+          }
+        ],
+        "meta": {
+          "name": "CheckBoxes"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "props": {
+          "justify": "flex-end",
+          "style": {
+            "paddingLeft": "2px",
+            "paddingTop": "2px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "RadioGroup"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "custom.query": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "fullTree": "{view.custom.tagProviders}",
+                      "historyProvider": "{view.params.historyProvider}",
+                      "prov": "{.../tagProviderDropdown.props.value}",
+                      "system": "{.../gatewayDropdown.props.value}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\ttags\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]][value[\u0027prov\u0027]]\n\tradiosOptions\u003d[]\n\tfor tag in tags:\n\t\tradiosOptions.append({\n\t\t  \"fullHistPath\": \"histprov:{}:/sys:{}:/prov:{}:/tag:{}\".format(value[\u0027historyProvider\u0027].lower(),value[\u0027system\u0027].lower(),value[\u0027prov\u0027].lower(),tag.lower()),\n\t\t  \"retired\": None,\n\t\t  \"id\": None,\n\t\t  \"text\": tag.lower()\n\t\t})\n\treturn radiosOptions",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              },
+              "props.radios": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "likeTagName": "{.../Search.props.text}",
+                      "mapFilter": "{.../CheckBoxes/ShowAlreadyMapped.props.selected}",
+                      "passedName": "{view.params.likeTagName}",
+                      "queryResults": "{this.custom.query}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None or len(queryResults)\u003d\u003d0:\n\t\treturn []\n\tfor x in queryResults:\n\t\ttext\u003d\u0027{}\u0027.format(x[\u0027fullHistPath\u0027])\n\t\tif str(value[\u0027passedName\u0027])!\u003dstr(text) and (value[\u0027likeTagName\u0027] is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and value[\u0027likeTagName\u0027].lower() in str(x[\u0027fullHistPath\u0027].lower()))):\n\t\t\tradios.append({\n\t\t\t  \"text\": text,\n\t\t\t  \"selected\": False,\n\t\t\t  \"value\": {\u0027fullHistPath\u0027: text, \"tagName\": text.split(\"tag:\")[-1]}\n\t\t\t})\n\treturn radios",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "align": "start",
+              "index": null,
+              "orientation": "column",
+              "radioStyle": {
+                "fontSize": "12px",
+                "marginBottom": "1px",
+                "marginTop": "1px",
+                "paddingBottom": "1px",
+                "paddingTop": "1px"
+              },
+              "selectedIcon": {
+                "style": {
+                  "height": "15px",
+                  "width": "15px"
+                }
+              },
+              "style": {
+                "whiteSpace": "nowrap"
+              },
+              "unselectedIcon": {
+                "style": {
+                  "height": "16px",
+                  "width": "16px"
+                }
+              },
+              "value": ""
+            },
+            "scripts": {
+              "customMethods": [],
+              "extensionFunctions": null,
+              "messageHandlers": [
+                {
+                  "messageType": "refreshRadios",
+                  "pageScope": true,
+                  "script": "\tself.refreshBinding(\u0027custom.query\u0027)",
+                  "sessionScope": false,
+                  "viewScope": false
+                }
+              ]
+            },
+            "type": "ia.input.radio-group"
+          }
+        ],
+        "meta": {
+          "name": "Radio"
+        },
+        "position": {
+          "basis": "200px"
+        },
+        "props": {
+          "direction": "column"
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "backgroundColor": "--neutral-30",
+        "fontSize": "12px",
+        "margin": "4px",
+        "padding": "4px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

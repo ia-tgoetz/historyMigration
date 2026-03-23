@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "description": "The official MySQL JDBC Driver, Connector/J.",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json",
+    "mysql-connector-j-9.6.0.jar"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:08:53Z"
+    },
+    "uuid": "1b0c85fd-3947-48a6-b0a3-2bea7b496ded",
+    "lastModificationSignature": "13e25e59d08f0216444b01c58b6077fb5f5994aa9cb881cca92d062ebc3cde1d",
+    "enabled": true
+  }
+}

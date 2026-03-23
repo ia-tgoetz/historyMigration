@@ -1,0 +1,18 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:08:52Z"
+    },
+    "ignorePunctuation": false,
+    "caseInsensitive": false,
+    "lastModificationSignature": "042152556805a2b0c836bf380a3017123266190ac82723bebd7f3ddf3996fc65",
+    "ignoreWhitespace": false,
+    "ignoreTags": false
+  }
+}
