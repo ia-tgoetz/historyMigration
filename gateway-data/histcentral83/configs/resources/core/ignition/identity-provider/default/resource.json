@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "description": "Automatically generated Ignition Identity Provider which uses the User Source Profile named \"default\".",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:31Z"
+    },
+    "legacyId": 1,
+    "uuid": "c425edb8-a917-4ee8-aa86-50e849d75233",
+    "lastModificationSignature": "250ae06fe70c079619fe3ee8a44bd4ce9a91bdf6cccf11dbee8eaa6afd90e371",
+    "enabled": true
+  }
+}

@@ -1,0 +1,645 @@
+{
+  "custom": {
+    "allHistTags": [],
+    "gateways": [],
+    "key": [
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble0",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble1",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble2",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble3",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble4",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble5",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble6",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble7",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble8",
+      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble9",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic0",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic1",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic2",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic3",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic4",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic5",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic6",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic7",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic8",
+      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic9"
+    ]
+  },
+  "params": {
+    "enableDropdowns": true,
+    "filterList": [],
+    "headerText": "",
+    "likeTagName": "",
+    "map": {
+      "logicalid": null,
+      "physicalid": null,
+      "provider": null
+    },
+    "selectedGateway": "histedge",
+    "selectedHistProvider": "Timescale",
+    "tagId": "",
+    "tagProvider": null
+  },
+  "propConfig": {
+    "custom.allHistTags": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": "{/root/HistoryProvider.props.value}",
+            "prov": "{/root/tagProviderDropdown.props.value}",
+            "sys": "{/root/gatewayDropdown.props.value}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tif value[\u0027histprov\u0027] is not None and value[\u0027prov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\t\treturn exchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn []",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    },
+    "custom.gateways": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": "{/root/HistoryProvider.props.value}",
+            "prov": null,
+            "sys": null
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027drv\u0027]",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    },
+    "custom.historyProviders": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": null,
+            "prov": null,
+            "sys": null
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      }
+    },
+    "custom.tagProviders": {
+      "binding": {
+        "config": {
+          "struct": {
+            "histprov": "{/root/HistoryProvider.props.value}",
+            "prov": null,
+            "sys": "{/root/gatewayDropdown.props.value}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      }
+    },
+    "params.enableDropdowns": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.filterList": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.headerText": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.likeTagName": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.map": {
+      "binding": {
+        "config": {
+          "path": "/root/tagProviderDropdown.props.value"
+        },
+        "transforms": [
+          {
+            "code": "\treturn {\n\t\t  \"logicalid\": None,\n\t\t  \"physicalid\": None,\n\t\t  \"provider\": value\n\t\t}",
+            "type": "script"
+          }
+        ],
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.selectedGateway": {
+      "binding": {
+        "config": {
+          "path": "/root/gatewayDropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.selectedHistProvider": {
+      "binding": {
+        "config": {
+          "path": "/root/HistoryProvider.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.tagId": {
+      "binding": {
+        "config": {
+          "path": "/root/Radio/RadioGroup.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.tagProvider": {
+      "binding": {
+        "config": {
+          "path": "/root/tagProviderDropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 584,
+      "width": 547
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.headerText"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "2px"
+          },
+          "textStyle": {
+            "textAlign": "center"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "HistoryProvider"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.custom.historyProviders"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {
+            "text": "Select History Provider..."
+          },
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": "Timescale"
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "gatewayDropdown",
+          "tooltip": {
+            "text": "Mapping Cannot Be Executed Across Different History Providers"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.params.enableDropdowns}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "path": "view.params.enableDropdowns"
+              },
+              "type": "property"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.custom.gateways"
+              },
+              "type": "property"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": " \"Select Mapped Gateway (\"+len({this.props.options}) + \" available) or add Custom Gateway ...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "allowCustomOptions": true,
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": "histedge"
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "tagProviderDropdown",
+          "tooltip": {
+            "text": "Mapping Cannot Be Executed Across Different History Providers"
+          }
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.params.enableDropdowns}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.custom.tagProviders"
+              },
+              "type": "property"
+            },
+            "onChange": {
+              "enabled": null,
+              "script": "\tif len(currentValue.value)\u003d\u003d0:\n\t\tself.props.value\u003dNone"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": "\"Select Tag Provider (\"+len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": null
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "customTagPath"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "props": {
+          "deferUpdates": false,
+          "placeholder": "Custom Tag Path",
+          "spellcheck": false,
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "meta": {
+          "name": "Search"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.likeTagName"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "deferUpdates": false,
+          "placeholder": "Like Tag Path Search...",
+          "spellcheck": false,
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "meta": {
+                  "name": "NumericEntryField"
+                },
+                "position": {
+                  "basis": "40px",
+                  "shrink": 0
+                },
+                "props": {
+                  "inputBounds": {
+                    "maximum": 10,
+                    "minimum": 0
+                  },
+                  "style": {
+                    "marginRight": "2px"
+                  },
+                  "value": 0
+                },
+                "type": "ia.input.numeric-entry-field"
+              },
+              {
+                "meta": {
+                  "name": "Label"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "text": "Match Parent Folder Levels",
+                  "textStyle": {
+                    "marginLeft": "2px",
+                    "marginRight": "2px",
+                    "textAlign": "right"
+                  }
+                },
+                "type": "ia.display.label"
+              }
+            ],
+            "meta": {
+              "name": "Like",
+              "tooltip": {}
+            },
+            "position": {
+              "grow": 1,
+              "shrink": 0
+            },
+            "propConfig": {
+              "meta.tooltip.enabled": {
+                "binding": {
+                  "config": {
+                    "path": ".../Search.props.text"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn value is not None and value!\u003d\"\"",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "meta.tooltip.text": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "depth": "{./NumericEntryField.props.value}",
+                      "likeTagName": "{.../Search.props.text}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn \u0027Searching for: \"{}\"\u0027.format(\"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]))",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              },
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "expression": "{.../Search.props.text}!\u003d\"\" \u0026\u0026 {.../Search.props.text}!\u003dNull"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "props": {
+              "alignItems": "center",
+              "style": {
+                "paddingBottom": "2px"
+              }
+            },
+            "type": "ia.container.flex"
+          }
+        ],
+        "meta": {
+          "name": "CheckBoxes"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{.../Search.props.text}!\u003d\"\" \u0026\u0026 {.../Search.props.text}!\u003dNull"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "justify": "flex-end",
+          "style": {
+            "paddingLeft": "2px",
+            "paddingTop": "2px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "RadioGroup"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "custom.query": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.allHistTags"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tqueryResults\u003d[]\n\tfor x in value:\n#\t\treturn str(x).split(\":\")\n\t\tqueryResults.append({\n\t\t  \"id\": None,\n\t\t  \"text\": str(x).split(\":\")[-1].lower(),\n\t\t  \"retired\": None,\n\t\t  \"fullHistPath\": str(x).lower()\n\t\t})\n\treturn queryResults",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "props.radios": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "customPath": "{.../customTagPath.props.text}",
+                      "depth": "{.../CheckBoxes/Like/NumericEntryField.props.value}",
+                      "gateway": "{.../gatewayDropdown.props.value}",
+                      "likeTagName": "{.../Search.props.text}",
+                      "queryResults": "{this.custom.query}",
+                      "showfull": "{.../CheckBoxes/Checkbox.props.selected}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None:\n\t\treturn []\n\tfor x in queryResults:\n\t\tif value[\u0027likeTagName\u0027]  is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and \"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]).lower() in str(x[\u0027text\u0027].lower())):\n\t\t\tif value[\u0027showfull\u0027]:\n\t\t\t\ttext\u003dx[\u0027fullHistPath\u0027]\n\t\t\telse:\n\t\t\t\ttext\u003dx[\u0027text\u0027]\n\t\t\tradios.append({\n\t\t\t  \"text\": text,\n\t\t\t  \"selected\": False,\n\t\t\t  \"value\": {\"tagid\":None, \"tagpath\": x[\u0027text\u0027], \"fullHistPath\":x[\u0027fullHistPath\u0027],\"gateway\": value[\u0027gateway\u0027]}\n\t\t\t  \n\t\t\t})\n#\t\t\n\treturn radios",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "align": "start",
+              "index": null,
+              "orientation": "column",
+              "radioStyle": {
+                "fontSize": "12px",
+                "marginBottom": "1px",
+                "marginTop": "1px",
+                "paddingBottom": "1px",
+                "paddingTop": "1px"
+              },
+              "selectedIcon": {
+                "style": {
+                  "height": "15px",
+                  "width": "15px"
+                }
+              },
+              "style": {
+                "whiteSpace": "nowrap"
+              },
+              "unselectedIcon": {
+                "style": {
+                  "height": "16px",
+                  "width": "16px"
+                }
+              },
+              "value": ""
+            },
+            "type": "ia.input.radio-group"
+          }
+        ],
+        "meta": {
+          "name": "Radio"
+        },
+        "position": {
+          "basis": "200px",
+          "grow": 1
+        },
+        "props": {
+          "direction": "column"
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "backgroundColor": "--neutral-30",
+        "fontSize": "12px",
+        "margin": "4px",
+        "padding": "4px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

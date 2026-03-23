@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "camera2.png"
+  ],
+  "attributes": {
+    "width": 48,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 1651,
+    "lastModificationSignature": "e42cbc6697a8f935f2fd451a8e0951dffe10aec2e1460889db25858ee87c4525",
+    "height": 48
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "description": "The Microsoft SQL Server JDBC Driver is a Java Database Connectivity (JDBC) 4.2 compliant driver.",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json",
+    "mssql-jdbc-9.4.0.jre11.jar"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:08:53Z"
+    },
+    "uuid": "6436d644-4626-4af7-be43-fcfb59dbe879",
+    "lastModificationSignature": "f76d546d38e54834744a85d2a45f883dd3493ed8fb674b20f855548ddb9f9dc7",
+    "enabled": true
+  }
+}

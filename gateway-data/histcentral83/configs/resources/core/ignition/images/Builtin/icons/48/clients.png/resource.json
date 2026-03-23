@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "clients.png"
+  ],
+  "attributes": {
+    "width": 48,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 509,
+    "lastModificationSignature": "ad63c85078273c4b5f6b6bd5e3bf24b06f72148a4089891f3921574817241a9b",
+    "height": 48
+  }
+}

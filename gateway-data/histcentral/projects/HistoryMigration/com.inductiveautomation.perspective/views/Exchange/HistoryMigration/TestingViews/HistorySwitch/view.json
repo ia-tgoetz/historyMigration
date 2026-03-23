@@ -32,7 +32,8 @@
           "name": "Button_0"
         },
         "position": {
-          "basis": "34px"
+          "basis": "34px",
+          "display": false
         },
         "propConfig": {
           "props.enabled": {
@@ -90,7 +91,8 @@
           "name": "Button_1"
         },
         "position": {
-          "basis": "34px"
+          "basis": "34px",
+          "display": false
         },
         "propConfig": {
           "props.enabled": {
@@ -299,7 +301,7 @@
                 },
                 "type": "line"
               },
-              "name": "randomdouble0",
+              "name": "Target",
               "plot": 0,
               "selectable": true,
               "visible": true
@@ -365,7 +367,7 @@
                 },
                 "type": "line"
               },
-              "name": "random/randomdouble0",
+              "name": "Source",
               "plot": 0,
               "selectable": true,
               "visible": true

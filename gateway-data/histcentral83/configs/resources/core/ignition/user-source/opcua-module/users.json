@@ -1,0 +1,33 @@
+{
+  "users": [
+    {
+      "uuid": "2",
+      "username": "opcuauser",
+      "firstName": "",
+      "lastName": "",
+      "schedule": "Always",
+      "description": "",
+      "password": "[183A0C38]e2f8c9c0ec1f3146fb336df0d17135dd7bf0bf50678e457af7e054f62639e554",
+      "passwordDate": "20260310.132234552-0400",
+      "passwordHistory": [],
+      "badge": "",
+      "createdDate": "20260311.120931367-0400",
+      "lastModifiedDate": "20260311.120931367-0400",
+      "roles": [
+        "4ddb5c6c-f750-4838-8530-570daacb0be2"
+      ],
+      "extraProps": [],
+      "scheduleAdjustments": [],
+      "contactInfos": []
+    }
+  ],
+  "roles": [
+    {
+      "uuid": "4ddb5c6c-f750-4838-8530-570daacb0be2",
+      "rolename": "ReadWrite",
+      "description": "",
+      "createdDate": "20260311.120931367-0400",
+      "lastModifiedDate": "20260311.120931367-0400"
+    }
+  ]
+}

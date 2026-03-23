@@ -6,7 +6,7 @@ services:
     user: 0:0
     volumes:
       # Ignition data
-      - ignhistcentral:/usr/local/bin/ignition/data.
+      - ignhistcentral:/usr/local/bin/ignition/data
       - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
       - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
     labels:
@@ -18,7 +18,7 @@ services:
       GATEWAY_ADMIN_PASSWORD: ${IGN_PASSWORD}
       IGNITION_EDITION: ${IGN_EDITION}
       TZ: ${IGN_TZ:-America/New_York}
-      DISABLE_QUICKSTART: ${ING_SKIP_QUICKSTART}
+      DISABLE_QUICKSTART: ${IGN_SKIP_QUICKSTART}
     command: >
       -n ${IGN_GATEWAY_NAME}
       -h 80
@@ -30,6 +30,39 @@ services:
       -Dignition.projects.scanFrequency=10
     networks:
       - default
+
+  histcentral83:
+    image: inductiveautomation/ignition:${IGN83_VERSION}
+    container_name: ${IGN83_CONTAINER}
+    hostname: ${IGN83_HOSTNAME}
+    user: 0:0
+    volumes:
+      # Ignition data
+      - ./gateway-data/histcentral83/projects:/usr/local/bin/ignition/data/projects
+      - ./gateway-data/histcentral83/configs:/usr/local/bin/ignition/data/config
+      - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
+    labels:
+      - traefik.enable=true
+      - traefik.hostname=${IGN83_HOSTNAME}
+    environment:
+      ACCEPT_IGNITION_EULA: 'Y'
+      GATEWAY_ADMIN_USERNAME: ${IGN83_USERNAME}
+      GATEWAY_ADMIN_PASSWORD: ${IGN83_PASSWORD}
+      IGNITION_EDITION: ${IGN83_EDITION}
+      TZ: ${IGN83_TZ:-America/New_York}
+      DISABLE_QUICKSTART: ${IGN83_SKIP_QUICKSTART}
+    command: >
+      -n ${IGN83_GATEWAY_NAME}
+      -h 80
+      -s 443
+      -a ${IGN83_HOSTNAME}
+      --
+      wrapper.java.maxmemory=4096
+      wrapper.java.initmemory=4096
+      -Dignition.projects.scanFrequency=10
+    networks:
+      - default
+
   histedge:
     image: inductiveautomation/ignition:${IGN_VERSION}
     container_name: ${IGN_CONTAINER2}
@@ -48,7 +81,7 @@ services:
       GATEWAY_ADMIN_PASSWORD: ${IGN_PASSWORD}
       IGNITION_EDITION: edge
       TZ: ${IGN_TZ:-America/New_York}
-      DISABLE_QUICKSTART: ${ING_SKIP_QUICKSTART}
+      DISABLE_QUICKSTART: ${IGN_SKIP_QUICKSTART}
     command: >
       -n ${IGN_GATEWAY_NAME2}
       -h 80

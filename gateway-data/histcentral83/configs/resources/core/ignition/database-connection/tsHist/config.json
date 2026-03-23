@@ -1,0 +1,35 @@
+{
+  "connectURL": "jdbc:postgresql://tsHist/timeseries",
+  "connectionProps": "",
+  "connectionResetParams": "",
+  "defaultTransactionLevel": "DEFAULT",
+  "driver": "PostgreSQL",
+  "evictionRate": -1,
+  "evictionTests": 3,
+  "evictionTime": 1800000,
+  "failoverMode": "STANDARD",
+  "includeSchemaInTableName": false,
+  "password": {
+    "data": {
+      "ciphertext": "y9U9-sh2b8PvnQ",
+      "encrypted_key": "CltZrOaWNCE6Jy9L_1csrq6iOo4PbnFN15rJbyFPrd9WMkqtdFoRlQ",
+      "iv": "sLm6KivRCnhfj6sK",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzczMjQ1MzMzLCJ6aXAiOiJERUYifQ",
+      "tag": "HEfdNZ2RdtFq-5KBdV1w7A"
+    },
+    "type": "Embedded"
+  },
+  "poolInitSize": 0,
+  "poolMaxActive": 8,
+  "poolMaxIdle": 8,
+  "poolMaxWait": 5000,
+  "poolMinIdle": 0,
+  "slowQueryLogThreshold": 60000,
+  "testOnBorrow": true,
+  "testOnReturn": false,
+  "testWhileIdle": false,
+  "translator": "POSTGRES",
+  "username": "ignition",
+  "validationQuery": "SELECT 1",
+  "validationSleepTime": 10000
+}

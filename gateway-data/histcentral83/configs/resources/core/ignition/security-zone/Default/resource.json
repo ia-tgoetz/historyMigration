@@ -1,0 +1,19 @@
+{
+  "scope": "A",
+  "description": "This zone cannot be edited, and will be used for zone-based settings when no other zone is matched.",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:08:53Z"
+    },
+    "uuid": "a4dac95f-eaf2-4fbd-929a-2a7b4043d540",
+    "lastModificationSignature": "0525262672b807f5de7e4009e6f45e93c82d8b31f9a6ade7e656eaf9afe64749",
+    "enabled": true
+  }
+}

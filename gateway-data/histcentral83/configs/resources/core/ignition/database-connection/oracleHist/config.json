@@ -1,0 +1,35 @@
+{
+  "connectURL": "jdbc:oracle:thin:@oracleHist:1521/FREEPDB1",
+  "connectionProps": "",
+  "connectionResetParams": "",
+  "defaultTransactionLevel": "DEFAULT",
+  "driver": "Oracle Database",
+  "evictionRate": -1,
+  "evictionTests": 3,
+  "evictionTime": 1800000,
+  "failoverMode": "STANDARD",
+  "includeSchemaInTableName": false,
+  "password": {
+    "data": {
+      "ciphertext": "aEQlyjTgfoOOCWysj18",
+      "encrypted_key": "ZCX9PH_-CaFv81XxE-C_-fuIZT2QfpC71H0EW7YpDSLjXXS5Ov_vaA",
+      "iv": "TA0Gee4ZIxYb4v18",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzczMjQ5NzAwLCJ6aXAiOiJERUYifQ",
+      "tag": "8ZZVr-YCIdqCNBRwBLmhgw"
+    },
+    "type": "Embedded"
+  },
+  "poolInitSize": 0,
+  "poolMaxActive": 8,
+  "poolMaxIdle": 8,
+  "poolMaxWait": 5000,
+  "poolMinIdle": 0,
+  "slowQueryLogThreshold": 60000,
+  "testOnBorrow": true,
+  "testOnReturn": false,
+  "testWhileIdle": false,
+  "translator": "ORACLE",
+  "username": "SYSTEM",
+  "validationQuery": "SELECT 1 FROM DUAL",
+  "validationSleepTime": 10000
+}

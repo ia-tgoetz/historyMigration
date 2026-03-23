@@ -1,0 +1,28 @@
+{
+  "grid": {
+    "columns": 5,
+    "rows": 5
+  },
+  "widgets": [
+    {
+      "description": "",
+      "id": "historian.Core.storage.throughput.actual.success",
+      "position": {
+        "columnEnd": 3,
+        "columnStart": 1,
+        "rowEnd": 3,
+        "rowStart": 1
+      }
+    },
+    {
+      "description": "",
+      "id": "historian.Core2.storage.throughput.actual.success",
+      "position": {
+        "columnEnd": 5,
+        "columnStart": 3,
+        "rowEnd": 3,
+        "rowStart": 1
+      }
+    }
+  ]
+}

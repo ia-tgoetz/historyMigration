@@ -23,7 +23,7 @@ class BaseMigrator(object):
 		self.retire_source_tags = retire_source_tags
 		self.logger = system.util.getLogger("exchange.history.Migration")
 
-		self.messageUpdateTimeMs = 5000
+		self.messageUpdateTimeMs = 1000
 		self.messageStartTime = system.date.now()
 		self.messageUpdateSent = self.messageStartTime
 		self.project = system.util.getProjectName()
@@ -752,6 +752,9 @@ class NativeToAnywhereMigrator(BaseMigrator):
 		self.is_v83 = version_prefix in ("8.3", "8.4")
 
 	def migrate(self, tag_map_list, start_time=None, end_time=None):
+		import time 
+		import java.lang.Exception as JavaException 
+		
 		success_count = 0
 		total_tags = len(tag_map_list)
 
@@ -774,15 +777,30 @@ class NativeToAnywhereMigrator(BaseMigrator):
 			if self.is_v83:
 				tgt_urn = self._build_83_path(self.tgt_prov, self.tgt_gw, self.tgt_tag_prov, tgt_urn)
 
-			self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Moving Data", tool="Native Migrator", message="Processing Tag {}/{}".format(tag_index + 1, total_tags), total_rows=success_count, timed=True)
-
 			curr_start = start_time
 			while system.date.isBefore(curr_start, end_time):
+				
+				# =========================================================
+				# THE FREQUENT UI UPDATE
+				# Formats the time chunk into a readable string (e.g., "2024-02-14")
+				# =========================================================
+				current_date_str = system.date.format(curr_start, "yyyy-MM-dd")
+				self._sendSessionMessage(
+					messageType="MigrationUpdate", 
+					status="Running", 
+					step="Moving Data", 
+					tool="Native Migrator", 
+					message="Tag {}/{} - Extracting {}...".format(tag_index + 1, total_tags, current_date_str), 
+					total_rows=success_count, 
+					timed=True # The throttle keeps the UI safe!
+				)
+				
 				curr_end = system.date.addMillis(curr_start, self.chunk_ms)
 				if system.date.isAfter(curr_end, end_time):
 					curr_end = end_time
 
 				try:
+					# 1. Extract the chunk
 					if self.is_v83:
 						ds = system.historian.queryRawPoints(
 							paths=[src_urn], startTime=curr_start, endTime=curr_end, 
@@ -794,11 +812,9 @@ class NativeToAnywhereMigrator(BaseMigrator):
 							returnSize=-1, noInterpolation=True, ignoreBadQuality=False
 						)
 
+					# 2. Format the data
 					if ds.getRowCount() > 0:
-						paths = []
-						values = []
-						qualities = []
-						timestamps = []
+						paths, values, qualities, timestamps = [], [], [], []
 
 						for row in range(ds.getRowCount()):
 							if self.is_v83:
@@ -814,14 +830,40 @@ class NativeToAnywhereMigrator(BaseMigrator):
 									qualities.append(192) 
 									timestamps.append(ds.getValueAt(row, 0))
 
+						# 3. PUSH DATA WITH S&F BATCHING AND RETRY
 						if len(paths) > 0:
-							if self.is_v83:
-								system.historian.storeDataPoints(paths, values, qualities, timestamps) 
-							else:
-								system.tag.storeTagHistory(self.tgt_prov, self.tgt_tag_prov, paths, values, qualities, timestamps) 
-
-							success_count += len(paths)
-
+							BATCH_SIZE = 2500 
+							max_retries = 5
+							
+							for i in range(0, len(paths), BATCH_SIZE):
+								b_paths = paths[i:i + BATCH_SIZE]
+								b_values = values[i:i + BATCH_SIZE]
+								b_quals = qualities[i:i + BATCH_SIZE]
+								b_times = timestamps[i:i + BATCH_SIZE]
+								
+								# Retry loop
+								for attempt in range(max_retries):
+									try:
+										if self.is_v83:
+											system.historian.storeDataPoints(b_paths, b_values, b_quals, b_times) 
+										else:
+											system.tag.storeTagHistory(self.tgt_prov, self.tgt_tag_prov, b_paths, b_values, b_quals, b_times) 
+										
+										success_count += len(b_paths)
+										break 
+										
+									except JavaException as je:
+										err_str = str(je.getMessage())
+										if "DataOverflowException" in err_str or "buffer full" in err_str.lower():
+											self._sendSessionMessage(messageType="MigrationUpdate", status="Pause", step="Buffer Pause", tool="Native Migrator", message="S&F Buffer full. Pausing 2 seconds to let engine flush (Attempt {}/{})...".format(attempt + 1, max_retries), total_rows=success_count, timed=False)
+											self.logger.warn("S&F Buffer full. Pausing 2 seconds to let engine flush (Attempt {}/{})...".format(attempt + 1, max_retries))
+											time.sleep(2)
+											if attempt == max_retries - 1:
+												self.logger.error("Max retries reached. Dropping batch due to S&F bottleneck.")
+										else:
+											self.logger.error("Java Error storing history: {}".format(err_str))
+											break 
+											
 				except Exception as e:
 					self.logger.error("Error migrating chunk for {}. Error: {}".format(src_urn, str(e)))
 

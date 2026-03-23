@@ -5,14 +5,14 @@
         "ActiveConnections": 0,
         "DBType": "MYSQL",
         "Description": null,
-        "Enabled": true,
-        "ExtStatus": "Valid",
+        "Enabled": false,
+        "ExtStatus": "Disabled",
         "MaxConnections": 8,
-        "Name": "MariaDB",
+        "Name": "mariaHist",
         "Problem": "",
-        "Status": "Valid",
-        "Throughput": 0.10002000400080016,
-        "ValidationQuery": "SELECT 1"
+        "Status": "Disabled",
+        "Throughput": -1,
+        "ValidationQuery": null
       },
       {
         "ActiveConnections": 0,
@@ -21,23 +21,23 @@
         "Enabled": true,
         "ExtStatus": "Valid",
         "MaxConnections": 8,
-        "Name": "MSSQL",
+        "Name": "mssqlHist",
         "Problem": "",
         "Status": "Valid",
-        "Throughput": 0.10002000400080016,
+        "Throughput": -1,
         "ValidationQuery": "SELECT 1"
       },
       {
         "ActiveConnections": 0,
         "DBType": "MYSQL",
         "Description": null,
-        "Enabled": true,
-        "ExtStatus": "Valid",
+        "Enabled": false,
+        "ExtStatus": "Reconnecting",
         "MaxConnections": 8,
-        "Name": "MySQL",
+        "Name": "mySQLHist",
         "Problem": "",
-        "Status": "Valid",
-        "Throughput": 0.10002000400080016,
+        "Status": "Reconnecting",
+        "Throughput": -1,
         "ValidationQuery": "SELECT 1"
       },
       {
@@ -45,13 +45,13 @@
         "DBType": "ORACLE",
         "Description": null,
         "Enabled": false,
-        "ExtStatus": "Disabled",
+        "ExtStatus": "Faulted",
         "MaxConnections": 8,
-        "Name": "Oracle",
-        "Problem": "",
-        "Status": "Disabled",
+        "Name": "oracleHist",
+        "Problem": "java.sql.SQLException: ORA-17868: Unknown host specified.: oracleHist: No address associated with hostname\nhttps://docs.oracle.com/error-help/db/ora-17868/\n\tat oracle.jdbc.driver.T4CConnection.handleLogonNetException(T4CConnection.java:2004)\n\tat oracle.jdbc.driver.T4CConnection.logon(T4CConnection.java:1226)\n\tat oracle.jdbc.driver.PhysicalConnection.connect(PhysicalConnection.java:1211)\n\tat oracle.jdbc.driver.T4CDriverExtension.getConnection(T4CDriverExtension.java:106)\n\tat oracle.jdbc.driver.OracleDriver.connect(OracleDriver.java:909)\n\tat oracle.jdbc.driver.OracleDriver.connect(OracleDriver.java:707)\n\tat org.apache.commons.dbcp2.DriverConnectionFactory.createConnection(DriverConnectionFactory.java:52)\n\tat org.apache.commons.dbcp2.PoolableConnectionFactory.makeObject(PoolableConnectionFactory.java:357)\n\tat org.apache.commons.pool2.impl.GenericObjectPool.create(GenericObjectPool.java:565)\n\tat org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:307)\n\tat org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:428)\n\tat org.apache.commons.pool2.impl.GenericObjectPool.borrowObject(GenericObjectPool.java:232)\n\tat org.apache.commons.dbcp2.PoolingDataSource.getConnection(PoolingDataSource.java:134)\n\tat org.apache.commons.dbcp2.BasicDataSource.getConnection(BasicDataSource.java:734)\n\tat com.inductiveautomation.ignition.gateway.datasource.DatasourceImpl.getConnectionInternal(DatasourceImpl.java:300)\n\tat com.inductiveautomation.ignition.gateway.datasource.DatasourceImpl.runTest(DatasourceImpl.java:253)\n\tat com.inductiveautomation.ignition.gateway.datasource.DatasourceManagerImpl$FaultedDatasourceRetryer.lambda$newRetryRunnable$0(DatasourceManagerImpl.java:1097)\n\tat com.inductiveautomation.ignition.common.execution.impl.BasicExecutionEngine$TrackedTask.run(BasicExecutionEngine.java:593)\n\tat java.base/java.util.concurrent.Executors$RunnableAdapter.call(Unknown Source)\n\tat java.base/java.util.concurrent.FutureTask.runAndReset(Unknown Source)\n\tat java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(Unknown Source)\n\tat java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)\n\tat java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)\n\tat java.base/java.lang.Thread.run(Unknown Source)\nCaused by: oracle.net.ns.NetException: ORA-17868: Unknown host specified.: oracleHist: No address associated with hostname\nhttps://docs.oracle.com/error-help/db/ora-17868/\n\tat oracle.net.resolver.AddrResolution.resolveAddrTree(AddrResolution.java:1175)\n\tat oracle.net.resolver.AddrResolution.resolveTNSAddress(AddrResolution.java:954)\n\tat oracle.net.resolver.AddrResolution.initConnStrategy(AddrResolution.java:649)\n\tat oracle.net.resolver.AddrResolution.\u003cinit\u003e(AddrResolution.java:464)\n\tat oracle.net.ns.NSProtocol.\u003cinit\u003e(NSProtocol.java:260)\n\tat oracle.net.ns.NSProtocolNIO.\u003cinit\u003e(NSProtocolNIO.java:162)\n\tat oracle.jdbc.driver.T4CConnection.logon(T4CConnection.java:1082)\n\t... 22 more\nCaused by: java.net.UnknownHostException: oracleHist: No address associated with hostname\n\tat java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)\n\tat java.base/java.net.InetAddress$PlatformNameService.lookupAllHostAddr(Unknown Source)\n\tat java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)\n\tat java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)\n\tat java.base/java.net.InetAddress.getAllByName0(Unknown Source)\n\tat java.base/java.net.InetAddress.getAllByName(Unknown Source)\n\tat java.base/java.net.InetAddress.getAllByName(Unknown Source)\n\tat oracle.net.resolver.InetAddressResolver.resolveInetSocketAddresses(InetAddressResolver.java:89)\n\tat oracle.net.resolver.AddrResolution.resolveConnOptions(AddrResolution.java:1212)\n\tat oracle.net.resolver.AddrResolution.resolveAddrTree(AddrResolution.java:1152)\n\t... 28 more\n",
+        "Status": "Faulted",
         "Throughput": -1,
-        "ValidationQuery": null
+        "ValidationQuery": "SELECT 1 FROM DUAL"
       },
       {
         "ActiveConnections": 0,
@@ -60,10 +60,10 @@
         "Enabled": true,
         "ExtStatus": "Valid",
         "MaxConnections": 8,
-        "Name": "Postgres",
+        "Name": "pgHistory",
         "Problem": "",
         "Status": "Valid",
-        "Throughput": 0.10001000100010002,
+        "Throughput": -1,
         "ValidationQuery": "SELECT 1"
       },
       {
@@ -73,10 +73,10 @@
         "Enabled": true,
         "ExtStatus": "Valid",
         "MaxConnections": 8,
-        "Name": "SQLite",
+        "Name": "sqlite",
         "Problem": "",
         "Status": "Valid",
-        "Throughput": 0.10002000400080016,
+        "Throughput": 0.08217602103706138,
         "ValidationQuery": "SELECT 1"
       },
       {
@@ -86,55 +86,62 @@
         "Enabled": true,
         "ExtStatus": "Valid",
         "MaxConnections": 8,
-        "Name": "Timescale",
+        "Name": "tsHist",
         "Problem": "",
         "Status": "Valid",
-        "Throughput": 1.195219123505976,
+        "Throughput": -1,
         "ValidationQuery": "SELECT 1"
       }
     ],
     "historyProviders": [
       {
         "Enabled": true,
-        "Name": "Postgres",
+        "Name": "pgHistory",
         "Record_Object": "[TagHistoryProviderRecord 1]"
       },
       {
         "Enabled": true,
-        "Name": "MySQL",
+        "Name": "mySQLHist",
+        "Record_Object": "[TagHistoryProviderRecord 2]"
+      },
+      {
+        "Enabled": true,
+        "Name": "mariaHist",
         "Record_Object": "[TagHistoryProviderRecord 3]"
       },
       {
         "Enabled": true,
-        "Name": "MSSQL",
+        "Name": "mssqlHist",
         "Record_Object": "[TagHistoryProviderRecord 4]"
       },
       {
         "Enabled": true,
-        "Name": "SQLite",
+        "Name": "oracleHist",
+        "Record_Object": "[TagHistoryProviderRecord 5]"
+      },
+      {
+        "Enabled": true,
+        "Name": "tsHist",
         "Record_Object": "[TagHistoryProviderRecord 6]"
       },
       {
         "Enabled": true,
-        "Name": "MariaDB",
+        "Name": "sqlite",
         "Record_Object": "[TagHistoryProviderRecord 7]"
-      },
-      {
-        "Enabled": true,
-        "Name": "Timescale",
-        "Record_Object": "[TagHistoryProviderRecord 9]"
-      },
-      {
-        "Enabled": true,
-        "Name": "Oracle",
-        "Record_Object": "[TagHistoryProviderRecord 10]"
       }
     ],
     "historyProvidersStoring": [
       {
-        "label": "SQLite (Enabled)",
+        "label": "mssqlHist (Enabled)",
         "value": {
-          "name": "SQLite",
+          "name": "mssqlHist",
+          "state": true
+        }
+      },
+      {
+        "label": "pgHistory (Enabled)",
+        "value": {
+          "name": "pgHistory",
           "state": true
         }
       }
@@ -238,7 +245,7 @@
             "margin": "2px"
           },
           "value": {
-            "name": "Timescale",
+            "name": "tsHist",
             "state": true
           }
         },
@@ -698,12 +705,12 @@
             "data": [
               {
                 "Enabled": true,
-                "Name": "Oracle",
-                "Record_Object": "[TagHistoryProviderRecord 10]"
+                "Name": "tsHist",
+                "Record_Object": "[TagHistoryProviderRecord 6]"
               }
             ],
-            "selectedColumn": "Name",
-            "selectedRow": 6
+            "selectedColumn": "Record_Object",
+            "selectedRow": 5
           }
         },
         "type": "ia.display.table"
@@ -736,8 +743,8 @@
             "marginTop": "32px"
           },
           "value": {
-            "Name": "Oracle",
-            "Status": "Faulted"
+            "Name": "mariaHist",
+            "Status": "Valid"
           }
         },
         "type": "ia.input.dropdown"
@@ -1288,12 +1295,12 @@
             "data": [
               {
                 "ActiveConnections": 0,
-                "DBType": "ORACLE",
+                "DBType": "MYSQL",
                 "Description": null,
                 "Enabled": false,
                 "ExtStatus": "Disabled",
                 "MaxConnections": 8,
-                "Name": "Oracle",
+                "Name": "mariaHist",
                 "Problem": "",
                 "Status": "Disabled",
                 "Throughput": -1,
@@ -1301,7 +1308,7 @@
               }
             ],
             "selectedColumn": "Name",
-            "selectedRow": 3
+            "selectedRow": 0
           }
         },
         "type": "ia.display.table"

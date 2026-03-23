@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "lock_open.png"
+  ],
+  "attributes": {
+    "width": 16,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 347,
+    "lastModificationSignature": "2a54a324392c947ebf09b824ece803e6e7d1406c457fc2c9d6e96b20c3f8da8f",
+    "height": 16
+  }
+}

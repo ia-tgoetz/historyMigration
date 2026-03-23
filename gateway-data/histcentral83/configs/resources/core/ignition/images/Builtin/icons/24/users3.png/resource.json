@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "users3.png"
+  ],
+  "attributes": {
+    "width": 24,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 1063,
+    "lastModificationSignature": "6c161e08612d8bb1ce637352f560c61d8b2efeffbd3db2de78dcd2eb2b880085",
+    "height": 24
+  }
+}

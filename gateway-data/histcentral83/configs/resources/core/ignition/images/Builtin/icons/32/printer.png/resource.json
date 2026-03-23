@@ -1,0 +1,20 @@
+{
+  "scope": "A",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "printer.png"
+  ],
+  "attributes": {
+    "width": 32,
+    "format": "PNG",
+    "lastModification": {
+      "actor": "8.3-migration",
+      "timestamp": "2026-03-11T16:09:01Z"
+    },
+    "size": 461,
+    "lastModificationSignature": "e92ecb6cb05957dc61e5f4aea7fa0abbf5f59031c6e7360465eebaf5d21607be",
+    "height": 32
+  }
+}

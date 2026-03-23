@@ -1,0 +1,797 @@
+{
+  "custom": {
+    "duplicateRecords": false,
+    "gateways": [],
+    "newDrvId": null,
+    "oldDrvId": null,
+    "tagMapDict": [],
+    "tagMapList": [],
+    "tagToMap": {},
+    "total_changes": 0,
+    "usedTagIdLists": {
+      "newId": [],
+      "oldId": []
+    }
+  },
+  "params": {},
+  "propConfig": {
+    "custom.duplicateRecords": {
+      "binding": {
+        "config": {
+          "struct": {
+            "tagMapList": "{view.custom.tagMapList}",
+            "tagToMap": "{view.custom.tagToMap}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "    # Convert the target to a native dict\n    target \u003d dict(value[\u0027tagToMap\u0027])\n    \n    # Convert every item in the list to a native dict before checking\n    native_list \u003d [dict(item) for item in value[\u0027tagMapList\u0027]]\n    \n    return target in native_list",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    },
+    "custom.gateways": {
+      "binding": {
+        "config": {
+          "parameters": {
+            "database": "{/root/DropdownDatabase.props.value}"
+          },
+          "queryPath": "Exchange/HistoryMigration/UI/Get_Unique_Gateways",
+          "returnFormat": "json"
+        },
+        "transforms": [
+          {
+            "code": "\tif value is None:\n\t\treturn []\n\treturn value",
+            "type": "script"
+          }
+        ],
+        "type": "query"
+      },
+      "persistent": true
+    },
+    "custom.newDrvId": {
+      "binding": {
+        "config": {
+          "path": "/root/TagMapping/MoveTo.props.params.map"
+        },
+        "type": "property"
+      },
+      "persistent": true
+    },
+    "custom.oldDrvId": {
+      "binding": {
+        "config": {
+          "path": "/root/TagMapping/MoveFrom.props.params.map"
+        },
+        "type": "property"
+      },
+      "persistent": true
+    },
+    "custom.tagMapDict": {
+      "persistent": true
+    },
+    "custom.tagMapList": {
+      "persistent": true
+    },
+    "custom.tagToMap": {
+      "persistent": true
+    },
+    "custom.tagToMap.newId": {
+      "binding": {
+        "config": {
+          "path": "/root/TagMapping/MoveTo.props.params.tagId"
+        },
+        "type": "property"
+      }
+    },
+    "custom.tagToMap.oldId": {
+      "binding": {
+        "config": {
+          "path": "/root/TagMapping/MoveFrom.props.params.tagId"
+        },
+        "type": "property"
+      }
+    },
+    "custom.usedTagIdLists": {
+      "binding": {
+        "config": {
+          "path": "view.custom.tagMapDict"
+        },
+        "transforms": [
+          {
+            "code": "\tfilterList\u003d{\"oldId\": [], \"newId\": []}\n\tfor x in value:\n\t\tfilterList[\"oldId\"].append(x[\u0027oldId\u0027][\u0027tagid\u0027])\n\t\tfilterList[\"newId\"].append(x[\u0027newId\u0027][\u0027tagid\u0027])\n\treturn filterList",
+            "type": "script"
+          }
+        ],
+        "type": "property"
+      },
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 785,
+      "width": 1111
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "custom": {
+          "isCore": false,
+          "isSQL": true
+        },
+        "meta": {
+          "name": "DropdownDatabase"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.options": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "histprov": null,
+                  "isCore": "{this.custom.isCore}",
+                  "isSQL": "{this.custom.isSQL}",
+                  "prov": null,
+                  "sys": null
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\tSandF\u003dsystem.tag.browse(\"[System]Gateway/StoreAndForward\", {\"tagType\":\"Folder\"})\n\tsqlHist\u003d[]\n\tfor histProv in SandF:\n\t\tsqlHist.append(histProv[\u0027name\u0027])\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\tallProviders\u003dexchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]\n\toptions\u003d[]\n\tfor x in allProviders:\n\t\tinSQL\u003dx[\u0027value\u0027].lower() in sqlHist\n\t\tif (value[\u0027isSQL\u0027] and inSQL) or (value[\u0027isCore\u0027] and not inSQL):\n\t\t\toptions.append(x)\n\treturn options",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": " \"Select History Provider (\"+len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {},
+          "showClearIcon": true,
+          "style": {
+            "margin": "2px"
+          },
+          "value": "CoreImportTest"
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "MoveFrom"
+            },
+            "position": {
+              "basis": "320px",
+              "grow": 1
+            },
+            "propConfig": {
+              "props.params.enableDropdowns": {
+                "binding": {
+                  "config": {
+                    "expression": "len({view.custom.tagMapList})\u003d0"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.params.filterList": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.usedTagIdLists.oldId"
+                  },
+                  "type": "property"
+                }
+              },
+              "props.params.gateways": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.gateways"
+                  },
+                  "type": "property"
+                }
+              },
+              "props.params.historyProvider": {
+                "binding": {
+                  "config": {
+                    "path": ".../DropdownDatabase.props.value"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "params": {
+                "headerText": "Source History Mapping",
+                "likeTagName": "",
+                "map": null,
+                "selectedGateway": "histcentral",
+                "showLike": true,
+                "tagId": ""
+              },
+              "path": "Exchange/HistoryMigration/Templates/TagSelection"
+            },
+            "type": "ia.display.view"
+          },
+          {
+            "meta": {
+              "name": "Icon"
+            },
+            "position": {
+              "basis": "30px"
+            },
+            "props": {
+              "path": "material/double_arrow"
+            },
+            "type": "ia.display.icon"
+          },
+          {
+            "meta": {
+              "name": "MoveTo"
+            },
+            "position": {
+              "basis": "320px",
+              "grow": 1
+            },
+            "propConfig": {
+              "props.params.enableDropdowns": {
+                "binding": {
+                  "config": {
+                    "expression": "len({view.custom.tagMapList})\u003d0"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.params.filterList": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.usedTagIdLists.newId"
+                  },
+                  "type": "property"
+                }
+              },
+              "props.params.gateways": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.gateways"
+                  },
+                  "type": "property"
+                }
+              },
+              "props.params.historyProvider": {
+                "binding": {
+                  "config": {
+                    "path": ".../DropdownDatabase.props.value"
+                  },
+                  "type": "property"
+                }
+              },
+              "props.params.likeTagName": {
+                "binding": {
+                  "config": {
+                    "path": "../MoveFrom.props.params.tagId.tagpath"
+                  },
+                  "overlayOptOut": true,
+                  "transforms": [
+                    {
+                      "code": "\tif value\u003d\u003dNone: \n\t\treturn \"\"\n\telse: return value",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "params": {
+                "headerText": "Target History Mapping",
+                "map": null,
+                "selectedGateway": "histcentral",
+                "showLike": true,
+                "tagId": ""
+              },
+              "path": "Exchange/HistoryMigration/Templates/TagSelection"
+            },
+            "type": "ia.display.view"
+          }
+        ],
+        "meta": {
+          "name": "TagMapping"
+        },
+        "position": {
+          "basis": "50%"
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "Table"
+            },
+            "position": {
+              "basis": "84.7px",
+              "grow": 1
+            },
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "connection": "{.../DropdownDatabase.props.value}",
+                      "gateways": {
+                        "source": "{.../TagMapping/MoveFrom.props.params.selectedGateway}",
+                        "target": "{.../TagMapping/MoveTo.props.params.selectedGateway}"
+                      },
+                      "map": "{view.custom.tagMapDict}",
+                      "providers": {
+                        "source": "{.../TagMapping/MoveFrom.props.params.map}",
+                        "target": "{.../TagMapping/MoveTo.props.params.map}"
+                      }
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\ttableData\u003d[]\n\ttry:\n\t\tfor x in value[\u0027map\u0027]:\n\t#\t\treturn x\n\t\t\ttableData.append(\n\t\t\t\t{\"Source\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027connection\u0027],value[\u0027gateways\u0027][\u0027source\u0027],value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027],x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027connection\u0027],value[\u0027gateways\u0027][\u0027target\u0027],value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027],x[\u0027newId\u0027][\u0027tagpath\u0027])\n\t\t\t\t}\n\t\t\t)\n\t\treturn tableData\n\texcept:\n\t\treturn []\n",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "columns": [
+                {
+                  "align": "center",
+                  "boolean": "checkbox",
+                  "dateFormat": "MM/DD/YYYY",
+                  "editable": false,
+                  "field": "Source",
+                  "filter": {
+                    "boolean": {
+                      "condition": ""
+                    },
+                    "date": {
+                      "condition": "",
+                      "value": ""
+                    },
+                    "enabled": false,
+                    "number": {
+                      "condition": "",
+                      "value": ""
+                    },
+                    "string": {
+                      "condition": "",
+                      "value": ""
+                    },
+                    "visible": "on-hover"
+                  },
+                  "footer": {
+                    "align": "center",
+                    "justify": "left",
+                    "style": {
+                      "classes": ""
+                    },
+                    "title": ""
+                  },
+                  "header": {
+                    "align": "center",
+                    "justify": "left",
+                    "style": {
+                      "classes": ""
+                    },
+                    "title": ""
+                  },
+                  "justify": "auto",
+                  "nullFormat": {
+                    "includeNullStrings": false,
+                    "nullFormatValue": "",
+                    "strict": false
+                  },
+                  "number": "value",
+                  "numberFormat": "0,0.##",
+                  "progressBar": {
+                    "bar": {
+                      "color": "",
+                      "style": {
+                        "classes": ""
+                      }
+                    },
+                    "max": 100,
+                    "min": 0,
+                    "track": {
+                      "color": "",
+                      "style": {
+                        "classes": ""
+                      }
+                    },
+                    "value": {
+                      "enabled": true,
+                      "format": "0,0.##",
+                      "justify": "center",
+                      "style": {
+                        "classes": ""
+                      }
+                    }
+                  },
+                  "render": "auto",
+                  "resizable": true,
+                  "sort": "none",
+                  "sortable": true,
+                  "strictWidth": false,
+                  "style": {
+                    "classes": ""
+                  },
+                  "toggleSwitch": {
+                    "color": {
+                      "selected": "",
+                      "unselected": ""
+                    }
+                  },
+                  "viewParams": {},
+                  "viewPath": "",
+                  "visible": true,
+                  "width": ""
+                },
+                {
+                  "align": "center",
+                  "boolean": "checkbox",
+                  "dateFormat": "MM/DD/YYYY",
+                  "editable": false,
+                  "field": "Target",
+                  "filter": {
+                    "boolean": {
+                      "condition": ""
+                    },
+                    "date": {
+                      "condition": "",
+                      "value": ""
+                    },
+                    "enabled": false,
+                    "number": {
+                      "condition": "",
+                      "value": ""
+                    },
+                    "string": {
+                      "condition": "",
+                      "value": ""
+                    },
+                    "visible": "on-hover"
+                  },
+                  "footer": {
+                    "align": "center",
+                    "justify": "left",
+                    "style": {
+                      "classes": ""
+                    },
+                    "title": ""
+                  },
+                  "header": {
+                    "align": "center",
+                    "justify": "left",
+                    "style": {
+                      "classes": ""
+                    },
+                    "title": ""
+                  },
+                  "justify": "auto",
+                  "nullFormat": {
+                    "includeNullStrings": false,
+                    "nullFormatValue": "",
+                    "strict": false
+                  },
+                  "number": "value",
+                  "numberFormat": "0,0.##",
+                  "progressBar": {
+                    "bar": {
+                      "color": "",
+                      "style": {
+                        "classes": ""
+                      }
+                    },
+                    "max": 100,
+                    "min": 0,
+                    "track": {
+                      "color": "",
+                      "style": {
+                        "classes": ""
+                      }
+                    },
+                    "value": {
+                      "enabled": true,
+                      "format": "0,0.##",
+                      "justify": "center",
+                      "style": {
+                        "classes": ""
+                      }
+                    }
+                  },
+                  "render": "auto",
+                  "resizable": true,
+                  "sort": "none",
+                  "sortable": true,
+                  "strictWidth": false,
+                  "style": {
+                    "classes": ""
+                  },
+                  "toggleSwitch": {
+                    "color": {
+                      "selected": "",
+                      "unselected": ""
+                    }
+                  },
+                  "viewParams": {},
+                  "viewPath": "",
+                  "visible": true,
+                  "width": ""
+                }
+              ],
+              "rows": {
+                "style": {
+                  "fontSize": "12px"
+                }
+              }
+            },
+            "type": "ia.display.table"
+          },
+          {
+            "children": [
+              {
+                "custom": {
+                  "key": "value"
+                },
+                "events": {
+                  "component": {
+                    "onActionPerformed": {
+                      "config": {
+                        "script": "\tself.view.custom.tagMapDict.append(self.view.custom.tagToMap)\n\tself.view.custom.tagMapList.append({\"newId\": self.view.custom.tagToMap.newId.tagid, \"oldId\": self.view.custom.tagToMap.oldId.tagid})"
+                      },
+                      "scope": "G",
+                      "type": "script"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "AddToTagMap",
+                  "tooltip": {
+                    "style": {
+                      "whiteSpace": "pre-wrap"
+                    },
+                    "text": "Tags/Provider Details Cannot Match Exactly Nor Can The Selections Be Left Empty. \nDuplicate Tag Mappings Not Allowed"
+                  }
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "propConfig": {
+                  "meta.tooltip.enabled": {
+                    "binding": {
+                      "config": {
+                        "expression": "!{this.props.enabled}"
+                      },
+                      "type": "expr"
+                    }
+                  },
+                  "props.enabled": {
+                    "binding": {
+                      "config": {
+                        "struct": {
+                          "duplicateRecords": "{view.custom.duplicateRecords}",
+                          "newDrvId": "{view.custom.newDrvId}",
+                          "oldDrvId": "{view.custom.oldDrvId}",
+                          "tagIds": "{view.custom.tagToMap}"
+                        },
+                        "waitOnAll": true
+                      },
+                      "transforms": [
+                        {
+                          "code": "\tif value[\u0027duplicateRecords\u0027]:\n\t\treturn False\n\tnewDrvIdVal\u003dvalue[\u0027newDrvId\u0027] is not None\n\toldDrvIdVal\u003dvalue[\u0027oldDrvId\u0027] is not None\n\toldIdVal\u003dvalue[\u0027tagIds\u0027][\u0027oldId\u0027] !\u003d \"\"\n\tnewIdVal\u003dvalue[\u0027tagIds\u0027][\u0027newId\u0027] !\u003d \"\"\n\tif oldDrvIdVal and newDrvIdVal and oldIdVal and newIdVal:\n\t\tlogicalidComp\u003dvalue[\u0027newDrvId\u0027][\u0027logicalid\u0027]\u003d\u003dvalue[\u0027oldDrvId\u0027][\u0027logicalid\u0027]\n\t\tphysicalidComp\u003dvalue[\u0027newDrvId\u0027][\u0027physicalid\u0027]\u003d\u003dvalue[\u0027oldDrvId\u0027][\u0027physicalid\u0027]\n\t\toldId\u003dvalue[\u0027tagIds\u0027][\u0027oldId\u0027]\n\t\tnewId\u003dvalue[\u0027tagIds\u0027][\u0027newId\u0027]\n\t\tif logicalidComp and physicalidComp and oldId\u003d\u003dnewId:\n\t\t\treturn False\n\t\telse: return True\n\n\n\t\n\treturn False",
+                          "type": "script"
+                        }
+                      ],
+                      "type": "expr-struct"
+                    }
+                  }
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px",
+                    "paddingLeft": "4px",
+                    "paddingRight": "4px"
+                  },
+                  "text": "Add History Migration to Tag Map"
+                },
+                "type": "ia.input.button"
+              },
+              {
+                "events": {
+                  "component": {
+                    "onActionPerformed": {
+                      "config": {
+                        "draggable": true,
+                        "id": "HistoryView",
+                        "modal": false,
+                        "overlayDismiss": false,
+                        "resizable": true,
+                        "showCloseIcon": true,
+                        "title": "Power Chart",
+                        "type": "open",
+                        "viewParams": {
+                          "historyMap": "{/root/MappingControl/Table.props.data}"
+                        },
+                        "viewPath": "Exchange/HistoryMigration/TestingViews/HistorySwitch",
+                        "viewportBound": false
+                      },
+                      "scope": "C",
+                      "type": "popup"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "OpenHistory"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px",
+                    "paddingLeft": "4px",
+                    "paddingRight": "4px"
+                  },
+                  "text": "Open History View"
+                },
+                "type": "ia.input.button"
+              },
+              {
+                "meta": {
+                  "name": "RetireSource"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "props": {
+                  "selected": true,
+                  "style": {
+                    "margin": "4px",
+                    "marginTop": "32px"
+                  },
+                  "text": "Retire Source Tags"
+                },
+                "type": "ia.input.checkbox"
+              },
+              {
+                "events": {
+                  "component": {
+                    "onActionPerformed": {
+                      "config": {
+                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.UI\")\n\t\n\t# Disable button immediately to prevent users from double-clicking\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# 1. Gather UI Inputs\n\t\tdbName \u003d self.parent.parent.parent.getChild(\"DropdownDatabase\").props.value\n\t\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\tretire \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t# CRITICAL FIX: Cast Perspective Array to standard Python list for thread safety\n\t\ttagMapList \u003d list(self.view.custom.tagMapList)\n\t\t\n\t\t# NOTE: Set this to True if you want the tool to officially retire the old tags.\n\t\tretire_tags \u003d retire \n\n\t\t# 2. Validation\n\t\tif dbName and srcMap and tgtMap and tagMapList and len(tagMapList) \u003e 0:\n\t\t\t\n\t\t\t# Open Status Popup\n\t\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\t\n\t\t\t# 3. Instantiate the Job (Now including the retire flag)\n\t\t\tjob \u003d exchange.historyMigration.Migrate.InternalMigrator(\n\t\t\t\tdbName, \n\t\t\t\tsrcMap, \n\t\t\t\ttgtMap,\n\t\t\t\tretire_source_tags\u003dretire_tags\n\t\t\t)\n\t\t\t\n\t\t\t# 4. Execute\n\t\t\trows \u003d job.migrate(tagMapList)\n\t\t\t\n\t\t\t# 5. Cleanup on Success\n\t\t\tlogger.info(\"Internal Migration Complete! Total Rows: {}\".format(rows))\n\t\t\tself.view.custom.tagMapDict \u003d []\n\t\t\tself.view.custom.tagMapList \u003d []\n\t\t\t\n\t\telse:\n\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\tsystem.perspective.sendMessage(\"refreshRadios\", {})\t\n\texcept Exception as e:\n\t\t# Catch any unexpected Python or Database errors\n\t\tlogger.error(\"Error during Internal Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# FINALLY block guarantees the button is re-enabled, even if the script crashes\n\t\tself.props.enabled \u003d True"
+                      },
+                      "scope": "G",
+                      "type": "script"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "Migrate Map"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "propConfig": {
+                  "props.enabled": {
+                    "binding": {
+                      "config": {
+                        "expression": "len({view.custom.tagMapDict})\u003e0"
+                      },
+                      "type": "expr"
+                    }
+                  }
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px",
+                    "paddingLeft": "4px",
+                    "paddingRight": "4px"
+                  },
+                  "text": "Migrate"
+                },
+                "type": "ia.input.button"
+              },
+              {
+                "events": {
+                  "component": {
+                    "onActionPerformed": {
+                      "config": {
+                        "script": "\tself.view.custom.tagMapDict\u003d[]\n\tself.view.custom.tagMapList\u003d[]"
+                      },
+                      "scope": "G",
+                      "type": "script"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "Clear Tag Map"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "propConfig": {
+                  "props.enabled": {
+                    "binding": {
+                      "config": {
+                        "expression": "len({view.custom.tagMapDict})\u003e0"
+                      },
+                      "type": "expr"
+                    }
+                  }
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px",
+                    "paddingLeft": "4px",
+                    "paddingRight": "4px"
+                  },
+                  "text": "Clear Tag Mapping"
+                },
+                "type": "ia.input.button"
+              }
+            ],
+            "meta": {
+              "name": "Buttons"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "direction": "column"
+            },
+            "type": "ia.container.flex"
+          }
+        ],
+        "meta": {
+          "name": "MappingControl"
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "margin": "4px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "valueSource": "opc",
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble1",
+    "dataType": "Float8",
+    "historyProvider": "CoreImportTest",
+    "name": "RandomDouble1",
+    "historyEnabled": true,
+    "tagType": "AtomicTag",
+    "opcServer": "Ignition OPC UA Server"
+  }
+]
