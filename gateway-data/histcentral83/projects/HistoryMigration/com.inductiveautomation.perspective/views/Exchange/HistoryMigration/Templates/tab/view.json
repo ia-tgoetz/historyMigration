@@ -3,12 +3,12 @@
     "key": "value"
   },
   "params": {
-    "currentTabIndex": 1,
+    "currentTabIndex": 0,
     "icon": "material/info",
-    "myIndex": 0,
+    "myIndex": 1,
     "targetPopupParams": {},
     "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-    "text": "SQL Internal\\nMigration Tool"
+    "text": "SQL Internal Migration Tool"
   },
   "propConfig": {
     "custom.key": {

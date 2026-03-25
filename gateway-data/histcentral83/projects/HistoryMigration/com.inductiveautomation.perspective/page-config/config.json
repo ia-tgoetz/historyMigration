@@ -10,6 +10,38 @@
     }
   },
   "sharedDocks": {
-    "cornerPriority": "top-bottom"
+    "cornerPriority": "top-bottom",
+    "left": [
+      {
+        "anchor": "fixed",
+        "autoBreakpoint": 480,
+        "content": "push",
+        "handle": "show",
+        "iconUrl": "",
+        "id": "status",
+        "modal": false,
+        "resizable": false,
+        "show": "onDemand",
+        "size": 400,
+        "viewParams": {},
+        "viewPath": "Exchange/HistoryMigration/Docks/Status"
+      }
+    ],
+    "top": [
+      {
+        "anchor": "fixed",
+        "autoBreakpoint": 480,
+        "content": "push",
+        "handle": "hide",
+        "iconUrl": "",
+        "id": "",
+        "modal": false,
+        "resizable": false,
+        "show": "visible",
+        "size": 60,
+        "viewParams": {},
+        "viewPath": "Exchange/HistoryMigration/Docks/Header"
+      }
+    ]
   }
 }

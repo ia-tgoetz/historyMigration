@@ -1,0 +1,283 @@
+{
+  "custom": {
+    "toolControl": {}
+  },
+  "params": {
+    "tool": "CsvMigrator"
+  },
+  "propConfig": {
+    "custom.toolControl": {
+      "persistent": true
+    },
+    "custom.toolControl.data": {
+      "binding": {
+        "config": {
+          "expression": "{view.params.tool}"
+        },
+        "transforms": [
+          {
+            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      }
+    },
+    "custom.toolControl.udtValues": {
+      "binding": {
+        "config": {
+          "bidirectional": true,
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "path": "{view.custom.toolControl.data.path}"
+          },
+          "tagPath": "{path}"
+        },
+        "type": "tag"
+      }
+    },
+    "params.tool": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 48,
+      "width": 480
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tself.view.custom.toolControl.udtValues.Pause\u003d not self.view.custom.toolControl.udtValues.Pause"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Pause"
+        },
+        "position": {
+          "basis": "147px"
+        },
+        "propConfig": {
+          "props.image.icon.path": {
+            "binding": {
+              "config": {
+                "path": "view.custom.toolControl.udtValues.Pause"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "material/play_circle_outline"
+                    },
+                    {
+                      "input": false,
+                      "output": "material/pause_circle_outline"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.custom.toolControl.udtValues.Pause"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "UN-PAUSE"
+                    },
+                    {
+                      "input": false,
+                      "output": "PAUSE"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "image": {
+            "icon": {}
+          },
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tself.view.custom.toolControl.udtValues.Cancel\u003d not self.view.custom.toolControl.udtValues.Cancel"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Cancel"
+        },
+        "position": {
+          "basis": "147px"
+        },
+        "propConfig": {
+          "props.image.icon.path": {
+            "binding": {
+              "config": {
+                "path": "view.custom.toolControl.udtValues.Cancel"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "material/clear_all"
+                    },
+                    {
+                      "input": false,
+                      "output": "material/cancel"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.custom.toolControl.udtValues.Cancel"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "Clear Cancel"
+                    },
+                    {
+                      "input": false,
+                      "output": "Cancel"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "image": {
+            "icon": {}
+          },
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\texchange.historyMigration.Migrate.reset_tool_metrics(self.view.params.tool)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Cancel_0"
+        },
+        "position": {
+          "basis": "147px"
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.custom.toolControl.udtValues.Cancel"
+              },
+              "enabled": false,
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "Reset"
+                    },
+                    {
+                      "input": false,
+                      "output": "Cancel"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/refresh"
+            }
+          },
+          "style": {
+            "margin": "2px"
+          },
+          "text": "Reset Tool"
+        },
+        "type": "ia.input.button"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "type": "ia.container.flex"
+  }
+}

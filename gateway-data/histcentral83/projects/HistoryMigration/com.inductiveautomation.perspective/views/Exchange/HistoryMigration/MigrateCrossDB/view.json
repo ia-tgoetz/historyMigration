@@ -6,6 +6,9 @@
     "tagMapDict": [],
     "tagMapList": [],
     "tagToMap": {},
+    "toolInfo": {
+      "tool": "CrossDBMigrator"
+    },
     "total_changes": 0,
     "usedTagIdLists": {
       "newId": [],
@@ -74,6 +77,36 @@
           "path": "/root/TagMapping/MoveFrom.props.params.tagId"
         },
         "type": "property"
+      }
+    },
+    "custom.toolInfo": {
+      "persistent": true
+    },
+    "custom.toolInfo.data": {
+      "binding": {
+        "config": {
+          "expression": "{view.custom.toolInfo.tool}"
+        },
+        "transforms": [
+          {
+            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      }
+    },
+    "custom.toolInfo.udtValues": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "path": "{view.custom.toolInfo.data.path}"
+          },
+          "tagPath": "{path}"
+        },
+        "type": "tag"
       }
     },
     "custom.usedTagIdLists": {
@@ -576,11 +609,14 @@
                 "type": "ia.input.checkbox"
               },
               {
+                "custom": {
+                  "running": false
+                },
                 "events": {
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.migrateInternalUI\")\n\t\n\t# 1. Disable button immediately to prevent double-clicks\n\tself.props.enabled \u003d False\n\t\n\ttry:\n\t\t# Gather all inputs from the UI components\n\t\tsrcDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedHistProvider\n\t\ttgtDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedHistProvider\n\t\tsrcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\ttgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\t\n\t\t# Grab the Retire toggle\n\t\tretire_tags \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t\n\t\t# Cast Perspective Array to standard Python list for thread safety\n\t\ttagMapList \u003d list(self.view.custom.tagMapList)\n\n\t\t# 2. Validation check to ensure nothing is blank\n\t\tif not (srcDb and tgtDb and srcMap and tgtMap and tagMapList):\n\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\treturn # The \u0027finally\u0027 block will re-enable the button\n\n\t\t# 3. Validation check to ensure it\u0027s actually a Cross-DB move\n\t\tif srcDb \u003d\u003d tgtDb:\n\t\t\tlogger.error(\"Source and Target databases are the same. Use the Internal Migration tool.\")\n\t\t\treturn\n\t\t\n\t\t# 4. Execution Wrapper\n\t\t# Open the status popup so the user sees the live session messages\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# Instantiate the Job using pure positional arguments for Jython safety\n\t\tjob \u003d exchange.historyMigration.Migrate.CrossDBMigrator(\n\t\t\tsrcDb,\t\t# Arg 1: source_db\n\t\t\ttgtDb,\t\t# Arg 2: target_db\n\t\t\tsrcMap,\t   # Arg 3: sourceMap\n\t\t\ttgtMap,\t   # Arg 4: targetMap\n\t\t\tretire_tags   # Arg 5: retire_source_tags (Now dynamically tied to your UI!)\n\t\t)\n\t\t\n\t\t# Execute the migration \n\t\trows_moved \u003d job.migrate(tagMapList)\n\t\t\n\t\t# Print to Gateway logs upon final completion\n\t\tlogger.info(\"Cross-DB migration finished. Moved %d rows.\" % rows_moved)\n\t\t\n\t\t# Cleanup UI properties\n\t\tself.view.custom.tagMapDict \u003d []\n\t\tself.view.custom.tagMapList \u003d []\n\t\tself.view.custom.gateways \u003d {\"source\": None, \"target\": None}\n\t\tsystem.perspective.sendMessage(\"refreshRadios\", {})\n\texcept Exception as e:\n\t\t# Catch errors and send an alert to the UI/Logs\n\t\tlogger.error(\"Migration crashed: %s\" % str(e))\n\t\t\n\tfinally:\n\t\t# 5. Guarantee the button turns back on no matter what happened above\n\t\tself.props.enabled \u003d True"
+                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.migrateInternalUI\")\n\t\n\t# 1. Disable button immediately\n\tself.custom.running \u003d True\n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CAPTURE THE SESSION ID\n\t# Must grab this on the main thread before going async!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\t\n\ttry:\n\t\t# Define the UDT Base Path\n\t\tbase_tag \u003d \"{}/\".format(self.view.custom.toolInfo.data.path)\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\t\n\t\t# --- UDT CONFIG LOGIC ---\n\t\tif current_index \u003e 0:\n\t\t\t# A. RESUMING: Pull parameters from the saved UDT Document\n\t\t\tlogger.info(\"Resuming Cross-DB Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\tsrcDb \u003d config.get(\"srcDb\")\n\t\t\ttgtDb \u003d config.get(\"tgtDb\")\n\t\t\tsrcMap \u003d config.get(\"srcMap\", {})\n\t\t\ttgtMap \u003d config.get(\"tgtMap\", {})\n\t\t\tretire_tags \u003d config.get(\"retire\", False)\n\t\t\ttagMapList \u003d config.get(\"tagMapList\", [])\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW JOB: Pull from UI and save to UDT\n\t\t\tlogger.info(\"Starting NEW Cross-DB Migration from UI parameters...\")\n\t\t\tsrcDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedHistProvider\n\t\t\ttgtDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedHistProvider\n\t\t\traw_srcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\t\traw_tgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\t\tretire_tags \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t\traw_tagMapList \u003d self.view.custom.tagMapList\n\t\t\t\n\t\t\t# Validation check to ensure nothing is blank\n\t\t\tif not (srcDb and tgtDb and raw_srcMap and raw_tgtMap and raw_tagMapList):\n\t\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\t\tself.custom.running \u003d False\n\t\t\t\treturn \n\n\t\t\t# Validation check to ensure it\u0027s actually a Cross-DB move\n\t\t\tif srcDb \u003d\u003d tgtDb:\n\t\t\t\tlogger.error(\"Source and Target databases are the same. Use the Internal Migration tool.\")\n\t\t\t\tself.custom.running \u003d False\n\t\t\t\treturn\n\t\t\t\n\t\t\t# SANITIZE: Convert Perspective objects to pure Python\n\t\t\tsrcMap \u003d dict(raw_srcMap)\n\t\t\ttgtMap \u003d dict(raw_tgtMap)\n\t\t\ttagMapList \u003d [dict(t) for t in raw_tagMapList]\n\t\t\t\n\t\t\tnew_config \u003d {\n\t\t\t\t\"srcDb\": srcDb,\n\t\t\t\t\"tgtDb\": tgtDb,\n\t\t\t\t\"srcMap\": srcMap,\n\t\t\t\t\"tgtMap\": tgtMap,\n\t\t\t\t\"retire\": retire_tags,\n\t\t\t\t\"tagMapList\": tagMapList\n\t\t\t}\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# Open Status Popup\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# UNPAUSE BEFORE STARTING\n\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\t\t\n\t\t# 3. ASYNCHRONOUS EXECUTION\n\t\tdef execute_migration():\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\ttry:\n\t\t\t\tjob \u003d MigrationLib.CrossDBMigrator(\n\t\t\t\t\tsource_db\u003dsrcDb,\n\t\t\t\t\ttarget_db\u003dtgtDb,\n\t\t\t\t\tsourceMap\u003dsrcMap, \n\t\t\t\t\ttargetMap\u003dtgtMap,\n\t\t\t\t\tretire_source_tags\u003dretire_tags,\n\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID!\n\t\t\t\t)\n\t\t\t\t\n\t\t\t\trows_moved \u003d job.migrate(tagMapList)\n\t\t\t\t\n\t\t\t\t# ONLY wipe metrics on absolute success!\n\t\t\t\tMigrationLib.reset_tool_metrics(\"CrossDBMigrator\")\n\t\t\t\tlogger.info(\"Cross-DB migration finished. Moved %d rows.\" % rows_moved)\n\t\t\t\t\n\t\t\t\t# Tell the UI to clean up Custom Properties!\n\t\t\t\tsystem.perspective.sendMessage(\"CrossDBMigrationSuccess\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\n\t\t\texcept ValueError as ve:\n\t\t\t\tif str(ve) not in (\"PAUSED_BY_USER\", \"CANCELLED_BY_USER\"):\n\t\t\t\t\tlogger.error(\"Error during Cross-DB Migration: {}\".format(str(ve)))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(ve))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\telse:\n\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(str(ve)))\n\t\t\texcept Exception as e:\n\t\t\t\tlogger.error(\"Migration crashed: %s\" % str(e))\n\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(e))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\tfinally:\n\t\t\t\t# Guarantee the button turns back on\n\t\t\t\tsystem.perspective.sendMessage(\"CrossDBMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\t# Toss to the background thread\n\t\tsystem.util.invokeAsynchronous(execute_migration)\n\n\texcept Exception as e:\n\t\tlogger.error(\"Error during Cross-DB Migration Setup: {}\".format(str(e)))\n\t\tself.custom.running \u003d False"
                       },
                       "scope": "G",
                       "type": "script"
@@ -598,9 +634,35 @@
                   "props.enabled": {
                     "binding": {
                       "config": {
-                        "expression": "len({view.custom.tagMapDict})\u003e0"
+                        "expression": "(len({view.custom.tagMapDict})\u003e0\u0026\u0026!{this.custom.running})||{view.custom.toolInfo.udtValues.Pause}"
                       },
                       "type": "expr"
+                    }
+                  },
+                  "props.text": {
+                    "binding": {
+                      "config": {
+                        "path": "view.custom.toolInfo.udtValues.Pause"
+                      },
+                      "transforms": [
+                        {
+                          "fallback": null,
+                          "inputType": "scalar",
+                          "mappings": [
+                            {
+                              "input": true,
+                              "output": "Resume Migration"
+                            },
+                            {
+                              "input": false,
+                              "output": "Migrate"
+                            }
+                          ],
+                          "outputType": "scalar",
+                          "type": "map"
+                        }
+                      ],
+                      "type": "property"
                     }
                   }
                 },
@@ -609,8 +671,7 @@
                     "margin": "4px",
                     "paddingLeft": "4px",
                     "paddingRight": "4px"
-                  },
-                  "text": "Migrate"
+                  }
                 },
                 "type": "ia.input.button"
               },
@@ -681,6 +742,19 @@
     },
     "props": {
       "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "CrossDBMigrationFinished",
+          "pageScope": true,
+          "script": "\tself.getChild(\"MappingControl\").getChild(\"FlexContainer\").getChild(\"Migrate Map\").custom.running\u003dFalse",
+          "sessionScope": true,
+          "viewScope": false
+        }
+      ]
     },
     "type": "ia.container.flex"
   }

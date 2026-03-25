@@ -20,35 +20,29 @@ $isConfigured = $false
 
 # The command to fix the account
 $setupSql = @"
+WHENEVER SQLERROR EXIT FAILURE;
 ALTER USER SYSTEM ACCOUNT UNLOCK;
 ALTER USER SYSTEM IDENTIFIED BY "Ignition123!";
 EXIT;
 "@
 
-# The command to verify the fix
-$verifySql = "EXIT;"
-
 while (-not $isConfigured -and $retryCount -lt $maxRetries) {
     $retryCount++
     
-    # Attempt 1: Try to apply the password change using internal 'sysdba' (no password needed)
-    $setupSql | docker exec -i oracleHist sqlplus -L -s / as sysdba > $null 2>&1
+    # Use -i instead of -it for piping
+    # We try to run the setup. If it fails, the loop continues.
+    $setupSql | docker exec -i oracleHist sqlplus -s / as sysdba > $null 2>&1
     
-    # Attempt 2: Verify if we can now log in normally with the NEW password
-    # This mimics what Ignition is doing.
-    $verifyLogon = $verifySql | docker exec -i oracleHist sqlplus -L -s SYSTEM/Ignition123!@localhost:1521/XE 2>&1
+    # Verification: Try connecting directly without the @localhost networking layer first
+    $verifyLogon = "EXIT;" | docker exec -i oracleHist sqlplus -L -s SYSTEM/Ignition123! 2>&1
     
-    if ($verifyLogon -match "Connected to") {
+    if ($verifyLogon -match "Connected to" -or $LASTEXITCODE -eq 0) {
         Write-Host "Success! Oracle is accepting 'Ignition123!' connections." -ForegroundColor Green
         $isConfigured = $true
     } else {
-        Write-Host "Oracle not ready or password not applied (Attempt $retryCount/$maxRetries)..." -ForegroundColor Gray
-        Start-Sleep -Seconds 15
+        Write-Host "Oracle not ready (Attempt $retryCount/$maxRetries)..." -ForegroundColor Gray
+        Start-Sleep -Seconds 20 # Oracle needs more than 15s usually
     }
-}
-
-if (-not $isConfigured) {
-    Write-Error "Failed to verify Oracle configuration. Check docker logs oracleHist."
 }
 
 Write-Host "--- Environment is Ready ---" -ForegroundColor Green

@@ -1,0 +1,147 @@
+{
+  "custom": {},
+  "params": {
+    "labelSize": "auto",
+    "properties": {
+      "dataType": "Boolean",
+      "description": "The master switch determining if historical collection is active for this tag.",
+      "guiName": "History Enabled",
+      "propertyName": "historyEnabled"
+    },
+    "selectionVal": true,
+    "tagConfiguration": {
+      "dataType": "Float8",
+      "historyEnabled": true,
+      "historyMaxAge": 3,
+      "historyMaxAgeUnits": "MIN",
+      "historyTimeDeadband": 2,
+      "historyTimeDeadbandUnits": "MIN",
+      "name": "RandomDouble5",
+      "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble5",
+      "opcServer": "Ignition OPC UA Server",
+      "path": "[default]RandomDouble5",
+      "tagType": "AtomicTag",
+      "valueSource": "opc"
+    }
+  },
+  "propConfig": {
+    "params.labelSize": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.properties": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.selectionVal": {
+      "binding": {
+        "config": {
+          "path": "/root/Dropdown.props.value"
+        },
+        "type": "property"
+      },
+      "paramDirection": "inout",
+      "persistent": true
+    },
+    "params.tagConfiguration": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 36
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "propConfig": {
+          "position.basis": {
+            "binding": {
+              "config": {
+                "path": "view.params.labelSize"
+              },
+              "type": "property"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.properties.guiName"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "colon"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "marginLeft": "2px",
+            "marginRight": "4px"
+          },
+          "text": ":"
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "Dropdown"
+        },
+        "position": {
+          "basis": "36px",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.params.properties"
+              },
+              "transforms": [
+                {
+                  "code": "\tkeys\u003dvalue.keys()\n\tif \u0027unitsOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027unitsOptions\u0027]\n\telif \u0027unitsOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027backendOptions\u0027]\n\telif \u0027customOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027customOptions\u0027]\n\telif \u0027dataType\u0027 in keys and value[\u0027dataType\u0027]\u003d\u003d\"Boolean\":\n\t\toptions\u003d[True,False]\n\telse:\n\t\toptions\u003d[]\n\treturn [{\"label\": str(v), \"value\":v} for v in options]",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.value": {
+            "binding": {
+              "config": {
+                "fallbackDelay": 2.5,
+                "mode": "indirect",
+                "references": {
+                  "propertyName": "{view.params.properties.propertyName}",
+                  "tagPath": "{view.params.tagConfiguration.path}"
+                },
+                "tagPath": "{tagPath}.{propertyName}"
+              },
+              "type": "tag"
+            }
+          }
+        },
+        "props": {
+          "showClearIcon": true
+        },
+        "type": "ia.input.dropdown"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "type": "ia.container.flex"
+  }
+}

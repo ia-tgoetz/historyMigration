@@ -11,8 +11,10 @@
       "histprov:sqliteSplitter:/sys:histcentral83:/prov:default:/tag:randomdouble0",
       "histprov:sqliteTwo:/sys:histcentral83:/prov:default:/tag:randomdouble0",
       "histprov:pgHist:/sys:histcentral83:/prov:default:/tag:randomdouble0",
+      "histprov:Core:/sys:histcentral83:/prov:default:/tag:New Folder/RandomDouble1",
       "histprov:Core:/sys:histcentral83:/prov:default:/tag:randomdouble0",
-      "histprov:CoreImportTest:/sys:histcentral83:/prov:default:/tag:RandomDouble1"
+      "histprov:Core:/sys:histcentral83:/prov:default:/tag:RandomDouble1",
+      "histprov:CoreImportTest:/sys:histcentral83:/prov:default:/tag:New Folder/randomdouble1"
     ],
     "test": [
       "histprov:sqlite:/drv:histcentral83:default:/tag:randomdouble0"
@@ -32,8 +34,8 @@
       "physicalid": null,
       "provider": null
     },
-    "selectedGateway": "histcentral83",
-    "selectedHistProvider": "sqlite",
+    "selectedGateway": null,
+    "selectedHistProvider": null,
     "startDate": null,
     "tagId": "",
     "tagProvider": null
@@ -321,7 +323,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "sqlite"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
@@ -377,7 +379,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "histcentral83"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
