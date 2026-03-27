@@ -73,7 +73,7 @@
       {
         "custom": {
           "isCore": true,
-          "isSQL": true
+          "isSQL": false
         },
         "meta": {
           "name": "DropdownDatabase"
@@ -97,7 +97,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tSandF\u003dsystem.tag.browse(\"[System]Gateway/StoreAndForward\", {\"tagType\":\"Folder\"})\n\tsqlHist\u003d[]\n\tfor histProv in SandF:\n\t\tsqlHist.append(histProv[\u0027name\u0027])\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\tallProviders\u003dexchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]\n\toptions\u003d[]\n\tfor x in allProviders:\n\t\tinSQL\u003dx[\u0027value\u0027].lower() in sqlHist\n\t\tif (value[\u0027isSQL\u0027] and inSQL) or (value[\u0027isCore\u0027] and not inSQL):\n\t\t\toptions.append(x)\n\treturn options",
+                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dvalue[\u0027isCore\u0027], isSQL\u003dvalue[\u0027isSQL\u0027], addEmpty\u003dFalse)",
                   "type": "script"
                 }
               ],
@@ -119,7 +119,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "CoreImportTest"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
@@ -705,6 +705,13 @@
           "pageScope": true,
           "script": "\tself.getChild(\"MappingControl\").getChild(\"FlexContainer\").getChild(\"Migrate Map\").custom.running\u003dFalse",
           "sessionScope": true,
+          "viewScope": false
+        },
+        {
+          "messageType": "refreshTagBinding",
+          "pageScope": true,
+          "script": "\tself.getChild(\"DropdownDatabase\").refreshBinding(\"props.options\")",
+          "sessionScope": false,
           "viewScope": false
         }
       ]

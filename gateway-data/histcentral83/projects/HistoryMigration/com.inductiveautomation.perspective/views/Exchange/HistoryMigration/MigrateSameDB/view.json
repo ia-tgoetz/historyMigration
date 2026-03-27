@@ -2,6 +2,155 @@
   "custom": {
     "duplicateRecords": false,
     "gateways": [],
+    "key": {
+      "$": [
+        "ds",
+        192,
+        1774604769088
+      ],
+      "$columns": [
+        {
+          "data": [
+            "mariaHist",
+            "mssqlHist",
+            "mySQLHist",
+            "oracleHist",
+            "pgHist",
+            "sqliteBenchMark",
+            "sqliteHIist",
+            "tsHist"
+          ],
+          "name": "Name",
+          "type": "String"
+        },
+        {
+          "data": [
+            null,
+            "MSSQL",
+            null,
+            "",
+            "",
+            "SQLite",
+            "SQLite",
+            null
+          ],
+          "name": "Description",
+          "type": "String"
+        },
+        {
+          "data": [
+            "MYSQL",
+            "MSSQL",
+            "MYSQL",
+            "ORACLE",
+            "POSTGRES",
+            "SQLITE",
+            "SQLITE",
+            "POSTGRES"
+          ],
+          "name": "DBType",
+          "type": "String"
+        },
+        {
+          "data": [
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid"
+          ],
+          "name": "Status",
+          "type": "String"
+        },
+        {
+          "data": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "name": "Problem",
+          "type": "String"
+        },
+        {
+          "data": [
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid",
+            "Valid"
+          ],
+          "name": "ExtStatus",
+          "type": "String"
+        },
+        {
+          "data": [
+            0.10002000400080016,
+            0.10002000400080016,
+            0.10002000400080016,
+            0.10001000100010002,
+            0.10002000400080016,
+            0.10002000400080016,
+            0.10003000900270081,
+            0.09999000099990002
+          ],
+          "name": "Throughput",
+          "type": "Double"
+        },
+        {
+          "data": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "ActiveConnections",
+          "type": "Integer"
+        },
+        {
+          "data": [
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "name": "MaxConnections",
+          "type": "Integer"
+        },
+        {
+          "data": [
+            "SELECT 1",
+            "SELECT 1",
+            "SELECT 1",
+            "SELECT 1 FROM DUAL",
+            "SELECT 1",
+            "SELECT 1",
+            "SELECT 1",
+            "SELECT 1"
+          ],
+          "name": "ValidationQuery",
+          "type": "String"
+        }
+      ]
+    },
     "newDrvId": null,
     "oldDrvId": null,
     "tagMapDict": [],
@@ -53,6 +202,21 @@
           }
         ],
         "type": "query"
+      },
+      "persistent": true
+    },
+    "custom.key": {
+      "binding": {
+        "config": {
+          "expression": "\"mariaHist\""
+        },
+        "transforms": [
+          {
+            "code": "\tdef _get_db_dialect(db_name):\n\t\ttry:\n\t\t\tci \u003d system.db.getConnectionInfo(db_name)\n\t\t\treturn system.db.getConnections()\n\t\t\treturn ci\n\t\t\tif ci.getRowCount() \u003e 0:\n\t\t\t\traw \u003d ci.getValueAt(0, \"DBType\").lower()\n\t\t\t\tif \"sql server\" in raw: return \"mssql\"\n\t\t\t\tif \"postgres\" in raw: return \"postgresql\"\n\t\t\t\tif \"mysql\" in raw or \"maria\" in raw: return \"mysql\"\n\t\t\t\tif \"oracle\" in raw: return \"oracle\"\n\t\t\t\treturn \"mssql\"\n\t\texcept: pass\n\t\treturn \"mssql\"\n\t\n\treturn _get_db_dialect(value)",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
       },
       "persistent": true
     },
@@ -166,6 +330,14 @@
           "shrink": 0
         },
         "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "len({view.custom.tagMapList})\u003d0"
+              },
+              "type": "expr"
+            }
+          },
           "props.options": {
             "binding": {
               "config": {
@@ -180,7 +352,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tSandF\u003dsystem.tag.browse(\"[System]Gateway/StoreAndForward\", {\"tagType\":\"Folder\"})\n\tsqlHist\u003d[]\n\tfor histProv in SandF:\n\t\tsqlHist.append(histProv[\u0027name\u0027])\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\tallProviders\u003dexchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]\n\toptions\u003d[]\n\tfor x in allProviders:\n\t\tinSQL\u003dx[\u0027value\u0027].lower() in sqlHist\n\t\tif (value[\u0027isSQL\u0027] and inSQL) or (value[\u0027isCore\u0027] and not inSQL):\n\t\t\toptions.append(x)\n\treturn options",
+                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dvalue[\u0027isCore\u0027], isSQL\u003dvalue[\u0027isSQL\u0027], addEmpty\u003dFalse)",
                   "type": "script"
                 }
               ],
@@ -202,7 +374,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "CoreImportTest"
+          "value": "pgHist"
         },
         "type": "ia.input.dropdown"
       },
@@ -864,6 +1036,13 @@
           "pageScope": true,
           "script": "\tself.getChild(\"MappingControl\").getChild(\"Buttons\").getChild(\"Migrate Map\").custom.running\u003dFalse",
           "sessionScope": true,
+          "viewScope": false
+        },
+        {
+          "messageType": "refreshTagBinding",
+          "pageScope": true,
+          "script": "\tself.getChild(\"DropdownDatabase\").refreshBinding(\"props.options\")",
+          "sessionScope": false,
           "viewScope": false
         }
       ]

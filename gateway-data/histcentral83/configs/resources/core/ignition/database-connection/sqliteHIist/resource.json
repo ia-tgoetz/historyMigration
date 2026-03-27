@@ -1,0 +1,19 @@
+{
+  "scope": "A",
+  "description": "SQLite",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "admin",
+      "timestamp": "2026-03-27T09:13:50Z"
+    },
+    "uuid": "896ed38b-286f-44f6-9c3f-9271fe193ca7",
+    "lastModificationSignature": "993618debe7c08561e3280c579137a27b7fd709a4710f5921badde9b175d2ee2",
+    "enabled": true
+  }
+}

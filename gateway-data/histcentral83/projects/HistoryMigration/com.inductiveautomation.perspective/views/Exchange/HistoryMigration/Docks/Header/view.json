@@ -101,6 +101,42 @@
             "onClick": {
               "config": {
                 "draggable": true,
+                "id": "TagHistConfig",
+                "modal": false,
+                "overlayDismiss": false,
+                "resizable": true,
+                "showCloseIcon": true,
+                "title": "Tag History Configuration",
+                "type": "open",
+                "viewPath": "Exchange/HistoryMigration/Templates/TagHistoryConfig",
+                "viewportBound": false
+              },
+              "scope": "C",
+              "type": "popup"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_0"
+        },
+        "position": {
+          "basis": "150px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px",
+            "marginRight": "24px"
+          },
+          "text": "Tag History Configuration"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "draggable": true,
                 "id": "NIdgZTQE",
                 "modal": false,
                 "overlayDismiss": false,
@@ -117,6 +153,9 @@
         },
         "meta": {
           "name": "Button"
+        },
+        "position": {
+          "basis": "150px"
         },
         "props": {
           "style": {
@@ -251,6 +290,33 @@
           }
         },
         "type": "ia.input.oneshotbutton"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "script": "\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Icon_0"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "props": {
+          "path": "material/refresh",
+          "style": {
+            "cursor": "pointer"
+          }
+        },
+        "type": "ia.display.icon"
       }
     ],
     "meta": {

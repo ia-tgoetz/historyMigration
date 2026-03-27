@@ -1,0 +1,21 @@
+[
+  {
+    "valueSource": "opc",
+    "historyTimeDeadband": 0,
+    "historyMaxAge": 0,
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble0",
+    "historicalDeadband": 0.01,
+    "historicalDeadbandMode": "Absolute",
+    "historicalDeadbandStyle": "Auto",
+    "tagType": "AtomicTag",
+    "dataType": "Float8",
+    "historyProvider": "pgHist",
+    "historyMaxAgeUnits": "MS",
+    "name": "RandomDouble0",
+    "historyEnabled": false,
+    "historyTimeDeadbandUnits": "MS",
+    "includeMetadata": false,
+    "sampleMode": "OnChange",
+    "opcServer": "Ignition OPC UA Server"
+  }
+]

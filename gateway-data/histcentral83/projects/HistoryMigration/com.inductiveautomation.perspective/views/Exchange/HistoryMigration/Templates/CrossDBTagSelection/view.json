@@ -1,10 +1,6 @@
 {
   "custom": {
-    "gateways": [
-      {
-        "name": "histcentral83"
-      }
-    ]
+    "gateways": null
   },
   "params": {
     "enableDropdowns": true,
@@ -12,8 +8,8 @@
     "headerText": "",
     "likeTagName": "",
     "map": null,
-    "selectedGateway": "histcentral83",
-    "selectedHistProvider": "pgHistory",
+    "selectedGateway": null,
+    "selectedHistProvider": null,
     "tagId": ""
   },
   "propConfig": {
@@ -168,7 +164,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "pgHistory"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
@@ -229,7 +225,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "histcentral83"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
@@ -613,6 +609,19 @@
         "margin": "4px",
         "padding": "4px"
       }
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "refreshTagBinding",
+          "pageScope": true,
+          "script": "\t#system.perspective.sendMessage(\"refreshTagBinding\")\n\tself.getChild(\"DropdownDatabase\").refreshBinding(\"props.options\")",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
     },
     "type": "ia.container.flex"
   }

@@ -1,24 +1,6 @@
 {
   "custom": {
-    "gateways": [
-      {
-        "label": "histcentral83",
-        "value": "histcentral83"
-      }
-    ],
-    "key": [
-      "histprov:sqlite:/sys:histcentral83:/prov:default:/tag:randomdouble0",
-      "histprov:sqliteSplitter:/sys:histcentral83:/prov:default:/tag:randomdouble0",
-      "histprov:sqliteTwo:/sys:histcentral83:/prov:default:/tag:randomdouble0",
-      "histprov:pgHist:/sys:histcentral83:/prov:default:/tag:randomdouble0",
-      "histprov:Core:/sys:histcentral83:/prov:default:/tag:New Folder/RandomDouble1",
-      "histprov:Core:/sys:histcentral83:/prov:default:/tag:randomdouble0",
-      "histprov:Core:/sys:histcentral83:/prov:default:/tag:RandomDouble1",
-      "histprov:CoreImportTest:/sys:histcentral83:/prov:default:/tag:New Folder/randomdouble1"
-    ],
-    "test": [
-      "histprov:sqlite:/drv:histcentral83:default:/tag:randomdouble0"
-    ]
+    "gateways": []
   },
   "params": {
     "customPath": true,
@@ -72,7 +54,7 @@
         },
         "transforms": [
           {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027drv\u0027]",
+            "code": "\tif value[\u0027histprov\u0027] is not None:\n\t\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\t\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027drv\u0027]\n\treturn []",
             "type": "script"
           }
         ],
@@ -92,66 +74,31 @@
         },
         "transforms": [
           {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]",
+            "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dTrue, isSQL\u003dTrue, addEmpty\u003dFalse)",
             "type": "script"
           }
         ],
         "type": "expr-struct"
       }
-    },
-    "custom.key": {
-      "binding": {
-        "config": {
-          "struct": {
-            "histprov": null,
-            "prov": null,
-            "sys": null
-          },
-          "waitOnAll": true
-        },
-        "transforms": [
-          {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn parts",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
-      },
-      "persistent": true
     },
     "custom.tagProviders": {
       "binding": {
         "config": {
           "struct": {
-            "histprov": null,
+            "histprov": "{/root/HistoryProvider.props.value}",
             "prov": null,
-            "sys": null
+            "sys": "{/root/gatewayDropdown.props.value}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]",
+            "code": "\tif value[\u0027histprov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\t\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\t\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]\n\treturn []",
             "type": "script"
           }
         ],
         "type": "expr-struct"
       }
-    },
-    "custom.test": {
-      "binding": {
-        "config": {
-          "path": ""
-        },
-        "transforms": [
-          {
-            "code": "\thistorian\u003d\"sqlite\"\n\tgateway\u003d\"histcentral83\"\n\trootPath \u003d\"histprov:{}:/sys:{}/prov:default\".format(historian,gateway)\n\trootPath \u003d \"histprov:sqlite:/sys:histcentral83:/prov:default\"\n\tresults\u003dsystem.tag.browseHistoricalTags(rootPath).getResults()\n\titems \u003d results.getResults() if hasattr(results, \u0027getResults\u0027) else results\n\tpaths\u003d[]\n\tfor item in items:\n\t\tpaths.append(item.path)\n\treturn paths",
-            "type": "script"
-          }
-        ],
-        "type": "property"
-      },
-      "persistent": true
     },
     "params.customPath": {
       "paramDirection": "input",
@@ -406,9 +353,20 @@
           "props.options": {
             "binding": {
               "config": {
-                "path": "view.custom.tagProviders"
+                "parameters": {
+                  "database": "{../HistoryProvider.props.value}",
+                  "gatewayName": "{../gatewayDropdown.props.value}"
+                },
+                "queryPath": "Exchange/HistoryMigration/UI/GetProviderMapByGateway",
+                "returnFormat": "json"
               },
-              "type": "property"
+              "transforms": [
+                {
+                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn []\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x[\u0027provider\u0027],\n\t\t\t  \"label\": x[\u0027provider\u0027]\n\t\t\t} )\n\treturn options\n\t",
+                  "type": "script"
+                }
+              ],
+              "type": "query"
             },
             "onChange": {
               "enabled": null,
@@ -690,7 +648,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tqueryResults\u003d[]\n\tfor x in value:\n#\t\treturn str(x).split(\":\")\n\t\tqueryResults.append({\n\t\t  \"id\": None,\n\t\t  \"text\": str(x).split(\":\")[-1].lower(),\n\t\t  \"retired\": None,\n\t\t  \"fullHistPath\": str(x).lower()\n\t\t})\n\treturn queryResults",
+                      "code": "\tif len(value)\u003e0:\n\t\tqueryResults\u003d[]\n\t\tfor x in value:\n\t#\t\treturn str(x).split(\":\")\n\t\t\tqueryResults.append({\n\t\t\t  \"id\": None,\n\t\t\t  \"text\": str(x).split(\":\")[-1].lower(),\n\t\t\t  \"retired\": None,\n\t\t\t  \"fullHistPath\": str(x).lower()\n\t\t\t})\n\t\treturn queryResults\n\treturn []",
                       "type": "script"
                     }
                   ],
@@ -815,9 +773,9 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "type-name-here",
+          "messageType": "refreshTagBinding",
           "pageScope": true,
-          "script": "\tdef parse_historian_paths():\n\t\t\"\"\"\n\t\tParses raw historical tag paths to extract unique History Providers, Gateways, and Tag Providers.\n\t\tGracefully handles both standard Ignition 8.1 (/drv:) and future 8.3 (/sys:, /prov:) formats.\n\t\t\"\"\"\n\t\thistprov_set \u003d set()\n\t\tdrv_set \u003d set()\n\t\tprov_set \u003d set()\n\t\t\n\t\tfor path in path_list:\n\t\t\tif not path: continue\n\t\t\tpath_str \u003d str(path)\n\t\t\t\n\t\t\t# 1. Extract History Provider (Shared by both versions)\n\t\t\tif \"histprov:\" in path_str:\n\t\t\t\ttry:\n\t\t\t\t\t# Grabs the text between \u0027histprov:\u0027 and the next \u0027:/\u0027 or end of string\n\t\t\t\t\thp \u003d path_str.split(\"histprov:\")[1].split(\":/\")[0]\n\t\t\t\t\tif hp: histprov_set.add(hp)\n\t\t\t\texcept Exception:\n\t\t\t\t\tpass\n\t\t\t\t\t\n\t\t\t# 2. Extract Gateway \u0026 Provider from the Current Format (/drv:GW:PROV)\n\t\t\tif \"/drv:\" in path_str:\n\t\t\t\ttry:\n\t\t\t\t\t# Isolate the demotest83:default chunk\n\t\t\t\t\tdrv_chunk \u003d path_str.split(\"/drv:\")[1].split(\":/\")[0]\n\t\t\t\t\tparts \u003d drv_chunk.split(\":\")\n\t\t\t\t\t\n\t\t\t\t\tif len(parts) \u003e 0 and parts[0]:\n\t\t\t\t\t\tdrv_set.add(parts[0]) # The Gateway (demotest83)\n\t\t\t\t\tif len(parts) \u003e 1 and parts[1]:\n\t\t\t\t\t\tprov_set.add(parts[1]) # The Provider (default)\n\t\t\t\texcept Exception:\n\t\t\t\t\tpass\n\t\n\t\t\t# 3. Extract Gateway \u0026 Provider from the Future 8.3 Format (/sys:GW and /prov:PROV)\n\t\t\tif \"/sys:\" in path_str:\n\t\t\t\ttry:\n\t\t\t\t\tgw \u003d path_str.split(\"/sys:\")[1].split(\":/\")[0]\n\t\t\t\t\tif gw: drv_set.add(gw)\n\t\t\t\texcept Exception:\n\t\t\t\t\tpass\n\t\t\t\t\t\n\t\t\tif \"/prov:\" in path_str:\n\t\t\t\ttry:\n\t\t\t\t\ttp \u003d path_str.split(\"/prov:\")[1].split(\":/\")[0]\n\t\t\t\t\tif tp: prov_set.add(tp)\n\t\t\t\texcept Exception:\n\t\t\t\t\tpass\n\t\n\t\t# Convert the deduplicated sets back into sorted lists\n\t\treturn {\n\t        \"histprov\": [{\"label\": item, \"value\": item} for item in sorted(list(histprov_set))],\n\t        \"drv\": [{\"label\": item, \"value\": item} for item in sorted(list(drv_set))],\n\t        \"prov\": [{\"label\": item, \"value\": item} for item in sorted(list(prov_set))]\n\t   \t\t }\n\n\t",
+          "script": "\tself.view.refreshBinding(\"custom.historyProviders\")",
           "sessionScope": false,
           "viewScope": false
         }

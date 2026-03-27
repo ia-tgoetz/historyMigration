@@ -1,11 +1,16 @@
 {
   "custom": {
     "lastToolUpdates": {
-      "tool": "InternalMigrator"
+      "elapseTime": 71560,
+      "message": "CrossDBMigrator",
+      "status": "Complete",
+      "step": "Complete",
+      "tool": "CrossDBMigrator",
+      "totalRows": 1279551
     },
     "selectedTool": {
-      "name": "CsvMigrator",
-      "path": "[default]Exchange/HistoryMigration/ToolControls/CsvMigrator",
+      "name": "CrossDBMigrator",
+      "path": "[default]Exchange/HistoryMigration/ToolControls/CrossDBMigrator",
       "setupStatus": true
     }
   },
@@ -110,7 +115,7 @@
           "style": {
             "margin": "4px"
           },
-          "value": 2
+          "value": 1
         },
         "type": "ia.input.dropdown"
       },
@@ -166,6 +171,7 @@
           "direction": "column",
           "elementPosition": {
             "basis": "auto",
+            "grow": 0,
             "shrink": 0
           },
           "path": "Exchange/HistoryMigration/Templates/statusView",
@@ -235,7 +241,7 @@
         {
           "messageType": "MigrationUpdate",
           "pageScope": true,
-          "script": "\ttool\u003dpayload[\u0027tool\u0027]\n\tself.view.custom.lastToolUpdates\u003dpayload\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\ttoolIndex\u003dtools.index(tool)\n\tself.getChild(\"Dropdown\").props.value\u003dtoolIndex\n\t",
+          "script": "\ttool\u003dpayload[\u0027tool\u0027]\n\tself.view.custom.lastToolUpdates\u003dpayload\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\ttry:\n\t\ttoolIndex\u003dtools.index(tool)\n\t\tself.getChild(\"Dropdown\").props.value\u003dtoolIndex\n\texcept:\n\t\tpass\n\t",
           "sessionScope": true,
           "viewScope": false
         }

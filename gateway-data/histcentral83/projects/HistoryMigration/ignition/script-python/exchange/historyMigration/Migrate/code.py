@@ -10,11 +10,48 @@ import os
 import csv
 import system
 import java.lang.Exception as JavaException
+
+BENCHMARKING={
+	"enabled":True,
+	"storageDB": "sqliteBenchMark"
+	}
+	
 DEFAULTPROVIDER="default"
 CONFIGUREDTOOLS=["InternalMigrator", "CrossDBMigrator", "CsvMigrator", "SqlToNative", "NativeMigrator", "VirtualMigrator"]
 # =============================================================================
 # UDT, TAG INITIALIZATION, & METRIC CONTROLS (Exchange Style Guide Compliant)
 # =============================================================================
+def log_migration_metrics(tool_name, src_name, src_type, tgt_name, tgt_type, start_time, rows_migrated, config_dict, audit_db=BENCHMARKING['storageDB']):
+	import java.lang.management.ManagementFactory as ManagementFactory
+	import java.lang.Runtime as Runtime
+	import system
+	
+	logger = system.util.getLogger("exchange.historyMigration.AuditLog")
+	end_time = system.date.now()
+	elapsed_ms = system.date.millisBetween(start_time, end_time)
+	
+	rt = Runtime.getRuntime()
+	used_mem_mb = float(rt.totalMemory() - rt.freeMemory()) / (1024.0 * 1024.0)
+	
+	os_bean = ManagementFactory.getOperatingSystemMXBean()
+	cpu_pct = 0.0
+	if hasattr(os_bean, 'getSystemCpuLoad'):
+		cpu_load = os_bean.getSystemCpuLoad()
+		if cpu_load >= 0: cpu_pct = float(cpu_load * 100.0)
+			
+	config_json = system.util.jsonEncode(config_dict)
+	
+	query = """
+		INSERT INTO migration_audit_log 
+		(tool, source_name, source_type, target_name, target_type, elapsed_ms, rows_migrated, os_cpu_pct, os_mem_used_mb, config_settings)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	"""
+	try:
+		system.db.runPrepUpdate(query, [tool_name, src_name, src_type, tgt_name, tgt_type, elapsed_ms, rows_migrated, cpu_pct, used_mem_mb, config_json], audit_db)
+		logger.info("Successfully saved audit log for {}.".format(tool_name))
+	except Exception as e:
+		logger.error("Failed to save audit log: {}".format(str(e)))
+		
 def getConfigs():
 	return {"provider": DEFAULTPROVIDER, "tools":CONFIGUREDTOOLS}
 
@@ -399,7 +436,7 @@ class InternalMigrator(BaseMigrator):
 						system.db.closeTransaction(txId)
 					
 					# ==========================================
-					# NEW: THROTTLED UDT UPDATE
+					# THROTTLED UDT UPDATE
 					# Only ping the UDT if 3 seconds have passed
 					# ==========================================
 					now = system.date.now()
@@ -425,6 +462,14 @@ class InternalMigrator(BaseMigrator):
 			raise ve
 
 		self._update_metadata(tag_map_list)
+		if BENCHMARKING['enabled']:
+		# --- AUDIT LOGGING ---
+			try:
+				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
+				config_json = str(config_val) if config_val is not None else "{}"
+				log_migration_metrics(tool_name, self.db, self.dialect, self.db, self.dialect, self.messageStartTime, total_rows, config_json)
+			except Exception as e:
+				self.logger.warn("Audit log skipped: {}".format(str(e)))
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool=tool_name, message="InternalMigrator", total_rows=total_rows, timed=False)
 		return total_rows
 
@@ -433,7 +478,7 @@ class InternalMigrator(BaseMigrator):
 # =============================================================================
 class CrossDBMigrator(BaseMigrator):
 	def __init__(self, source_db, target_db, sourceMap, targetMap, retire_source_tags=False, session_id=None):
-		# Pass the session_id up into the BaseMigrator!
+		# Pass the session_id up into the BaseMigrator
 		super(CrossDBMigrator, self).__init__(source_db, sourceMap, targetMap, retire_source_tags, session_id=session_id)
 		self.logger = system.util.getLogger("exchange.historyMigration.SqlToSql")
 		self.tgt_db = target_db
@@ -453,9 +498,14 @@ class CrossDBMigrator(BaseMigrator):
 		bookmark_tag = base_tag + "LastTimestamp"
 		
 		# --- METRIC RESTORE ---
-		reads = system.tag.readBlocking([base_tag + "TotalRows", base_tag + "CurrentTagIndex"])
+		# Read the bookmark exactly ONCE at the start of the job
+		reads = system.tag.readBlocking([base_tag + "TotalRows", base_tag + "CurrentTagIndex", bookmark_tag])
 		total_rows = reads[0].value if reads[0].value else 0
 		start_idx = reads[1].value if reads[1].value else 0
+		
+		# Store the resume timestamp in a local Python variable to prevent async race conditions
+		last_time_val = reads[2].value
+		resume_time_ms = system.date.toMillis(last_time_val) if last_time_val else None
 
 		if self.single_table_mode:
 			try: system.db.runPrepUpdate("UPDATE sqlth_partitions SET start_time = 0 WHERE pname = ?", [self.master_target_table], self.tgt_db)
@@ -463,16 +513,14 @@ class CrossDBMigrator(BaseMigrator):
 
 		self.messageStartTime = system.date.now()
 		
-		# ==========================================
-		# NEW: THROTTLE TRACKER
-		# Update the UDT periodically instead of every loop
-		# ==========================================
+		# --- THROTTLE TRACKER ---
 		last_udt_update = system.date.now()
 		udt_update_interval_ms = 3000 # 3 seconds
 
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Initiated",  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=True)
 
-		BATCH_SIZE = 250 if self.tgt_dialect == 'mssql' else 1000
+		# Reduced to 2 hours (7.2 million ms) to bypass Named Query return limits
+		BATCH_SIZE = 1000 if self.tgt_dialect == 'mssql' else 1000
 		CHUNK_SIZE = 86400000 
 		source_parts = [p for p in self.partitions if p["drvid"] == self.srcMap['physicalid']]
 
@@ -481,18 +529,23 @@ class CrossDBMigrator(BaseMigrator):
 				tagMap = tag_map_list[tag_index]
 				
 				for part in source_parts:
-					curr, end = part["start"], part["end"]
+					curr = part["start"]
+					end = part["end"]
+					
+					# --- SPILLOVER BUFFER ---
+					# Add 24 hours to the theoretical end time to catch trailing data at the end of the month
+					spillover_end = end + 86400000 
 					
 					# --- SMART RESUME TIMESTAMP ---
-					last_time_val = system.tag.readBlocking([bookmark_tag])[0].value
-					last_time_ms = system.date.toMillis(last_time_val) if last_time_val else None
-					if last_time_ms and end <= last_time_ms: continue
-					elif last_time_ms and curr < last_time_ms < end:
-						curr = last_time_ms
+					# Use the local variable instead of reading from the Gateway
+					if resume_time_ms and spillover_end <= resume_time_ms: 
+						continue
+					elif resume_time_ms and curr < resume_time_ms < spillover_end:
+						curr = resume_time_ms
 					
-					while curr < end:
+					while curr < spillover_end:
 						self._check_pause_and_cancel(tool_name)
-						next_chunk = min(curr + CHUNK_SIZE, end)
+						next_chunk = min(curr + CHUNK_SIZE, spillover_end)
 						target_table = self.master_target_table if self.single_table_mode else self._get_target_table_by_time(curr, self.tgtMap['physicalid'], self.tgt_partitions)
 						
 						if not target_table and not self.single_table_mode:
@@ -517,31 +570,43 @@ class CrossDBMigrator(BaseMigrator):
 							total_rows += data.getRowCount()
 
 						curr = next_chunk
-						
-						# ==========================================
-						# NEW: THROTTLED UDT UPDATE
-						# ==========================================
+						self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Starting Chunk: {}".format(curr),  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=True)
+						# --- THROTTLED UDT UPDATE ---
 						now = system.date.now()
 						if system.date.millisBetween(last_udt_update, now) > udt_update_interval_ms:
 							system.tag.writeAsync([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
 							last_udt_update = now
 					
+					# Periodic UI updates using your timed flag
 					self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Moving Data", tool=tool_name, message="Tag {}/{} - Processing".format(tag_index+1, len(tag_map_list)), total_rows=total_rows, timed=True)		
 
-				# Tag fully processed: Increment index and wipe bookmark for next tag
+				# ==========================================
+				# Tag fully processed. Wipe the local resume time so the next tag starts from the beginning!
+				# ==========================================
+				resume_time_ms = None
 				system.tag.writeAsync([base_tag + "CurrentTagIndex", bookmark_tag], [tag_index + 1, None])
 				last_udt_update = system.date.now() # Reset throttle timer
 
 		except ValueError as ve:
-			# ==========================================
-			# PERFECT ACCURACY GUARANTEE (On Pause/Cancel)
-			# ==========================================
+			# --- PERFECT ACCURACY GUARANTEE (On Pause/Cancel) ---
 			system.tag.writeBlocking([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
 			raise ve
 
 		self._migrate_annotations(tag_map_list)
 		self._update_metadata(tag_map_list, db_override=self.tgt_db)
-		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete",  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=False)		
+		if BENCHMARKING['enabled']:
+		# --- AUDIT LOGGING ---
+			try:
+				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
+				config_json = str(config_val) if config_val is not None else "{}"
+				log_migration_metrics(tool_name, self.db, self.dialect, self.tgt_db, self.tgt_dialect, self.messageStartTime, total_rows, config_json, audit_db=BENCHMARKING['storageDB'])
+			except Exception as e:
+				self.logger.warn("Audit log skipped: {}".format(str(e)))
+			
+		# Final UI Success Update
+		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete",  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=False)
+		
+		
 		return total_rows
 
 	def _migrate_annotations(self, tag_map_list):
@@ -592,10 +657,10 @@ class CsvMigrator(BaseMigrator):
 			# THE FIX: Only split the file if we are starting a brand new job!
 			# ==========================================
 			if start_chunk_idx == 0:
-				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Initiated", tool="CSV Migrator", message="Starting CSV parsing & chunking...", total_rows=total_written, timed=True)
+				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Initiated", tool="CsvMigrator", message="Starting CSV parsing & chunking...", total_rows=total_written, timed=True)
 				chunk_files, temp_dir = self._split_csv(self.source_filepath, "csv_chunk", self.rows_per_file)
 			else:
-				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Resumed", tool="CSV Migrator", message="Locating remaining CSV chunks...", total_rows=total_written, timed=True)
+				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Resumed", tool="CsvMigrator", message="Locating remaining CSV chunks...", total_rows=total_written, timed=True)
 				
 				if os.path.exists(temp_dir):
 					# Scan the temp directory for the remaining unprocessed files
@@ -615,7 +680,7 @@ class CsvMigrator(BaseMigrator):
 				# Extract the actual chunk number from the filename (e.g., "csv_chunk_5.csv" -> 5)
 				current_chunk_num = int(os.path.basename(chunk_path).replace("csv_chunk_", "").replace(".csv", ""))
 				
-				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Moving Data", tool="CSV Migrator", message="Processing chunk #{}".format(current_chunk_num), total_rows=total_written, timed=True)
+				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Moving Data", tool="CsvMigrator", message="Processing chunk #{}".format(current_chunk_num), total_rows=total_written, timed=True)
 				
 				data = self._convert_chunk_file(chunk_path)
 				if data and len(data) > 0:
@@ -639,12 +704,28 @@ class CsvMigrator(BaseMigrator):
 					os.remove(self.source_filepath) 
 				except: pass
 
-			self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool="CSV Migrator", message="Successfully migrated CSV!", total_rows=total_written, timed=False)		
+			if BENCHMARKING['enabled']:
+		# --- AUDIT LOGGING ---
+				try:
+					# Grab the JSON config
+					config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
+					config_json = str(config_val) if config_val is not None else "{}"
+					
+					# CSV Migrator doesn't have a src_prov. The source is a file, the target is the Historian.
+					src_name = "CSV File"
+					tgt_name = getattr(self, "history_provider", "Native Historian") 
+					
+					# Make sure 'total_rows' matches the exact variable your CSV script returns on the next line!
+					log_migration_metrics(tool_name, src_name, "File", tgt_name, "Native API", self.messageStartTime, total_rows, config_json, audit_db=BENCHMARKING['storageDB'])
+					
+				except Exception as e:
+					self.logger.warn("Audit log skipped: {}".format(str(e)))
+			self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool="CsvMigrator", message="Successfully migrated CSV!", total_rows=total_written, timed=False)		
 			self._sendSessionMessage(
 				messageType="CSVMigrationComplete", 
 				status="DONE", 
 				step="DONE", 
-				tool="DONE", 
+				tool="CsvMigrator", 
 				message="DONE", 
 				total_rows=total_written, # Fixed: this was previously sending the file list instead of row count
 				timed=False
@@ -655,7 +736,7 @@ class CsvMigrator(BaseMigrator):
 			raise ve # Let the pause explicitly bubble up
 		except Exception as e:
 			if str(e) in ("PAUSED_BY_USER", "CANCELLED_BY_USER"): raise
-			self._sendSessionMessage(messageType="MigrationUpdate", status="Error", step="Error", tool="CSV Migrator", message="Crashed: " + str(e), total_rows=0, timed=False)
+			self._sendSessionMessage(messageType="MigrationUpdate", status="Error", step="Error", tool="CsvMigrator", message="Crashed: " + str(e), total_rows=0, timed=False)
 			return 0
 
 	def _batchWrites(self, data, batchSize=1000):
@@ -759,12 +840,11 @@ class CsvMigrator(BaseMigrator):
 				except: pass 
 		return data_list
 
-
 # =============================================================================
 # TOOL 4: SQL TO NATIVE HISTORIAN MIGRATOR
 # =============================================================================
 class SqlToHistorianMigrator(BaseMigrator):
-	def __init__(self, source_db, history_provider, tag_provider, gateway_name, sourceMap, targetMap, delete_source_data=False, retire_source_tags=False, BATCH_SIZE=10000, CHUNK_SIZE=604800000, session_id=None):
+	def __init__(self, source_db, history_provider, tag_provider, gateway_name, sourceMap, targetMap, delete_source_data=False, retire_source_tags=False, BATCH_SIZE=10000, CHUNK_SIZE=7200000, session_id=None):
 		# Pass session_id up to the BaseMigrator
 		super(SqlToHistorianMigrator, self).__init__(source_db, sourceMap, targetMap, retire_source_tags, session_id=session_id)
 		self.history_provider = history_provider
@@ -776,8 +856,9 @@ class SqlToHistorianMigrator(BaseMigrator):
 		try: self.BATCH_SIZE = int(BATCH_SIZE)
 		except: self.BATCH_SIZE = 10000
 			
+		# FIX: Reduced default chunk size to 2 hours to bypass Named Query limits
 		try: self.CHUNK_SIZE = int(CHUNK_SIZE)
-		except: self.CHUNK_SIZE = 604800000 
+		except: self.CHUNK_SIZE = 7200000 
 
 	def migrate(self, tag_map_list):
 		tool_name = "SqlToNative"
@@ -785,21 +866,27 @@ class SqlToHistorianMigrator(BaseMigrator):
 		bookmark_tag = base_tag + "LastTimestamp"
 		
 		# --- METRIC RESTORE ---
-		reads = system.tag.readBlocking([base_tag + "TotalRows", base_tag + "CurrentTagIndex"])
+		# FIX: Read the bookmark exactly ONCE at the start of the job
+		reads = system.tag.readBlocking([base_tag + "TotalRows", base_tag + "CurrentTagIndex", bookmark_tag])
 		total_rows = reads[0].value if reads[0].value else 0
 		start_idx = reads[1].value if reads[1].value else 0
 		
+		# FIX: Store the resume timestamp in a local Python variable to prevent async race conditions
+		last_time_val = reads[2].value
+		resume_time_ms = system.date.toMillis(last_time_val) if last_time_val else None
+		
 		self.messageStartTime = system.date.now()
 		
-		# ==========================================
-		# NEW: THROTTLE TRACKER
-		# ==========================================
+		# --- THROTTLE TRACKER ---
 		last_udt_update = system.date.now()
 		udt_update_interval_ms = 3000 # 3 seconds
 
-		self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Initiated", tool=tool_name, message="Starting SQL Extraction...", timed=True)
+		self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Initiated", tool=tool_name, message="Starting SQL Extraction...", total_rows=total_rows, timed=True)
 
 		source_parts = [p for p in self.partitions if p["drvid"] == self.srcMap['physicalid']]
+		
+		# Guardrail: Force chunks to be 2 hours max even if UI passes something larger
+		safe_chunk_size = min(self.CHUNK_SIZE, 7200000)
 
 		try:
 			for tag_index in range(start_idx, len(tag_map_list)):
@@ -808,20 +895,24 @@ class SqlToHistorianMigrator(BaseMigrator):
 				if not tag_path: continue
 
 				for part in source_parts:
-					curr, end = part["start"], part["end"]
+					curr = part["start"]
+					end = part["end"]
+
+					# --- SPILLOVER BUFFER ---
+					# Add 24 hours to the theoretical end time to catch trailing data
+					spillover_end = end + 86400000 
 
 					# --- SMART RESUME CHECK ---
-					last_time_val = system.tag.readBlocking([bookmark_tag])[0].value
-					last_time_ms = system.date.toMillis(last_time_val) if last_time_val else None
-					
-					if last_time_ms and end <= last_time_ms: continue
-					elif last_time_ms and curr < last_time_ms < end:
-						curr = last_time_ms
-						self.logger.info("Resuming migration from bookmark: {}".format(last_time_val))
+					# Use the local variable instead of reading from the Gateway
+					if resume_time_ms and spillover_end <= resume_time_ms: 
+						continue
+					elif resume_time_ms and curr < resume_time_ms < spillover_end:
+						curr = resume_time_ms
+						self.logger.info("Resuming migration from bookmark...")
 
-					while curr < end:
+					while curr < spillover_end:
 						self._check_pause_and_cancel(tool_name)
-						next_chunk = min(curr + self.CHUNK_SIZE, end)
+						next_chunk = min(curr + safe_chunk_size, spillover_end)
 						
 						data = self._run_query("Exchange/HistoryMigration/CrossDB/GetPartitionData", {"tableName": part["pname"], "tagId": tagMap['oldId'], "startTime": curr, "endTime": next_chunk, "database": self.db})
 
@@ -833,18 +924,20 @@ class SqlToHistorianMigrator(BaseMigrator):
 						
 						curr = next_chunk
 						
-						# ==========================================
-						# NEW: THROTTLED UDT UPDATE
-						# ==========================================
+						# --- THROTTLED UDT UPDATE ---
 						now = system.date.now()
 						if system.date.millisBetween(last_udt_update, now) > udt_update_interval_ms:
 							system.tag.writeAsync([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
 							last_udt_update = now
 
-						# ==========================================
-						# RESTORED: Frequent UI Updates per chunk!
-						# ==========================================
-						self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Extracting Data", tool="SqlToNative", message="Routing through Gateway Engine", total_rows=total_rows, timed=True)
+						# Frequent UI Updates per chunk
+						self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Extracting Data", tool=tool_name, message="Routing through Gateway Engine", total_rows=total_rows, timed=True)
+
+				# ==========================================
+				# FIX: CLEAR LOCAL VARIABLE
+				# Wipe the local resume time so the next tag starts from the beginning!
+				# ==========================================
+				resume_time_ms = None
 
 				# Tag fully processed: Increment index and wipe bookmark for next tag
 				system.tag.writeAsync([base_tag + "CurrentTagIndex", bookmark_tag], [tag_index + 1, None])
@@ -852,18 +945,26 @@ class SqlToHistorianMigrator(BaseMigrator):
 				self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Extracting Data", tool=tool_name, message="Processed Tag {}/{}".format(tag_index+1, len(tag_map_list)), total_rows=total_rows, timed=True)		
 
 		except ValueError as ve:
-			# ==========================================
-			# PERFECT ACCURACY GUARANTEE (On Pause/Cancel)
-			# ==========================================
+			# --- PERFECT ACCURACY GUARANTEE (On Pause/Cancel) ---
 			system.tag.writeBlocking([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
 			raise ve
 
 		self._migrate_annotations_to_historian(tag_map_list, self.history_provider, self.tag_provider, self.gateway_name, self.is_v83_or_newer)
+		
+		# --- AUDIT LOGGING ---
+		try:
+			config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
+			config_json = str(config_val) if config_val is not None else "{}"
+			log_migration_metrics(tool_name, self.db, self.dialect, self.history_provider, "Native Historian", self.messageStartTime, total_rows, config_json, audit_db=BENCHMARKING['storageDB'])
+		except Exception as e:
+			self.logger.warn("Audit log skipped: {}".format(str(e)))
+			
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool=tool_name, message="Migration Complete", total_rows=total_rows, timed=False)		
 		return total_rows
 
 	def _batch_write_to_historian(self, dataset, base_tag_path, batchSize=1000):
 		import time
+		import java.lang.Exception as JavaException
 		if self.is_v83_or_newer: formatted_path = self._build_83_path(self.history_provider, self.gateway_name, self.tag_provider, base_tag_path)
 		else: formatted_path = "[{}]{}".format(self.tag_provider, base_tag_path)
 
@@ -916,7 +1017,6 @@ class SqlToHistorianMigrator(BaseMigrator):
 					else: break 
 				except: break 
 		return total_written
-
 
 # =============================================================================
 # TOOL 5: NATIVE-TO-ANYWHERE MIGRATOR (Core Historian to Anything)
@@ -1063,6 +1163,15 @@ class NativeToAnywhereMigrator(BaseMigrator):
 			system.tag.writeBlocking([bookmark_tag, base_tag + "TotalRows"], [curr_start, success_count])
 			raise ve
 
+
+		if BENCHMARKING['enabled']:
+		# --- AUDIT LOGGING ---
+			try:
+				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
+				config_json = str(config_val) if config_val is not None else "{}"
+				log_migration_metrics(tool_name, self.src_prov, "Native Historian", self.tgt_prov, "Native Historian", self.messageStartTime, success_count, config_json)
+			except Exception as e:
+				self.logger.warn("Audit log skipped: {}".format(str(e)))
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool=tool_name, message="Native Migration Complete", total_rows=success_count, timed=False)
 		return success_count
 
@@ -1144,9 +1253,17 @@ class CoreHistorianVirtualMigrator(BaseMigrator):
 			# ==========================================
 			system.tag.writeBlocking([base_tag + "CurrentTagIndex", base_tag + "TotalRows"], [tag_index, success_count])
 			raise ve
-
+		if BENCHMARKING['enabled']:
+		# --- AUDIT LOGGING ---
+			try:
+				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
+				config_json = str(config_val) if config_val is not None else "{}"
+				log_migration_metrics(tool_name, "Ignition Metadata", "Internal", "Ignition Metadata", "Internal", self.messageStartTime, success_count, config_json)
+			except Exception as e:
+				self.logger.warn("Audit log skipped: {}".format(str(e)))
 		self.logger.info("Virtual Migration Complete. Successfully updated {} paths. Failed: {}.".format(success_count, failed_count))
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool=tool_name, message="Successfully migrated {} paths. Failed: {}.".format(success_count, failed_count), total_rows=success_count, timed=False)
+
 		return success_count
 
 # =============================================================================
@@ -1261,7 +1378,9 @@ def browse_historian(history_provider=None, gateway_name=None, tag_provider=None
 	def crawl(current_path):
 		try:
 			if is_v83_or_newer:
-				try: results = system.historian.browse(current_path)
+				try: 
+					if len(current_path.split(":"))<=2: results=[]
+					else: results = system.historian.browse(current_path)
 				except: results = system.tag.browseHistoricalTags(str(current_path))
 			else:
 				results = system.tag.browseHistoricalTags(str(current_path))
@@ -1295,3 +1414,4 @@ def browse_historian(history_provider=None, gateway_name=None, tag_provider=None
 
 	crawl(start_path)
 	return found_paths
+

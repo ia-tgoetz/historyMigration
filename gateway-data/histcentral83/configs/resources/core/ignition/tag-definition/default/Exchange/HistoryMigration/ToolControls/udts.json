@@ -1,6 +1,11 @@
 [
   {
-    "name": "InternalMigrator",
+    "name": "NativeMigrator",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  },
+  {
+    "name": "CsvMigrator",
     "typeId": "Exchange/HistoryMigration/ToolControl",
     "tagType": "UdtInstance"
   },
@@ -20,12 +25,7 @@
     "tagType": "UdtInstance"
   },
   {
-    "name": "NativeMigrator",
-    "typeId": "Exchange/HistoryMigration/ToolControl",
-    "tagType": "UdtInstance"
-  },
-  {
-    "name": "CsvMigrator",
+    "name": "InternalMigrator",
     "typeId": "Exchange/HistoryMigration/ToolControl",
     "tagType": "UdtInstance"
   }

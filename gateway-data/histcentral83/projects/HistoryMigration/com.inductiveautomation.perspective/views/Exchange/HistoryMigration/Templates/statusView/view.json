@@ -2,7 +2,16 @@
   "custom": {},
   "params": {
     "label": "value",
-    "text": "value"
+    "text": {
+      "batchSize": 50000,
+      "delete_source_file": false,
+      "gateway": "histcentral83",
+      "history_prov": "CoreHistorian1",
+      "selected_tz": "+0000",
+      "source_csv": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv",
+      "tag_path": "randomdouble0",
+      "tag_prov": "default"
+    }
   },
   "propConfig": {
     "params.label": {
@@ -76,7 +85,9 @@
         },
         "props": {
           "style": {
-            "margin": "2px"
+            "margin": "2px",
+            "whiteSpace": "pre-wrap",
+            "wordWrap": "break-word"
           }
         },
         "type": "ia.display.label"

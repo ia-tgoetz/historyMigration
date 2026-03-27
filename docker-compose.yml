@@ -6,7 +6,7 @@ services:
     user: 0:0
     volumes:
       # Ignition data
-      - ignhistcentral:/usr/local/bin/ignition/data
+      - ignhist81data:/usr/local/bin/ignition/data
       - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
       - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
     labels:
@@ -41,6 +41,7 @@ services:
       - ./gateway-data/histcentral83/projects:/usr/local/bin/ignition/data/projects
       - ./gateway-data/histcentral83/configs:/usr/local/bin/ignition/data/config
       - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
+      - histcentral83data:/usr/local/bin/ignition/data
     labels:
       - traefik.enable=true
       - traefik.hostname=${IGN83_HOSTNAME}
@@ -163,28 +164,21 @@ services:
     networks:
       - default
 
-  # --- The Init Container ---
+# --- The MSSQL Init Container ---
   mssql-init:
     image: mcr.microsoft.com/mssql/server
     networks:
       - default
     depends_on:
       - mssqlHist
-    command: >
-      bash -c "
-        echo 'Waiting for SQL Server to initialize...'
-        
-        # This loop pings the server every 3 seconds until it gets a successful response
-        until /opt/mssql-tools18/bin/sqlcmd -S mssqlHist -U sa -P '${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}' -C -Q 'SELECT 1' &> /dev/null; do
-          echo 'SQL Server not ready yet. Waiting 3 seconds...'
-          sleep 3
-        done
-        
-        echo 'SQL Server is online! Running database creation...'
-        /opt/mssql-tools18/bin/sqlcmd -S mssqlHist -U sa -P '${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}' -C -Q \"IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = '${MSSQLNC_DB:-IgnitionDB}') BEGIN CREATE DATABASE [${MSSQLNC_DB:-IgnitionDB}] END\"
-        
-        echo 'Database setup complete. Container shutting down.'
-      "
+    environment:
+      # Inject the variables into the container so mssql-init.sh can read them
+      MSSQLNC_SA_PASSWORD: ${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}
+      MSSQLNC_DB: ${MSSQLNC_DB:-IgnitionDB}
+    volumes:
+      # Mount the bash script into the container (ro = read-only)
+      - ./mssql-init.sh:/mssql-init.sh:ro
+    command: bash /mssql-init.sh
 
   mariaHist:
     image: mariadb:latest
@@ -222,14 +216,28 @@ services:
     networks:
       - default
 
+# --- The Oracle Init Container ---
+  oracle-init:
+    image: docker:cli
+    depends_on:
+      - oracleHist
+    environment:
+      # Inject the variable so the bash script can read it
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./oracle-init.sh:/oracle-init.sh:ro 
+    command: sh /oracle-init.sh
+
 networks:
   default:
     external: true
     name: proxy
     driver: bridge
 volumes:
-  ignhistcentral:
+  ignhist81data:
   ignhistedge:
+  histcentral83data:
   pgHist:
   mysqlData:
   mssqlncData:

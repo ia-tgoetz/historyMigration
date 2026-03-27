@@ -82,11 +82,48 @@
                   "selection": {
                     "mode": "single",
                     "values": [
-                      "[default]RandomDouble5"
+                      "[default]RandomDouble0"
                     ]
                   }
                 },
                 "type": "ia.display.tag-browse-tree"
+              },
+              {
+                "custom": {
+                  "style": "\u003cstyle\u003e\n.ia_treeComponent__node{\n    font-size: 0.75rem;\n    line-height: 1rem;\n    color: blue;\n}\n.ia_treeComponent__node--selected {\n    background-color: var(--neutral-50);\n    color: var(--success);\n    font-weight: 700;\n}\n\u003c/style\u003e"
+                },
+                "meta": {
+                  "name": "Markdown",
+                  "visible": false
+                },
+                "position": {
+                  "basis": "200px",
+                  "display": false
+                },
+                "propConfig": {
+                  "props.source": {
+                    "binding": {
+                      "config": {
+                        "path": ""
+                      },
+                      "enabled": false,
+                      "transforms": [
+                        {
+                          "code": "#\t# Logic to determine colors\n#\tselected_color \u003d \"#00FF00\" if value \u003e 50 else \"#FFA500\"\n#\tnormal_color \u003d \"red\"\n#\t\n#\t# Return a raw \u003cstyle\u003e block\n\treturn \"\"\"\n\t\u003cstyle\u003e\n\t    .ia_treeComponent__node { color: BLUE !important; }\n\t    .ia_treeComponent__node--selected { color: RED !important; }\n\t\u003c/style\u003e\n\t\"\"\"",
+                          "type": "script"
+                        }
+                      ],
+                      "type": "property"
+                    }
+                  }
+                },
+                "props": {
+                  "markdown": {
+                    "escapeHtml": false
+                  },
+                  "source": ""
+                },
+                "type": "ia.display.markdown"
               }
             ],
             "meta": {
@@ -117,19 +154,284 @@
         "type": "ia.container.flex"
       },
       {
+        "children": [
+          {
+            "meta": {
+              "name": "Label_0"
+            },
+            "position": {
+              "basis": "32px"
+            },
+            "propConfig": {
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "path": "parent.custom.tagPath"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn \u0027Selected Tag: {}\u0027.format(value)",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "textStyle": {
+                "textAlign": "center"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "children": [
+              {
+                "meta": {
+                  "name": "Label"
+                },
+                "position": {
+                  "basis": "32px",
+                  "grow": 1
+                },
+                "props": {
+                  "style": {
+                    "marginLeft": "30px"
+                  },
+                  "text": "Tag History Configuration",
+                  "textStyle": {
+                    "fontWeight": "bolder",
+                    "textAlign": "center"
+                  }
+                },
+                "type": "ia.display.label"
+              },
+              {
+                "events": {
+                  "dom": {
+                    "onClick": {
+                      "config": {
+                        "script": "\tself.parent.parent.parent.getChild(\"TagConfig\").refreshTagBinding()"
+                      },
+                      "scope": "G",
+                      "type": "script"
+                    }
+                  }
+                },
+                "meta": {
+                  "name": "Icon"
+                },
+                "position": {
+                  "basis": "30px",
+                  "shrink": 0
+                },
+                "props": {
+                  "path": "material/refresh",
+                  "style": {
+                    "cursor": "pointer"
+                  }
+                },
+                "type": "ia.display.icon"
+              }
+            ],
+            "meta": {
+              "name": "FlexContainer"
+            },
+            "position": {
+              "basis": "32px",
+              "shrink": 0
+            },
+            "type": "ia.container.flex"
+          },
+          {
+            "meta": {
+              "name": "CommonProps"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "custom.HistoryProviders": {
+                "binding": {
+                  "config": {
+                    "expression": ""
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(False,True)",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr"
+                }
+              },
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "path": "parent.custom.tagConfiguration"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tif value is None:\n\t\treturn False\n\telif value[\u0027tagType\u0027]\u003d\u003d\"AtomicTag\":\n\t\treturn True\n\telse:\n\t\treturn False",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "props.instances": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "commonProps": "{parent.custom.propList.sortedList}",
+                      "genConfigs": "{parent.custom.settings.ignitionTagHistoryConfiguration}",
+                      "historyProviders": "{parent.custom.historyProviders}",
+                      "tagPath": "{parent.custom.tagPath}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "overlayOptOut": true,
+                  "transforms": [
+                    {
+                      "code": "\tinstances\u003d[]\n\tfor prop in value[\u0027commonProps\u0027]:\n\t\tproperties\u003dsystem.util.jsonDecode(system.util.jsonEncode(value[\u0027genConfigs\u0027][prop]))\n\t\tif properties[\u0027propertyName\u0027]\u003d\u003d\u0027historyProvider\u0027:\n\t\t\tproperties[\u0027customOptions\u0027]\u003dvalue[\u0027historyProviders\u0027]\n\t\tinstanceParams\u003d{\n\t\t  \"selectionVal\":system.tag.readBlocking([\u0027{}.{}\u0027.format(value[\"tagPath\"],properties[\u0027propertyName\u0027])])[0].value,\n\t\t  \"properties\": properties,\n\t\t  \"labelSize\": \"200px\",\n\t\t  \"tagPath\": value[\"tagPath\"]\n\t\t}\n\t\tinstances.append(instanceParams)\n\treturn instances",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "direction": "column",
+              "elementPosition": {
+                "basis": "34px",
+                "grow": 0,
+                "shrink": 0
+              },
+              "path": "Exchange/HistoryMigration/Templates/DropdownSelection",
+              "useDefaultViewHeight": false,
+              "useDefaultViewWidth": false
+            },
+            "type": "ia.display.flex-repeater"
+          },
+          {
+            "meta": {
+              "name": "SamplingProps"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "path": "parent.custom.tagConfiguration"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tif value is None:\n\t\treturn False\n\telif value[\u0027tagType\u0027]\u003d\u003d\"AtomicTag\":\n\t\treturn True\n\telse:\n\t\treturn False",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "props.instances": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "genConfigs": "{parent.custom.settings.ignitionTagHistoryConfiguration}",
+                      "sampleModes": "{parent.custom.SampleMode}",
+                      "selectedMode": "{parent.custom.selectedMode}",
+                      "tagPath": "{parent.custom.tagPath}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "overlayOptOut": true,
+                  "transforms": [
+                    {
+                      "code": "\tinstances\u003d[]\n\tsampleModes\u003dsystem.util.jsonDecode(system.util.jsonEncode(value[\u0027sampleModes\u0027]))\n\tsamplingProps\u003dsampleModes[value[\u0027selectedMode\u0027]]\n\tfor prop in samplingProps:\n\t\tproperties\u003dsystem.util.jsonDecode(system.util.jsonEncode(value[\u0027genConfigs\u0027][prop]))\n\t\tinstanceParams\u003d{\n\t\t  \"selectionVal\":\"\",\n\t\t  \"properties\": value[\u0027genConfigs\u0027][prop],\n\t\t  \"labelSize\": \"200px\",\n\t\t  \"tagPath\": value[\"tagPath\"]\n\t\t}\n\t\tinstances.append(instanceParams)\n\treturn instances",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "direction": "column",
+              "elementPosition": {
+                "basis": "34px",
+                "grow": 0,
+                "shrink": 0
+              },
+              "path": "Exchange/HistoryMigration/Templates/DropdownSelection",
+              "useDefaultViewHeight": false,
+              "useDefaultViewWidth": false
+            },
+            "type": "ia.display.flex-repeater"
+          },
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\tinstancesC\u003dsystem.util.jsonDecode(system.util.jsonEncode(self.getSibling(\"CommonProps\").props.instances))\n\tinstancesS\u003dsystem.util.jsonDecode(system.util.jsonEncode(self.getSibling(\"SamplingProps\").props.instances))\n\ttagPath\u003dself.parent.custom.tagPath\n#\ttagName\u003dvalue[\u0027tagConfig\u0027][\u0027name\u0027]\n#\tpath\u003dvalue[\u0027tagConfig\u0027][\u0027path\u0027]\n#\tbaseTagPath \u003d \"[default]MyFolder\"\n#\ttagProps\u003d{\"name\": tagName}\n\tinstances\u003dinstancesC+instancesS\n\tpaths\u003d[]\n\tvalues\u003d[]\n\tfor instance in instances:\n\t\tpropertyName\u003dinstance[\u0027properties\u0027][\u0027propertyName\u0027]\n\t\tpath\u003d\u0027{}.{}\u0027.format(tagPath,propertyName)\n\t\tpropertyValue\u003dinstance[\u0027selectionVal\u0027]\n\t\tpaths.append(path)\n\t\tvalues.append(propertyValue)\n\t\tsystem.perspective.print(str(paths))\n\t\tsystem.perspective.print(str(values))\n\n\tsystem.tag.writeBlocking(paths, values)\n\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "Button"
+            },
+            "position": {
+              "basis": "34px"
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "path": "parent.custom.tagConfiguration"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tif value is None:\n\t\treturn False\n\telif value[\u0027tagType\u0027]\u003d\u003d\"AtomicTag\":\n\t\treturn True\n\telse:\n\t\treturn False",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "margin": "4px"
+              },
+              "text": "Apply Tag History Configuration"
+            },
+            "type": "ia.input.button"
+          }
+        ],
         "custom": {
           "SampleMode": {
             "OnChange": [
-              "historyEnabled",
-              "historyProvider",
-              "includeMetadata",
-              "historicalDeadbandStyle",
-              "historicalDeadbandMode",
-              "historicalDeadband",
-              "sampleMode",
               "historyTimeDeadband",
+              "historyTimeDeadbandUnits",
               "historyMaxAge",
+              "historyMaxAgeUnits"
+            ],
+            "Periodic": [
+              "historyMaxAge",
+              "historyMaxAgeUnits",
               "historySampleRate",
+              "historySampleRateUnits"
+            ],
+            "TagGroup": [
+              "historyMaxAge",
+              "historyMaxAgeUnits",
               "historyTagGroup"
             ]
           },
@@ -140,7 +442,14 @@
             "tagType",
             "name",
             "opcServer",
-            "valueSource"
+            "valueSource",
+            "historyTimeDeadband",
+            "historyTimeDeadbandUnits",
+            "historyMaxAge",
+            "historyMaxAgeUnits",
+            "historySampleRate",
+            "historySampleRateUnits",
+            "historyTagGroup"
           ],
           "settings": {
             "ignitionTagHistoryConfiguration": {
@@ -153,7 +462,8 @@
               "historicalDeadbandMode": {
                 "backendOptions": [
                   "Absolute",
-                  "Percent"
+                  "Percent",
+                  "Off"
                 ],
                 "dataType": "String",
                 "defaultSelection": "Absolute",
@@ -169,7 +479,7 @@
                 ],
                 "dataType": "String",
                 "defaultSelection": "Auto",
-                "description": "Determines the algorithm used for compression. \u0027Discrete\u0027 requires a strict change outside the deadband. \u0027Analog_Compressed\u0027 uses a sloping compression envelope for noisy, continuous signals.",
+                "description": "Determines the algorithm used for compression.",
                 "guiName": "Deadband Style",
                 "propertyName": "historicalDeadbandStyle"
               },
@@ -181,10 +491,12 @@
               },
               "historyMaxAge": {
                 "dataType": "Integer",
-                "description": "The absolute maximum allowed time between logged data points. Forces a write to the database if this time elapses, bypassing value compression. A value of 0 disables this.",
+                "description": "The absolute maximum allowed time between logged data points. A value of 0 disables this.",
                 "guiName": "Max Time Between Samples",
-                "propertyName": "historyMaxAge",
-                "unitsOptions": [
+                "propertyName": "historyMaxAge"
+              },
+              "historyMaxAgeUnits": {
+                "backendOptions": [
                   "MS",
                   "SEC",
                   "MIN",
@@ -193,7 +505,11 @@
                   "WEEK",
                   "YEAR"
                 ],
-                "unitsProperty": "historyMaxAgeUnits"
+                "dataType": "String",
+                "defaultSelection": "HOUR",
+                "description": "The time unit applied to the historyMaxAge value.",
+                "guiName": "Max Time Units",
+                "propertyName": "historyMaxAgeUnits"
               },
               "historyProvider": {
                 "dataType": "String",
@@ -205,8 +521,10 @@
                 "dataType": "Integer",
                 "description": "The fixed evaluation interval. Only applies when \u0027sampleMode\u0027 is set to \u0027Periodic\u0027.",
                 "guiName": "Sample Rate",
-                "propertyName": "historySampleRate",
-                "unitsOptions": [
+                "propertyName": "historySampleRate"
+              },
+              "historySampleRateUnits": {
+                "backendOptions": [
                   "MS",
                   "SEC",
                   "MIN",
@@ -215,7 +533,11 @@
                   "WEEK",
                   "YEAR"
                 ],
-                "unitsProperty": "historySampleRateUnits"
+                "dataType": "String",
+                "defaultSelection": "SEC",
+                "description": "The time unit applied to the historySampleRate value.",
+                "guiName": "Sample Rate Units",
+                "propertyName": "historySampleRateUnits"
               },
               "historyTagGroup": {
                 "dataType": "String",
@@ -225,10 +547,12 @@
               },
               "historyTimeDeadband": {
                 "dataType": "Integer",
-                "description": "The absolute minimum time that must pass between logged samples. Bypasses value changes to prevent database flooding if a tag is fluctuating rapidly.",
+                "description": "The absolute minimum time that must pass between logged samples.",
                 "guiName": "Min Time Between Samples",
-                "propertyName": "historyTimeDeadband",
-                "unitsOptions": [
+                "propertyName": "historyTimeDeadband"
+              },
+              "historyTimeDeadbandUnits": {
+                "backendOptions": [
                   "MS",
                   "SEC",
                   "MIN",
@@ -237,7 +561,11 @@
                   "WEEK",
                   "YEAR"
                 ],
-                "unitsProperty": "historyTimeDeadbandUnits"
+                "dataType": "String",
+                "defaultSelection": "SEC",
+                "description": "The time unit applied to the historyTimeDeadband value.",
+                "guiName": "Min Time Units",
+                "propertyName": "historyTimeDeadbandUnits"
               },
               "includeMetadata": {
                 "dataType": "Boolean",
@@ -247,18 +575,34 @@
               },
               "sampleMode": {
                 "backendOptions": [
-                  "On Change",
+                  "OnChange",
                   "Periodic",
                   "TagGroup"
                 ],
                 "dataType": "String",
-                "defaultSelection": "On Change",
+                "defaultSelection": "OnChange",
                 "description": "Determines the fundamental trigger for how often the historian evaluates the tag\u0027s value for storage.",
                 "guiName": "Sample Mode",
                 "propertyName": "sampleMode"
               }
             }
-          }
+          },
+          "sortList": [
+            "historyEnabled",
+            "historyProvider",
+            "includeMetadata",
+            "historicalDeadbandStyle",
+            "historicalDeadbandMode",
+            "historicalDeadband",
+            "sampleMode",
+            "historyTimeDeadband",
+            "historyTimeDeadbandUnits",
+            "historyMaxAge",
+            "historyMaxAgeUnits",
+            "historySampleRate",
+            "historySampleRateUnits",
+            "historyTagGroup"
+          ]
         },
         "meta": {
           "name": "TagConfig"
@@ -268,33 +612,47 @@
           "grow": 1
         },
         "propConfig": {
-          "custom.missingProps": {
+          "custom.historyProviders": {
+            "binding": {
+              "config": {
+                "expression": "1"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dTrue, isSQL\u003dTrue, addEmpty\u003dTrue)",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            }
+          },
+          "custom.propList": {
             "binding": {
               "config": {
                 "struct": {
-                  "historyMap": "{this.custom.settings}",
-                  "ignoreValues": "{this.custom.ignoreList}",
-                  "tagConfig": "{this.custom.tagConfiguration[0]}"
+                  "ignoreList": "{this.custom.ignoreList}",
+                  "sortList": "{this.custom.sortList}",
+                  "tagConfig": "{this.custom.settings.ignitionTagHistoryConfiguration}"
                 },
                 "waitOnAll": true
               },
               "transforms": [
                 {
-                  "code": "\tdef find_unmapped_properties(sample_tag_config, history_map, ignoreList):\n\t\tknown_keys \u003d set()\n\t\t\n\t\tdef extract_keys(d):\n\t\t\t# IGNITION FIX: Use hasattr to check for items() instead of isinstance(dict)\n\t\t\tif hasattr(d, \"items\"):\n\t\t\t\tfor k, v in d.items():\n\t\t\t\t\t# Cast the key to a string to ensure Python/Java string matching works\n\t\t\t\t\tk_str \u003d str(k)\n\t\t\t\t\tif k_str in [\"propertyName\", \"unitsProperty\"]:\n\t\t\t\t\t\tknown_keys.add(str(v))\n\t\t\t\t\telse:\n\t\t\t\t\t\textract_keys(v)\n\t\t\t\t\t\t\n\t\textract_keys(history_map)\n\t\n\t\tunmapped_properties \u003d []\n\t\t\n\t\t# IGNITION FIX: Cast the ignore list to strings just in case\n\t\tsafe_ignore_list \u003d [str(i) for i in ignoreList]\n\t\t\n\t\t# Compare the sample tag against our known keys\n\t\tfor key in sample_tag_config.keys():\n\t\t\tkey_str \u003d str(key)\n\t\t\tif key_str not in known_keys and key_str not in safe_ignore_list:\n\t\t\t\tunmapped_properties.append(key_str)\n\t\n\t\treturn unmapped_properties\n\t\n\t# Extract from the incoming value dictionary\n\tsample_tag_config \u003d value[\u0027tagConfig\u0027]\n\thistory_map \u003d value[\u0027historyMap\u0027]\n\tignoreList \u003d value[\u0027ignoreValues\u0027]\n\t\n\treturn find_unmapped_properties(sample_tag_config, history_map, ignoreList)\n\t\n\t\n#ignoreList\u003d[\n#  \"dataType\",\n#  \"path\",\n#  \"opcItemPath\",\n#  \"tagType\",\n#  \"name\",\n#  \"opcServer\",\n#  \"valueSource\"\n#]\n#history_map\u003d{\n#  \"systemRouting\": {\n#\t\"enabled\": {\n#\t  \"propertyName\": \"historyEnabled\",\n#\t  \"dataType\": \"Boolean\",\n#\t  \"guiName\": \"History Enabled\",\n#\t  \"description\": \"The master switch determining if historical collection is active for this tag.\"\n#\t},\n#\t\"provider\": {\n#\t  \"propertyName\": \"historyProvider\",\n#\t  \"dataType\": \"String\",\n#\t  \"guiName\": \"Storage Provider\",\n#\t  \"description\": \"The name of the database connection or historian profile where this specific tag\\u0027s data is routed.\"\n#\t},\n#\t\"metadata\": {\n#\t  \"propertyName\": \"includeMetadata\",\n#\t  \"dataType\": \"Boolean\",\n#\t  \"guiName\": \"Include Metadata\",\n#\t  \"description\": \"Determines whether additional tag metadata (like engineering units, limits, and descriptions) is stored alongside the historical records.\"\n#\t}\n#  },\n#  \"samplingExecution\": {\n#\t\"mode\": {\n#\t  \"propertyName\": \"sampleMode\",\n#\t  \"dataType\": \"String\",\n#\t  \"guiName\": \"Sample Mode\",\n#\t  \"backendOptions\": [\n#\t\t\"On Change\",\n#\t\t\"Periodic\",\n#\t\t\"TagGroup\"\n#\t  ],\n#\t  \"description\": \"Determines the fundamental trigger for how often the historian evaluates the tag\\u0027s value for storage.\"\n#\t},\n#\t\"sampleRate\": {\n#\t  \"propertyName\": \"historySampleRate\",\n#\t  \"dataType\": \"Integer\",\n#\t  \"guiName\": \"Sample Rate\",\n#\t  \"unitsProperty\": \"historySampleRateUnits\",\n#\t  \"unitsOptions\": [\n#\t\t\"MS\",\n#\t\t\"SEC\",\n#\t\t\"MIN\",\n#\t\t\"HOUR\",\n#\t\t\"DAY\",\n#\t\t\"WEEK\",\n#\t\t\"YEAR\"\n#\t  ],\n#\t  \"description\": \"The fixed evaluation interval. Only applies when \\u0027sampleMode\\u0027 is set to \\u0027Periodic\\u0027.\"\n#\t},\n#\t\"tagGroup\": {\n#\t  \"propertyName\": \"historyTagGroup\",\n#\t  \"dataType\": \"String\",\n#\t  \"guiName\": \"Historical Tag Group\",\n#\t  \"description\": \"The name of the specific Tag Group driving the historical evaluation rate. Only applies when \\u0027sampleMode\\u0027 is set to \\u0027TagGroup\\u0027.\"\n#\t}\n#  },\n#  \"valueCompression\": {\n#\t\"deadbandValue\": {\n#\t  \"propertyName\": \"historicalDeadband\",\n#\t  \"dataType\": \"Float\",\n#\t  \"guiName\": \"Historical Deadband\",\n#\t  \"description\": \"The numerical threshold the tag value must cross (compared to the last logged value) to be saved to the database.\"\n#\t},\n#\t\"deadbandMode\": {\n#\t  \"propertyName\": \"historicalDeadbandMode\",\n#\t  \"dataType\": \"String\",\n#\t  \"guiName\": \"Deadband Mode\",\n#\t  \"backendOptions\": [\n#\t\t\"Absolute\",\n#\t\t\"Percent\"\n#\t  ],\n#\t  \"description\": \"Determines if the deadband value is evaluated as a hard number (Absolute) or as a percentage of the tag\\u0027s configured Engineering Limits (Percent).\"\n#\t},\n#\t\"deadbandStyle\": {\n#\t  \"propertyName\": \"historicalDeadbandStyle\",\n#\t  \"dataType\": \"String\",\n#\t  \"guiName\": \"Deadband Style\",\n#\t  \"backendOptions\": [\n#\t\t\"Auto\",\n#\t\t\"Analog_Compressed\",\n#\t\t\"Discrete\"\n#\t  ],\n#\t  \"description\": \"Determines the algorithm used for compression. \\u0027Discrete\\u0027 requires a strict change outside the deadband. \\u0027Analog_Compressed\\u0027 uses a sloping compression envelope for noisy, continuous signals.\"\n#\t}\n#  },\n#  \"timeCompression\": {\n#\t\"minTime\": {\n#\t  \"propertyName\": \"historyTimeDeadband\",\n#\t  \"dataType\": \"Integer\",\n#\t  \"guiName\": \"Min Time Between Samples\",\n#\t  \"unitsProperty\": \"historyTimeDeadbandUnits\",\n#\t  \"unitsOptions\": [\n#\t\t\"MS\",\n#\t\t\"SEC\",\n#\t\t\"MIN\",\n#\t\t\"HOUR\",\n#\t\t\"DAY\",\n#\t\t\"WEEK\",\n#\t\t\"YEAR\"\n#\t  ],\n#\t  \"description\": \"The absolute minimum time that must pass between logged samples. Bypasses value changes to prevent database flooding if a tag is fluctuating rapidly.\"\n#\t},\n#\t\"maxTime\": {\n#\t  \"propertyName\": \"historyMaxAge\",\n#\t  \"dataType\": \"Integer\",\n#\t  \"guiName\": \"Max Time Between Samples\",\n#\t  \"unitsProperty\": \"historyMaxAgeUnits\",\n#\t  \"unitsOptions\": [\n#\t\t\"MS\",\n#\t\t\"SEC\",\n#\t\t\"MIN\",\n#\t\t\"HOUR\",\n#\t\t\"DAY\",\n#\t\t\"WEEK\",\n#\t\t\"YEAR\"\n#\t  ],\n#\t  \"description\": \"The absolute maximum allowed time between logged data points. Forces a write to the database if this time elapses, bypassing value compression. A value of 0 disables this.\"\n#\t}\n#  }\n#}\n#sample_tag_config\u003d{\n#  \"historyEnabled\": true,\n#  \"historicalDeadbandMode\": \"Percent\",\n#  \"dataType\": \"Float8\",\n#  \"historicalDeadbandStyle\": \"Analog_Compressed\",\n#  \"sampleMode\": \"Periodic\",\n#  \"historySampleRateUnits\": \"HOUR\",\n#  \"historyProvider\": \"CoreImportTest\",\n#  \"path\": \"[default]RandomDouble1\",\n#  \"includeMetadata\": true,\n#  \"opcItemPath\": \"ns\\u003d1;s\\u003d[SIM]Random/RandomDouble1\",\n#  \"historyMaxAgeUnits\": \"MIN\",\n#  \"tagType\": \"AtomicTag\",\n#  \"name\": \"RandomDouble1\",\n#  \"opcServer\": \"Ignition OPC UA Server\",\n#  \"valueSource\": \"opc\",\n#  \"historyMaxAge\": 1,\n#  \"historySampleRate\": 10\n#}",
+                  "code": "\treturn self.listReturn(value[\u0027tagConfig\u0027], value[\u0027ignoreList\u0027], value[\u0027sortList\u0027])",
                   "type": "script"
                 }
               ],
               "type": "expr-struct"
             }
           },
-          "custom.propList": {
+          "custom.selectedMode": {
             "binding": {
               "config": {
-                "path": "this.custom.settings.ignitionTagHistoryConfiguration"
+                "path": "./CommonProps.props.instances"
               },
               "transforms": [
                 {
-                  "code": "\tpropList\u003d[]\n\tfor item in value:\n\t\tpropList.append(value[item][\u0027propertyName\u0027])\n\treturn propList",
+                  "code": "\tif len(value)\u003d\u003d0 is None:\n\t\treturn \"OnChange\"\n\tfor x in value:\n\t\tif x[\u0027properties\u0027][\u0027propertyName\u0027]\u003d\u003d\"sampleMode\":\n\t\t\tif x[\"selectionVal\"] is None:\n\t\t\t\treturn \"OnChange\"\n\t\t\treturn x[\"selectionVal\"]\n\treturn \"OnChange\"",
                   "type": "script"
                 }
               ],
@@ -314,10 +672,49 @@
               ],
               "type": "property"
             }
+          },
+          "custom.tagPath": {
+            "binding": {
+              "config": {
+                "path": "../TagSelection/TagSelector/TagBrowseTree.props.selection.values[0]"
+              },
+              "type": "property"
+            }
           }
         },
         "props": {
-          "direction": "column"
+          "direction": "column",
+          "style": {
+            "margin": "2px"
+          }
+        },
+        "scripts": {
+          "customMethods": [
+            {
+              "name": "listReturn",
+              "params": [
+                "tagConfig",
+                "ignoreList",
+                "sortList"
+              ],
+              "script": "\tpropList\u003d[]\n\tfor item in tagConfig:\n\t\tif tagConfig[item][\u0027propertyName\u0027] not in ignoreList:\n\t\t\tpropList.append(tagConfig[item][\u0027propertyName\u0027])\n\tif sortList\u003d\u003d[]:\n\t\treturn propList\n\telse:\n\t\tsortedList\u003d[]\n\t\tnotListed\u003d[]\n\t\tfor item in sortList:\n\t\t\tif item in propList:\n\t\t\t\tsortedList.append(item)\n\t\t\telse:\n\t\t\t\tnotListed.append(item)\n\t\treturn {\"sortedList\":sortedList, \"notListed\":notListed}"
+            },
+            {
+              "name": "refreshTagBinding",
+              "params": [],
+              "script": "\tself.refreshBinding(\"custom.tagConfiguration\")\n\tself.refreshBinding(\"custom.historyProviders\")\n\tself.refreshBinding(\"custom.propList\")\n\tself.refreshBinding(\"custom.selectedMode\")"
+            }
+          ],
+          "extensionFunctions": null,
+          "messageHandlers": [
+            {
+              "messageType": "refreshTagBinding",
+              "pageScope": true,
+              "script": "\tself.refreshTagBinding()",
+              "sessionScope": false,
+              "viewScope": false
+            }
+          ]
         },
         "type": "ia.container.flex"
       }
