@@ -24,11 +24,9 @@
                 "name": "Administrator"
               }
             ],
-            "description": "Represents the roles that a user has.",
             "name": "Roles"
           }
         ],
-        "description": "Represents a user who has been authenticated by the system.",
         "name": "Authenticated"
       }
     ],
@@ -48,18 +46,16 @@
                 "name": "Administrator"
               }
             ],
-            "description": "Represents the roles that a user has.",
             "name": "Roles"
           }
         ],
-        "description": "Represents a user who has been authenticated by the system.",
         "name": "Authenticated"
       }
     ],
     "type": "AnyOf"
   },
-  "systemAuthProfile": "default",
-  "systemIdentityProvider": "default",
+  "systemAuthProfile": "temp_3",
+  "systemIdentityProvider": "temp_3",
   "userInactivityTimeout": 10,
   "writePermissions": {
     "securityLevels": [
@@ -72,11 +68,9 @@
                 "name": "Administrator"
               }
             ],
-            "description": "Represents the roles that a user has.",
             "name": "Roles"
           }
         ],
-        "description": "Represents a user who has been authenticated by the system.",
         "name": "Authenticated"
       }
     ],

@@ -1,0 +1,35 @@
+{
+  "connectURL": "jdbc:sqlite:${data}/sqliteBenchMark.db",
+  "connectionProps": "",
+  "connectionResetParams": "",
+  "defaultTransactionLevel": "DEFAULT",
+  "driver": "SQLite",
+  "evictionRate": -1,
+  "evictionTests": 3,
+  "evictionTime": 1800000,
+  "failoverMode": "STANDARD",
+  "includeSchemaInTableName": false,
+  "password": {
+    "data": {
+      "ciphertext": "vcA",
+      "encrypted_key": "-qg-jodVGJ_Tz6LnguyoMhb7FxhRyLYVEmVr29gc__oeMugBPmFSHw",
+      "iv": "hyj5WUkqHefredAf",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzc0ODc4NjAzLCJ6aXAiOiJERUYifQ",
+      "tag": "9ewGNSp35mgiTWg9CRqwkw"
+    },
+    "type": "Embedded"
+  },
+  "poolInitSize": 0,
+  "poolMaxActive": 8,
+  "poolMaxIdle": 8,
+  "poolMaxWait": 5000,
+  "poolMinIdle": 0,
+  "slowQueryLogThreshold": 60000,
+  "testOnBorrow": true,
+  "testOnReturn": false,
+  "testWhileIdle": false,
+  "translator": "SQLITE",
+  "username": "",
+  "validationQuery": "SELECT 1",
+  "validationSleepTime": 10000
+}

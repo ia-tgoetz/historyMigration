@@ -6,8 +6,11 @@
     list-style-position: outside !important;
     padding-left: 25px !important;
     margin-top: 8px !important;
+    font-size: 14px;
 }
 
 .psc-markdown-fix li {
     margin-bottom: 8px !important; /* Adds breathing room between bullets */
+    font-size: 14px;
 }
+

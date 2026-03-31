@@ -1,0 +1,333 @@
+{
+  "custom": {
+    "tagsSetup": {
+      "errors": "Setup Valid",
+      "status": true,
+      "tools": [
+        {
+          "name": "udtDef",
+          "setupStatus": true
+        },
+        {
+          "name": "InternalMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "CrossDBMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "CsvMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "SqlToNative",
+          "setupStatus": true
+        },
+        {
+          "name": "NativeMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "VirtualMigrator",
+          "setupStatus": true
+        }
+      ]
+    }
+  },
+  "params": {},
+  "propConfig": {
+    "custom.tagsSetup": {
+      "binding": {
+        "config": {
+          "expression": "now(5000)"
+        },
+        "transforms": [
+          {
+            "code": "\t#Check if UDT Definition Exists\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\tudt_base_path \u003d\"[{}]_types_/Exchange/HistoryMigration\".format(provider)\n\tudtExists\u003d{\"name\": \"udtDef\", \"setupStatus\": system.tag.exists(udt_base_path)}\n\ttagsExist\u003d[udtExists]\n\tstatus\u003dTrue\n\ttoolErrors\u003d[]\n\tfor tool in tools:\n\t\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,tool)\n\t\texists\u003dsystem.tag.exists(tool_path)\n\t\tif exists\u003d\u003dFalse:\n\t\t\ttoolErrors.append(tool)\n\t\tstatus\u003dstatus and exists\n\t\ttagsExist.append({\"name\": tool, \"setupStatus\": exists})\n\t\t\n\terrorString\u003d \"\\n - -\".join(toolErrors)\n\treturn {\n\t\t\"status\": status,\n\t\t\"tools\": tagsExist,\n\t\t\"errors\": \u0027Tool Tags Not Setup: \\n - -{}\\nPress \"Setup Contol Tags\" Button\u0027.format(errorString) if not status  else \"Setup Valid\"\n\t\t}",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      },
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 60,
+      "width": 845
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Icon"
+        },
+        "position": {
+          "basis": "60px"
+        },
+        "props": {
+          "path": "material/history",
+          "style": {
+            "marginLeft": "16px",
+            "marginRight": "16px"
+          }
+        },
+        "type": "ia.display.icon"
+      },
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "position": {
+          "basis": "50px",
+          "grow": 1
+        },
+        "props": {
+          "text": "History Migration Suite",
+          "textStyle": {
+            "fontSize": "20px",
+            "marginLeft": "4px",
+            "textAlign": "left"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "draggable": true,
+                "id": "TagHistConfig",
+                "modal": false,
+                "overlayDismiss": false,
+                "resizable": true,
+                "showCloseIcon": true,
+                "title": "Tag History Configuration",
+                "type": "open",
+                "viewPath": "Exchange/HistoryMigration/Templates/TagHistoryConfig",
+                "viewportBound": false
+              },
+              "scope": "C",
+              "type": "popup"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_0"
+        },
+        "position": {
+          "basis": "150px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px",
+            "marginRight": "24px"
+          },
+          "text": "Tag History Configuration"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "draggable": true,
+                "id": "NIdgZTQE",
+                "modal": false,
+                "overlayDismiss": false,
+                "resizable": true,
+                "showCloseIcon": true,
+                "type": "open",
+                "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
+                "viewportBound": false
+              },
+              "scope": "C",
+              "type": "popup"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button"
+        },
+        "position": {
+          "basis": "150px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px",
+            "marginRight": "24px"
+          },
+          "text": "Open History Charts"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "custom": {
+          "status": "value"
+        },
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\texchange.historyMigration.Migrate.setup_control_tags()"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Setup",
+          "tooltip": {
+            "style": {
+              "textAlign": "left",
+              "whiteSpace": "pre"
+            }
+          }
+        },
+        "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.tagsSetup.status}"
+              },
+              "type": "expr"
+            }
+          },
+          "meta.tooltip.text": {
+            "binding": {
+              "config": {
+                "path": "view.custom.tagsSetup.errors"
+              },
+              "type": "property"
+            }
+          },
+          "props.style.backgroundColor": {
+            "binding": {
+              "config": {
+                "path": "view.custom.tagsSetup.status"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "--success"
+                    },
+                    {
+                      "input": false,
+                      "output": "--error"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "4px",
+            "paddingLeft": "4px",
+            "paddingRight": "4px"
+          },
+          "text": "Setup Control Tags"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\ttools \u003d [\"InternalMigrator\", \"CrossDBMigrator\", \"CsvMigrator\", \"SqlToNative\", \"NativeMigrator\", \"VirtualMigrator\"]\n\tfor tool_name in tools:\n\t\texchange.historyMigration.Migrate.reset_tool_metrics(tool_name)\n\tself.props.value\u003d0"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "OneShotButton"
+        },
+        "position": {
+          "basis": "140px"
+        },
+        "props": {
+          "confirm": {
+            "enabled": true
+          },
+          "readyState": {
+            "icon": {
+              "style": {
+                "height": "24px",
+                "width": "2rem"
+              }
+            },
+            "text": "Reset All Tools"
+          },
+          "style": {
+            "margin": "4px"
+          },
+          "writingState": {
+            "icon": {
+              "path": "material/hourglass_empty",
+              "style": {
+                "height": "24px",
+                "width": "2rem"
+              }
+            },
+            "text": "Writing..."
+          }
+        },
+        "type": "ia.input.oneshotbutton"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "script": "\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Icon_0"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "props": {
+          "path": "material/refresh",
+          "style": {
+            "cursor": "pointer"
+          }
+        },
+        "type": "ia.display.icon"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "style": {
+        "borderBottomStyle": "solid",
+        "fontWeight": "bolder"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

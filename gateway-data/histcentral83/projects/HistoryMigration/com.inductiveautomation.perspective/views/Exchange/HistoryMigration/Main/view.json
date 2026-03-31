@@ -1,17 +1,17 @@
 {
   "custom": {
     "TabDescriptions": [
-      "value",
+      null,
       "### **Internal Migrator (`InternalMigrator`)**\n**The \"High-Speed SQL Native\" Tool**\n\n* **What it does:** Operates entirely *inside* your database engine using lightning-fast database-native `INSERT INTO ... SELECT` SQL commands to merge millions of rows in seconds.\n* **When to use it:** Any time the Source and Target exist within the **exact same database connection** in Ignition. Perfect for tag refactoring, UDT upgrades, healing broken trends, or Provider consolidations.\n* **How it works (Behind the Scenes):** Data never leaves the database server to travel to the Ignition Gateway. It merges the tables internally and cleanly transfers annotations alongside the data.\n* **Pro-Tips \u0026 Guardrails:** * **Requires Existing Tags:** This tool does *not* create new tags; your target tags must already be actively logging to generate a valid destination ID.\n  * **No Oracle Support:** Oracle databases are strictly unsupported for this tool.",
-      "### **Core Historian Virtual Migrator (`CoreHistorianVirtualMigrator`)**\n**The \"Metadata Stitching\" Tool**\n\n* **What it does:** Instantly stitches broken history together by updating the internal metadata, without actually moving any physical data rows.\n* **When to use it:** Re-organizing folders, renaming tags, or migrating to Ignition 8.3\u0027s new URN pathing structure.\n* **How it works (Behind the Scenes):** Bypasses the database entirely and maps the `Source` URN directly to the `Target` URN using the native `system.historian.updateRegisteredNodePath` API.\n* **Pro-Tips \u0026 Guardrails:** * **Speed \u0026 Accuracy:** This is the fastest tool in the suite because no data is moved, but it requires *exact* absolute path matching. It processes pure strings and updates the SQL metadata tables in milliseconds.",
+      "### **Core Historian Virtual Migrator (`VirtualMigrator`)**\n**The \"Metadata Stitching\" Tool**\n\n* **What it does:** Instantly stitches broken history together by updating the internal metadata, without actually moving any physical data rows.\n* **When to use it:** Re-organizing folders, renaming tags, or migrating to Ignition 8.3\u0027s new URN pathing structure.\n* **How it works (Behind the Scenes):** Bypasses the database entirely and maps the `Source` URN directly to the `Target` URN using the native `system.historian.updateRegisteredNodePath` API.\n* **Pro-Tips \u0026 Guardrails:** * **Speed \u0026 Accuracy:** This is the fastest tool in the suite because no data is moved, but it requires *exact* absolute path matching. It processes pure strings and updates the SQL metadata tables in milliseconds.",
       "### **Cross-DB Migrator (`CrossDBMigrator`)**\n**The \"Universal Bridge\" Tool**\n\n* **What it does:** An ETL (Extract, Transform, Load) tool that safely moves historical data across different databases or completely different SQL platforms. \n* **When to use it:** Platform upgrades (e.g., Rip-and-replace from MySQL to PostgreSQL), Edge-to-Enterprise stranded data synchronization, or migrating standard tables into a TimescaleDB Hypertable.\n* **How it works (Behind the Scenes):** Uses a safe \"Pump and Dump\" strategy. It pulls 24-hour time chunks of data into the Gateway\u0027s memory, translates the database dialects, and dynamically generates new Target tables on the fly before bulk-inserting the data.\n* **Pro-Tips \u0026 Guardrails:**\n  * **Pre-Processed Partitions:** Ensure your partition queries filter out pre-processed rollup tables (e.g., `sqlt_data_1_2026_02_60`), or the tool will fail due to column mismatches.\n  * **Overlapping Data:** Ignition strictly enforces that a tag cannot have two values at the exact same millisecond. If you migrate into a timeframe where the target already has data, the database will reject the batch.",
-      "### **SQL to Native Historian Migrator (`SqlToHistorianMigrator`)**\n**The \"Engine Routing\" Tool**\n\n* **What it does:** Extracts raw SQL Tag History data and pushes it back into the active Ignition Historian engine using native API calls, rather than direct database queries.\n* **When to use it:** Restoring offline database archives or migrating data where a direct SQL-to-SQL transfer isn\u0027t viable, forcing the data to be officially processed by the Gateway engine.\n* **How it works (Behind the Scenes):** Extracts chunks of data (defaulting to 7-day windows) from the SQL database. It then uses a bulletproof Date Normalizer to convert raw integers into strict Java Date objects (required for Ignition 8.3) and pushes batches of 10,000 rows into the Historian API.\n* **Pro-Tips \u0026 Guardrails:** * **Store \u0026 Forward Bottlenecks:** If you push data faster than your disk can write it, the Store \u0026 Forward buffer will fill up. The script will automatically pause for 2 seconds to let the engine flush, but you may need to reduce your Batch Size if this happens frequently.",
-      "### **Native-to-Anywhere Migrator (`NativeToAnywhereMigrator`)**\n**The \"Gateway Network\" Tool**\n\n* **What it does:** Extracts data from *any* active Ignition History Provider and pushes it into *any* other History Provider using pure Ignition APIs.\n* **When to use it:** Moving data across the Gateway Network, shifting from an internal database to a remote one, or when you lack direct SQL access to the underlying tables.\n* **How it works (Behind the Scenes):** Queries 4-hour chunks of data from the source system, strictly normalizes the timestamps to satisfy Ignition 8.3 API constraints, and sends it to the target in safe batches of 2,500 rows. \n* **Pro-Tips \u0026 Guardrails:** * **Memory Intensive:** Because this tool uses APIs for both extraction and insertion, it relies heavily on Gateway memory. Large date ranges will take time; rely on the UI progress updates to monitor the extraction chunks.",
-      "### **CSV to Historian Migrator (`CsvMigrator`)**\n**The \"Offline Ingestion\" Tool**\n\n* **What it does:** Ingests raw CSV files containing historical data and routes them directly into the active Ignition Historian engine.\n* **When to use it:** Importing legacy machine data, third-party historian backups, or recovering offline data logging where direct SQL injection isn\u0027t possible.\n* **How it works (Behind the Scenes):** To protect Gateway memory, the script splits massive CSV files into bite-sized temporary chunks (defaulting to 50,000 rows per file). It then parses the timestamps and pushes them through Ignition\u0027s Store \u0026 Forward engine.\n* **Pro-Tips \u0026 Guardrails:** * **Cleanup:** If the \"Delete Source File\" flag is enabled, the script will automatically wipe the temporary chunks and the original CSV off the disk upon completion to save space."
+      "### **SQL to Native Historian Migrator (`SqlToNative`)**\n**The \"Engine Routing\" Tool**\n\n* **What it does:** Extracts raw SQL Tag History data and pushes it back into the active Ignition Historian engine using native API calls, rather than direct database queries.\n* **When to use it:** Restoring offline database archives or migrating data where a direct SQL-to-SQL transfer isn\u0027t viable, forcing the data to be officially processed by the Gateway engine.\n* **How it works (Behind the Scenes):** Extracts chunks of data (defaulting to 7-day windows) from the SQL database. It then uses a bulletproof Date Normalizer to convert raw integers into strict Java Date objects (required for Ignition 8.3) and pushes batches of 10,000 rows into the Historian API.\n* **Pro-Tips \u0026 Guardrails:** * **Store \u0026 Forward Bottlenecks:** If you push data faster than your disk can write it, the Store \u0026 Forward buffer will fill up. The script will automatically pause for 2 seconds to let the engine flush, but you may need to reduce your Batch Size if this happens frequently.",
+      "### **Native-to-Anywhere Migrator (`NativeMigrator`)**\n**The \"Gateway Network\" Tool**\n\n* **What it does:** Extracts data from *any* active Ignition History Provider and pushes it into *any* other History Provider using pure Ignition APIs.\n* **When to use it:** Moving data across the Gateway Network, shifting from an internal database to a remote one, or when you lack direct SQL access to the underlying tables.\n* **How it works (Behind the Scenes):** Queries 4-hour chunks of data from the source system, strictly normalizes the timestamps to satisfy Ignition 8.3 API constraints, and sends it to the target in safe batches of 2,500 rows. \n* **Pro-Tips \u0026 Guardrails:** * **Memory Intensive:** Because this tool uses APIs for both extraction and insertion, it relies heavily on Gateway memory. Large date ranges will take time; rely on the UI progress updates to monitor the extraction chunks.",
+      "### **CSV to Historian Migrator (`CsvMigrator`)**\n**The \"Offline Ingestion\" Tool**\n\n* **What it does:** Ingests raw CSV files containing historical data and routes them directly into the active Ignition Historian engine.\n* **When to use it:** Importing legacy machine data, third-party historian backups, or recovering offline data logging where direct SQL injection isn\u0027t possible.\n* **How it works (Behind the Scenes):** To protect Gateway memory, the script splits massive CSV files into bite-sized temporary chunks (defaulting to 50,000 rows per file). It then parses the timestamps and pushes them through Ignition\u0027s Store \u0026 Forward engine.\n* **Pro-Tips \u0026 Guardrails:** * **Cleanup:** If the \"Delete Source File\" flag is enabled, the script will automatically wipe the temporary chunks and the original CSV off the disk upon completion to save space.\n\n### Expected CSV Format\nTo ensure a successful migration, your CSV file must contain separate columns for the Date, Time, and the Tag Value.\n\n* **DATE:** Formatted as `M/d/yyyy` (e.g., `1/1/2010`).\n* **TIME:** Formatted as `HH:mm:ss.SSS` (e.g., `00:00:00.000`).\n* **[TAG_NAME]:** The column containing your historical data points (e.g., `VALUES`).\n\n#### Example File Structure:\n```csv\nDATE,TIME,VALUES\n1/1/2010,00:00:00.000,51.94\n1/1/2010,00:00:05.000,52.01\n1/1/2010,00:00:10.000,51.88"
     ],
-    "aboutMessage": "## **Enterprise History Migration Suite**\n\nThe Enterprise History Migration Suite is a robust, object-oriented utility designed to safely and efficiently transfer Ignition Tag History data and annotations. Whether you are fixing broken tag lineages, consolidating historical providers, ingesting offline CSVs, or completely upgrading your database architecture, this suite provides a reliable ETL (Extract, Transform, Load) pipeline directly within the Ignition Gateway.\n\nThe suite is powered by six specialized migration engines:\n\n* **Internal Migrator:** High-speed, database-native transfer within the exact same database connection.\n* **Cross-DB Migrator:** Universal bridge for moving data between different database connections or platforms (e.g., MySQL to PostgreSQL).\n* **CSV to Historian Migrator:** Ingests offline CSV data and safely chunks it through the Gateway\u0027s Store \u0026 Forward engine.\n* **SQL to Native Migrator:** Pulls raw database rows and officially routes them back through the active Ignition Historian API.\n* **Native-to-Anywhere Migrator:** Uses Ignition\u0027s Gateway Network APIs to move data from any provider to any provider.\n* **Core Historian Virtual Migrator:** Instantly stitches broken URN paths together by modifying metadata without moving physical data.",
+    "aboutMessage": "## **Enterprise History Migration Suite**\n\nThe Enterprise History Migration Suite is a robust, object-oriented utility designed to safely and efficiently transfer Ignition Tag History data and annotations. Whether you are fixing broken tag lineages, consolidating historical providers, ingesting offline CSVs, or completely upgrading your database architecture, this suite provides a reliable ETL (Extract, Transform, Load) pipeline directly within the Ignition Gateway.\n\nThe suite is powered by six specialized migration engines:\n\n* **Internal Migrator:** High-speed, database-native transfer within the exact same database connection.\n* **Core Historian Virtual Migrator(8.3 only):** Instantly stitches broken URN paths together by modifying metadata without moving physical data.\n* **Cross-DB Migrator:** Universal bridge for moving data between different database connections or platforms (e.g., MySQL to PostgreSQL).\n* **SQL to Native Migrator:** Pulls raw database rows and officially routes them back through the active Ignition Historian API.\n* **Native-to-Anywhere Migrator:** Uses Ignition\u0027s Gateway Network APIs to move data from any provider to any provider.\n* **CSV to Historian Migrator:** Ingests offline CSV data and safely chunks it through the Gateway\u0027s Store \u0026 Forward engine.",
     "runningVersion": "8.3",
-    "startupMessage": "## **Preparing for Your Data Migration**\n\nMigrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.\n\n**This tool DOES NOT SUPPORT ORACLE, but has been officially tested against MSSQL, MySQL, Postgres, SQLite, MariaDB, and TimescaleDB.**\n\n**Please complete the following checklist before initiating a migration:**\n\n* **The Golden Rule (Take a Database Backup):** Before doing anything, take a full backup of both your Source and Target databases. Because this tool directly alters tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.\n* **Initialize the Target Tags:** This tool does not create new tags; it only moves data into existing ones. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs and URNs required for the data mapping.\n* **Verify Database Permissions:** The database user configured in your Ignition Gateway Connection must have both **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and **DDL** (`CREATE TABLE`) privileges. The tool will need to dynamically create new partition tables on the fly.\n* **Check for Overlapping Data:** Ensure the \"Old Tag\" and \"New Tag\" were not logging data at the exact same time. Ignition strictly enforces a rule that a tag cannot have two values at the exact same millisecond. Overlapping timestamps will cause the database engine to reject the migration batch.\n* **Plan for Post-Migration Cleanup:** If your target database already contains pre-processed (rollup) partitions, be aware that migrating raw data into the past will not automatically update those rollups. You may need to drop the target\u0027s pre-processed tables after the migration so Ignition can accurately rebuild them."
+    "startupMessage": "## **Preparing for Your Data Migration**\n\nMigrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.\n\n**The SQL tools DO NOT SUPPORT ORACLE, but has been officially tested against MSSQL, MySQL, Postgres, SQLite, MariaDB, and TimescaleDB.**\n\n* **If ORACLE migration is required, use one of the Native Migration Tools.**\n\n**Please complete the following checklist before initiating a migration:**\n\n* **The Golden Rule (\u003cu\u003e❗Take a Database Backup\u003c/u\u003e):** Before doing anything, take a full backup of both your Source and Target databases. Because this tool directly alters tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.\n* **Initialize the Target Tags:** This tool does not create new tags; it only moves data into existing ones. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs and URNs required for the data mapping.\n* **Verify Database Permissions:** The database user configured in your Ignition Gateway Connection must have both **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and **DDL** (`CREATE TABLE`) privileges. The tool will need to dynamically create new partition tables on the fly.\n* **Check for Overlapping Data:** Ensure the \"Old Tag\" and \"New Tag\" were not logging data at the exact same time. Ignition strictly enforces a rule that a tag cannot have two values at the exact same millisecond. Overlapping timestamps will cause the database engine to reject the migration batch.\n* **Plan for Post-Migration Cleanup:** If your target database already contains pre-processed (rollup) partitions, be aware that migrating raw data into the past will not automatically update those rollups. You may need to drop the target\u0027s pre-processed tables after the migration so Ignition can accurately rebuild them."
   },
   "events": {
     "system": {
@@ -28,6 +28,14 @@
   "propConfig": {
     "custom.TabDescriptions": {
       "persistent": true
+    },
+    "custom.TabDescriptions[0]": {
+      "binding": {
+        "config": {
+          "path": "view.custom.startupMessage"
+        },
+        "type": "property"
+      }
     },
     "custom.aboutMessage": {
       "persistent": true
@@ -149,6 +157,28 @@
           "grow": 1
         },
         "propConfig": {
+          "props.currentTabIndex": {
+            "onChange": {
+              "enabled": null,
+              "script": "\ttabIndex\u003dcurrentValue.value\n\ttabs\u003dself.props.tabs\n\tif tabIndex\u003e0:\n\t\ttoolName\u003dself.props.tabs[tabIndex][\u0027viewParams\u0027][\u0027toolName\u0027]\n\t\tsystem.perspective.sendMessage(\"MigrationUpdate\",{\u0027tool\u0027:toolName})\n\t\t"
+            }
+          },
+          "props.tabs[0].viewParams.currentTabIndex": {
+            "binding": {
+              "config": {
+                "path": "this.props.currentTabIndex"
+              },
+              "type": "property"
+            }
+          },
+          "props.tabs[0].viewParams.targetPopupParams.md": {
+            "binding": {
+              "config": {
+                "expression": "\"\\n***\\n\"+{view.custom.startupMessage}"
+              },
+              "type": "expr"
+            }
+          },
           "props.tabs[1].viewParams.currentTabIndex": {
             "binding": {
               "config": {
@@ -255,7 +285,7 @@
           }
         },
         "props": {
-          "currentTabIndex": 1,
+          "currentTabIndex": 4,
           "menuType": "modern",
           "tabSize": {
             "height": 42,
@@ -277,7 +307,15 @@
           "tabs": [
             {
               "disabled": false,
-              "text": "About/Prep"
+              "viewParams": {
+                "icon": "material/info",
+                "myIndex": 0,
+                "targetPopupParams": {},
+                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "text": "About/\nPreperation",
+                "toolName": "N/A"
+              },
+              "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
             {
               "viewParams": {
@@ -285,7 +323,8 @@
                 "myIndex": 1,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL Internal\nMigration Tool"
+                "text": "SQL Internal\nMigration Tool",
+                "toolName": "InternalMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -295,7 +334,8 @@
                 "myIndex": 2,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Core Historian Internal\nMigration Tool"
+                "text": "Core Historian Internal\nMigration Tool",
+                "toolName": "VirtualMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -305,7 +345,8 @@
                 "myIndex": 3,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL Cross DB\nMigration Tool"
+                "text": "SQL Cross DB\nMigration Tool",
+                "toolName": "CrossDBMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -316,7 +357,8 @@
                 "myIndex": 4,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL To Native Functions\nMigration Tool"
+                "text": "SQL To Native Function\nMigration Tool",
+                "toolName": "SqlToNative"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -327,7 +369,8 @@
                 "myIndex": 5,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Fully Native Function\nMigration Tool"
+                "text": "Fully Native Function\nMigration Tool",
+                "toolName": "NativeMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -338,7 +381,8 @@
                 "myIndex": 6,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "CVS to SQL\nImport Tool"
+                "text": "CVS to SQL\nImport Tool",
+                "toolName": "CsvMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             }

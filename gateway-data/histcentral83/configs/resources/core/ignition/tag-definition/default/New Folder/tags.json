@@ -1,12 +1,21 @@
 [
   {
     "valueSource": "opc",
-    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble1",
-    "dataType": "Float8",
-    "historyProvider": "CoreImportTest",
-    "name": "RandomDouble1",
-    "historyEnabled": true,
+    "historyTimeDeadband": 1,
+    "historyMaxAge": 0,
+    "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble0",
+    "historicalDeadband": 0.01,
+    "historicalDeadbandMode": "Absolute",
+    "historicalDeadbandStyle": "Auto",
     "tagType": "AtomicTag",
+    "dataType": "Float8",
+    "historyProvider": "MyCore",
+    "historyMaxAgeUnits": "HOUR",
+    "name": "RandomDouble0",
+    "historyEnabled": true,
+    "historyTimeDeadbandUnits": "SEC",
+    "includeMetadata": false,
+    "sampleMode": "OnChange",
     "opcServer": "Ignition OPC UA Server"
   }
 ]

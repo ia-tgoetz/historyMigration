@@ -1,0 +1,49 @@
+[
+  {
+    "name": "ToolControl",
+    "tagType": "UdtType",
+    "tags": [
+      {
+        "valueSource": "memory",
+        "dataType": "Boolean",
+        "name": "Cancel",
+        "value": false,
+        "tagType": "AtomicTag"
+      },
+      {
+        "valueSource": "memory",
+        "dataType": "Document",
+        "name": "Config",
+        "value": {},
+        "tagType": "AtomicTag"
+      },
+      {
+        "valueSource": "memory",
+        "dataType": "Int4",
+        "name": "CurrentTagIndex",
+        "value": 0,
+        "tagType": "AtomicTag"
+      },
+      {
+        "valueSource": "memory",
+        "dataType": "DateTime",
+        "name": "LastTimestamp",
+        "tagType": "AtomicTag"
+      },
+      {
+        "valueSource": "memory",
+        "dataType": "Boolean",
+        "name": "Pause",
+        "value": false,
+        "tagType": "AtomicTag"
+      },
+      {
+        "valueSource": "memory",
+        "dataType": "Int4",
+        "name": "TotalRows",
+        "value": 0,
+        "tagType": "AtomicTag"
+      }
+    ]
+  }
+]

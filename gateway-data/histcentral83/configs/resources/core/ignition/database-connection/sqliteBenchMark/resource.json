@@ -1,0 +1,18 @@
+{
+  "scope": "A",
+  "description": "auditLogForTool",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "admin",
+      "timestamp": "2026-03-30T13:50:03Z"
+    },
+    "uuid": "403755f3-da0b-4fb9-91dd-4d66fb967227",
+    "lastModificationSignature": "624fea84a70e963609585c7f723a57e64eaebd6e416ed9cbb225a6a28e8c1f58"
+  }
+}

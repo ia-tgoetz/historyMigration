@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # 1. Define your variables
-SERVICES="pgHist tsHist mySqlHist mssqlHist mssql-init mariaHist oracleHist"
+SERVICES="pgHist tsHist mySqlHist mssqlHist mssql-init mariaHist oracleHist oracle-init"
 VOLUMES="historymigrator_pgHist historymigrator_tsData historymigrator_mssqlncData historymigrator_mysqlData historymigrator_mariaData historymigrator_oracleData"
 
 # 2. Stop and remove the containers

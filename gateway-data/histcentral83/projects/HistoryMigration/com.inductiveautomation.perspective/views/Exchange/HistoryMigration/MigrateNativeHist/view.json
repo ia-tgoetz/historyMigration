@@ -19,6 +19,9 @@
     "tagMapList": [],
     "tagMapMigrateDict": [],
     "tagToMap": {},
+    "toolInfo": {
+      "tool": "NativeMigrator"
+    },
     "total_changes": 0,
     "usedTagIdLists": {
       "newId": [],
@@ -113,6 +116,36 @@
         "type": "property"
       }
     },
+    "custom.toolInfo": {
+      "persistent": true
+    },
+    "custom.toolInfo.data": {
+      "binding": {
+        "config": {
+          "expression": "{view.custom.toolInfo.tool}"
+        },
+        "transforms": [
+          {
+            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      }
+    },
+    "custom.toolInfo.udtValues": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "path": "{view.custom.toolInfo.data.path}"
+          },
+          "tagPath": "{path}"
+        },
+        "type": "tag"
+      }
+    },
     "custom.usedTagIdLists": {
       "binding": {
         "config": {
@@ -148,6 +181,20 @@
               "grow": 1
             },
             "propConfig": {
+              "custom.providerType": {
+                "binding": {
+                  "config": {
+                    "path": "this.props.params.selectedHistProvider"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviderType(value)",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
               "props.params.enableDropdowns": {
                 "binding": {
                   "config": {
@@ -209,6 +256,20 @@
               "grow": 1
             },
             "propConfig": {
+              "custom.providerType": {
+                "binding": {
+                  "config": {
+                    "path": "this.props.params.selectedHistProvider"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviderType(value)",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
               "props.params.enableDropdowns": {
                 "binding": {
                   "config": {
@@ -595,7 +656,7 @@
                         "viewParams": {
                           "historyMap": "{/root/MappingControl/Table.props.data}"
                         },
-                        "viewPath": "Exchange/HistoryMigration/TestingViews/HistorySwitch",
+                        "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
                         "viewportBound": false
                       },
                       "scope": "C",
@@ -644,16 +705,14 @@
                       "name": "Label"
                     },
                     "position": {
-                      "basis": "32px",
-                      "grow": 1
+                      "basis": "95px",
+                      "shrink": 0
                     },
                     "props": {
                       "style": {
-                        "height": "34px",
-                        "marginLeft": "4px",
                         "marginRight": "4px"
                       },
-                      "text": "Chunk Hours:",
+                      "text": "Batch Size:",
                       "textStyle": {
                         "textAlign": "right"
                       }
@@ -665,30 +724,52 @@
                       "name": "NumericEntryField"
                     },
                     "position": {
-                      "basis": "32px",
-                      "grow": 1
+                      "basis": "100px",
+                      "shrink": 0
                     },
                     "props": {
-                      "format": "0,0",
                       "inputBounds": {
-                        "maximum": 24,
-                        "minimum": 0
+                        "maximum": 2500,
+                        "minimum": 1
                       },
-                      "style": {
-                        "height": "34px",
-                        "marginLeft": "4px",
-                        "marginRight": "4px"
+                      "spinner": {
+                        "enabled": false
                       },
-                      "value": 4
+                      "value": 2500
                     },
                     "type": "ia.input.numeric-entry-field"
+                  },
+                  {
+                    "meta": {
+                      "name": "Label_0"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "marginLeft": "4px"
+                      },
+                      "text": "rows",
+                      "textStyle": {
+                        "textAlign": "right"
+                      }
+                    },
+                    "type": "ia.display.label"
                   }
                 ],
                 "meta": {
-                  "name": "Chunk"
+                  "name": "Batch",
+                  "tooltip": {
+                    "enabled": true,
+                    "style": {
+                      "whiteSpace": "pre"
+                    },
+                    "text": "The number of rows written to the target system\nper transaction. Higher values improve write\nthroughput, but setting this too high will overflow\nthe Store \u0026 Forward memory buffer.\n"
+                  }
                 },
                 "position": {
-                  "shrink": 0
+                  "basis": "34px"
                 },
                 "props": {
                   "style": {
@@ -698,11 +779,94 @@
                 "type": "ia.container.flex"
               },
               {
+                "children": [
+                  {
+                    "meta": {
+                      "name": "Label"
+                    },
+                    "position": {
+                      "basis": "95px",
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "marginRight": "4px"
+                      },
+                      "text": "Chunk Size:",
+                      "textStyle": {
+                        "textAlign": "right"
+                      }
+                    },
+                    "type": "ia.display.label"
+                  },
+                  {
+                    "meta": {
+                      "name": "NumericEntryField"
+                    },
+                    "position": {
+                      "basis": "100px",
+                      "shrink": 0
+                    },
+                    "props": {
+                      "inputBounds": {
+                        "maximum": 4,
+                        "minimum": 1
+                      },
+                      "spinner": {
+                        "enabled": false
+                      },
+                      "value": 4
+                    },
+                    "type": "ia.input.numeric-entry-field"
+                  },
+                  {
+                    "meta": {
+                      "name": "Label_0"
+                    },
+                    "position": {
+                      "shrink": 0
+                    },
+                    "props": {
+                      "style": {
+                        "marginLeft": "4px"
+                      },
+                      "text": "hours",
+                      "textStyle": {
+                        "textAlign": "right"
+                      }
+                    },
+                    "type": "ia.display.label"
+                  }
+                ],
+                "meta": {
+                  "name": "Chunk",
+                  "tooltip": {
+                    "enabled": true,
+                    "style": {
+                      "whiteSpace": "pre"
+                    },
+                    "text": "The time window extracted from the source per\nquery. Larger chunks reduce database\nround-trips and increase extraction speed, but\nconsume more gateway memory."
+                  }
+                },
+                "position": {
+                  "basis": "34px"
+                },
+                "props": {
+                  "style": {
+                    "margin": "4px"
+                  }
+                },
+                "type": "ia.container.flex"
+              },
+              {
+                "custom": {
+                  "running": false
+                },
                 "events": {
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.NativeUI\")\n\t\n\t# Disable button immediately to prevent double-clicks\n\tself.props.enabled \u003d False \n\n\ttry:\n\t\t# 1. Gather Source Inputs\n\t\tsrc_prov \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"SourceConfig\").props.params.selectedHistProvider\n\t\t\n\t\t# 2. Gather Target Inputs\n\t\ttgt_prov \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"TargetConfig\").props.params.selectedHistProvider\n\t\ttgt_tag_prov \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"TargetConfig\").props.params.tagProvider\n\t\tgateway_name \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"TargetConfig\").props.params.selectedGateway\n\t\t\n\t\t# 3. Gather Time Range (Required for Native API!)\n\t\t# Assuming you have a Date Range component or two Date Picker components\n\t\tstart_date \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"SourceConfig\").props.params.startDate\n\t\tend_date \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"SourceConfig\").props.params.endDate\n\t\t\n\t\t# 4. Gather Toggles \u0026 Options\n\t\tdelete_source \u003d False #self.getSibling(\"ChkDelete\").props.selected\n\t\t# Optional: Let the user control the chunk size from a numeric entry, default to 4 hours (14400000 ms)\n\t\tchunk_size_hr\u003dself.parent.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.value or 4\n\t\t\n\t\t\n\t\tchunk_size \u003d (chunk_size_hr*3600000) or 14400000 \n\t\t\n\t\t# 5. Gather Tag Map List\n\t\t# CRITICAL FIX: Cast Perspective Array to standard Python list for thread safety\n\t\ttagMapList \u003d list(self.view.custom.tagMapMigrateDict)\n\n\t\t# 6. Validation\n\t\tif src_prov and tgt_prov and tgt_tag_prov and gateway_name and tagMapList:\n\t\t\t\n\t\t\t# Open the live Status Popup\n\t\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\t\n# 7. Instantiate the Job (Pure Positional Arguments to bypass Jython quirk)\n\t\t\tjob \u003d exchange.historyMigration.Migrate.NativeToAnywhereMigrator(\n\t\t\t\tsrc_prov,\t\t# Arg 1: source_history_provider\n\t\t\t\ttgt_prov,\t\t# Arg 2: target_history_provider\n\t\t\t\ttgt_tag_prov,\t# Arg 3: target_tag_provider\n\t\t\t\tgateway_name,\t# Arg 4: gateway_name\n\t\t\t\tdelete_source,   # Arg 5: delete_source_data (Defaults to False)\n\t\t\t\tchunk_size\t   # Arg 6: chunk_ms (Defaults to 14400000)\n\t\t\t)\n\t\t\t\n\t\t\t# 8. Execute the Migration (Passing the dates!)\n\t\t\trows \u003d job.migrate(tag_map_list\u003dtagMapList, start_time\u003dstart_date, end_time\u003dend_date)\n\t\t\t\n\t\t\t# 9. Cleanup on Success\n\t\t\tlogger.info(\"Native-to-Native Migration Complete! Transferred: {} rows.\".format(rows))\n\t\t\tself.view.custom.tagMapDict \u003d []\n\t\t\tself.view.custom.tagMapList \u003d []\n\t\t\t\n\t\telse:\n\t\t\tlogger.error(\"Missing configuration fields, dates, or mapped tags.\")\n\t\t\t\n\texcept Exception as e:\n\t\tlogger.error(\"Error during Native Migration: {}\".format(str(e)))\n\t\t\n\tfinally:\n\t\t# Guarantee the button turns back on\n\t\tself.props.enabled \u003d True"
+                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.NativeUI\")\n\t\n\t# 1. Disable button immediately\n\tself.custom.running \u003d True \n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CAPTURE THE SESSION ID\n\t# Must grab this on the main thread before going async!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\n\ttry:\n\t\t# Define the UDT Base Path\n\t\tbase_tag \u003d \"{}/\".format(self.view.custom.toolInfo.data.path)\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\tis_paused\u003dself.view.custom.toolInfo.udtValues.Pause\n\t\t\n\t\t# --- UDT CONFIG LOGIC ---\n\t\tif current_index \u003e 0 or is_paused:\n\t\t\t# A. RESUMING: Pull parameters from the saved UDT Document\n\t\t\tlogger.info(\"Resuming Native Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\tsrc_prov \u003d config.get(\"src_prov\")\n\t\t\ttgt_prov \u003d config.get(\"tgt_prov\")\n\t\t\ttgt_tag_prov \u003d config.get(\"tgt_tag_prov\")\n\t\t\tgateway_name \u003d config.get(\"gateway_name\")\n\t\t\tstart_date \u003d config.get(\"start_date\")\n\t\t\tend_date \u003d config.get(\"end_date\")\n\t\t\tdelete_source \u003d config.get(\"delete_source\", False)\n\t\t\tchunk_hrs \u003d config.get(\"chunk_hrs\", 12)\n\t\t\tbatch_size \u003d config.get(\"batch_size\", 12)\n\t\t\ttagMapList \u003d config.get(\"tagMapList\", [])\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW JOB: Pull from UI and save to UDT\n\t\t\tlogger.info(\"Starting NEW Native Migration from UI parameters...\")\n\t\t\t\n\t\t\tsrc_prov \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"SourceConfig\").props.params.selectedHistProvider\n\t\t\ttgt_prov \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"TargetConfig\").props.params.selectedHistProvider\n\t\t\ttgt_tag_prov \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"TargetConfig\").props.params.tagProvider\n\t\t\tgateway_name \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"TargetConfig\").props.params.selectedGateway\n\t\t\t\n\t\t\tstart_date \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"SourceConfig\").props.params.startDate\n\t\t\tend_date \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"SourceConfig\").props.params.endDate\n\t\t\t\n\t\t\tdelete_source \u003d False\n\t\t\traw_tagMapList \u003d self.view.custom.tagMapMigrateDict\n\t\t\t\n\t\t\t# SANITIZE: Convert Perspective objects to pure Python\n\t\t\ttagMapList \u003d [dict(t) for t in raw_tagMapList] if raw_tagMapList else []\n\t\t\tbatch_size \u003dself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\n\t\t\t# SAFEGUARD: Protect Chunk Size from being None/null\n\t\t\traw_chunk \u003d self.parent.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.value\n\t\t\ttry:\n\t\t\t\tchunk_size_hr \u003d float(raw_chunk) if raw_chunk is not None and str(raw_chunk).strip() !\u003d \"\" else 4.0\n\t\t\t\tif chunk_size_hr \u003c\u003d 0: chunk_size_hr \u003d 4.0\n\t\t\texcept Exception: chunk_size_hr \u003d 4.0\n\t\t\tchunk_hrs \u003d chunk_size_hr\n\n\t\t\t# Validation check\n\t\t\tif not (src_prov and tgt_prov and tgt_tag_prov and gateway_name and tagMapList):\n\t\t\t\tlogger.error(\"Missing configuration fields, dates, or mapped tags.\")\n\t\t\t\tself.custom.running \u003d False\n\t\t\t\treturn\n\n\t\t\tnew_config \u003d {\n\t\t\t\t\"src_prov\": src_prov,\n\t\t\t\t\"tgt_prov\": tgt_prov,\n\t\t\t\t\"tgt_tag_prov\": tgt_tag_prov,\n\t\t\t\t\"gateway_name\": gateway_name,\n\t\t\t\t\"start_date\": start_date,\n\t\t\t\t\"end_date\": end_date,\n\t\t\t\t\"delete_source\": delete_source,\n\t\t\t\t\"chunk_hrs\": chunk_hrs,\n\t\t\t\t\"batch_size\": batch_size,\n\t\t\t\t\"tagMapList\": tagMapList\n\t\t\t}\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# Open Status Popup\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# UNPAUSE BEFORE STARTING\n\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\t\t\n\t\t# 3. ASYNCHRONOUS EXECUTION\n\t\tdef execute_migration():\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\ttry:\n\t\t\t\tjob \u003d MigrationLib.NativeToAnywhereMigrator(\n\t\t\t\t\tsource_history_provider\u003dsrc_prov, \n\t\t\t\t\ttarget_history_provider\u003dtgt_prov, \n\t\t\t\t\ttarget_tag_provider\u003dtgt_tag_prov, \n\t\t\t\t\tgateway_name\u003dgateway_name, \n\t\t\t\t\tdelete_source_data\u003ddelete_source, \n\t\t\t\t\tchunk_hrs\u003dchunk_hrs,\n\t\t\t\t\tBATCH_SIZE\u003d batch_size,\n\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID!\n\t\t\t\t)\n\t\t\t\t\n\t\t\t\trows \u003d job.migrate(tag_map_list\u003dtagMapList, start_time\u003dstart_date, end_time\u003dend_date)\n\t\t\t\t\n\t\t\t\t# ONLY wipe metrics on absolute success!\n\t\t\t\tMigrationLib.reset_tool_metrics(\"NativeMigrator\")\n\t\t\t\tlogger.info(\"Native-to-Native Migration Complete! Transferred: {} rows.\".format(rows))\n\t\t\t\t\n\t\t\t\t# Tell the UI to clean up Custom Properties!\n\t\t\t\tsystem.perspective.sendMessage(\"NativeMigrationSuccess\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\n\t\t\texcept Exception as e:\n\t\t\t\terror_msg \u003d str(e)\n\t\t\t\t# Bulletproof check that works even if Jython changes the Exception type\n\t\t\t\tif \"PAUSED_BY_USER\" in error_msg or \"CANCELLED_BY_USER\" in error_msg:\n\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(error_msg))\n\t\t\t\telse:\n\t\t\t\t\tlogger.error(\"Error during Native Migration: {}\".format(error_msg))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(error_msg)}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\tfinally:\n\t\t\t\t# Guarantee the button turns back on\n\t\t\t\tsystem.perspective.sendMessage(\"NativeMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\t# Toss to the background thread\n\t\texecute_migration()\n\n\texcept Exception as e:\n\t\tlogger.error(\"Error during Native Migration Setup: {}\".format(str(e)))\n\t\tself.custom.running \u003d False"
                       },
                       "scope": "G",
                       "type": "script"
@@ -720,9 +884,35 @@
                   "props.enabled": {
                     "binding": {
                       "config": {
-                        "expression": "len({view.custom.tagMapDict})\u003e0"
+                        "expression": "(len({view.custom.tagMapDict})\u003e0\u0026\u0026!{this.custom.running})||{view.custom.toolInfo.udtValues.Pause}"
                       },
                       "type": "expr"
+                    }
+                  },
+                  "props.text": {
+                    "binding": {
+                      "config": {
+                        "path": "view.custom.toolInfo.udtValues.Pause"
+                      },
+                      "transforms": [
+                        {
+                          "fallback": null,
+                          "inputType": "scalar",
+                          "mappings": [
+                            {
+                              "input": true,
+                              "output": "Resume Migration"
+                            },
+                            {
+                              "input": false,
+                              "output": "Migrate"
+                            }
+                          ],
+                          "outputType": "scalar",
+                          "type": "map"
+                        }
+                      ],
+                      "type": "property"
                     }
                   }
                 },
@@ -731,8 +921,7 @@
                     "margin": "4px",
                     "paddingLeft": "4px",
                     "paddingRight": "4px"
-                  },
-                  "text": "Migrate"
+                  }
                 },
                 "type": "ia.input.button"
               },
@@ -776,11 +965,40 @@
                 "type": "ia.input.button"
               }
             ],
+            "custom": {
+              "providerTypes": {}
+            },
             "meta": {
               "name": "FlexContainer"
             },
             "position": {
               "shrink": 0
+            },
+            "propConfig": {
+              "custom.providerTypes.source": {
+                "binding": {
+                  "config": {
+                    "path": ".../TagMapping/SourceConfig.custom.providerType"
+                  },
+                  "type": "property"
+                },
+                "onChange": {
+                  "enabled": null,
+                  "script": "\tif currentValue.value\u003d\u003d\u0027CORE\u0027:\n\t\tself.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d480\n\t\tself.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.value\u003d480\n\telse:\n\t\tself.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d4\n\t\tself.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.value\u003d4"
+                }
+              },
+              "custom.providerTypes.target": {
+                "binding": {
+                  "config": {
+                    "path": ".../TagMapping/TargetConfig.custom.providerType"
+                  },
+                  "type": "property"
+                },
+                "onChange": {
+                  "enabled": null,
+                  "script": "\tif currentValue.value\u003d\u003d\u0027CORE\u0027:\n\t\tself.getChild(\"Batch\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000000\n\t\tself.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\u003d250000\n\telse:\n\t\tself.getChild(\"Batch\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d2500\n\t\tself.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\u003d2500"
+                }
+              }
             },
             "props": {
               "direction": "column"
@@ -803,6 +1021,19 @@
     },
     "props": {
       "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "NativeMigrationFinished",
+          "pageScope": true,
+          "script": "\tself.getChild(\"MappingControl\").getChild(\"FlexContainer\").getChild(\"Migrate Map\").custom.running\u003dFalse",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
     },
     "type": "ia.container.flex"
   }

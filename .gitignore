@@ -4,6 +4,7 @@
 **/autobackup/
 **/db_backup_sqlite.idb
 **/valueStore.idb
+**/sqliteBenchMark.db
 
 # Cache and temporary files
 **/jar-cache/
@@ -31,6 +32,7 @@
 # Backup and converted files
 **/conversion-report.txt
 **.digest.json
+
 
 # Project conversion artifacts
 **/projects/conversion-report.txt

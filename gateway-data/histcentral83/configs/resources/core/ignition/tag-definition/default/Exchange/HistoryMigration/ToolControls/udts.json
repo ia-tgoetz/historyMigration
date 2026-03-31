@@ -1,0 +1,32 @@
+[
+  {
+    "name": "NativeMigrator",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  },
+  {
+    "name": "CsvMigrator",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  },
+  {
+    "name": "VirtualMigrator",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  },
+  {
+    "name": "CrossDBMigrator",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  },
+  {
+    "name": "SqlToNative",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  },
+  {
+    "name": "InternalMigrator",
+    "typeId": "Exchange/HistoryMigration/ToolControl",
+    "tagType": "UdtInstance"
+  }
+]

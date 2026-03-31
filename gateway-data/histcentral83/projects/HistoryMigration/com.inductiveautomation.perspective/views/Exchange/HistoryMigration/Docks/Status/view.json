@@ -1,0 +1,388 @@
+{
+  "custom": {
+    "lastToolUpdates": {},
+    "selectedTool": {
+      "name": "CsvMigrator",
+      "path": "[default]Exchange/HistoryMigration/ToolControls/CsvMigrator",
+      "setupStatus": true
+    }
+  },
+  "events": {
+    "system": {
+      "onStartup": {
+        "config": {
+          "script": "\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\toptions\u003d[]\n\tfor tool in tools:\n\t\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,tool)\n\t\texists\u003dsystem.tag.exists(tool_path)\n\t\toptions.append({\n\t\t    \"value\": {\"name\": tool, \"setupStatus\": exists, \"path\": tool_path},\n\t\t    \"label\": tool\n\t\t  })\n\treturn options\n"
+        },
+        "scope": "G",
+        "type": "script"
+      }
+    }
+  },
+  "params": {},
+  "propConfig": {
+    "custom.lastToolUpdates": {
+      "persistent": true
+    },
+    "custom.selectedTool": {
+      "binding": {
+        "config": {
+          "struct": {
+            "dropdownOptions": "{/root/Dropdown.props.options}",
+            "index": "{/root/Dropdown.props.value}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\treturn value[\u0027dropdownOptions\u0027][value[\u0027index\u0027]][\u0027data\u0027]",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "persistent": true
+    },
+    "custom.selectedUDTData": {
+      "binding": {
+        "config": {
+          "bidirectional": true,
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "path": "{view.custom.selectedTool.path}"
+          },
+          "tagPath": "{path}"
+        },
+        "type": "tag"
+      }
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "width": 400
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Dropdown"
+        },
+        "position": {
+          "basis": "36px"
+        },
+        "propConfig": {
+          "custom.selIndex": {
+            "binding": {
+              "config": {
+                "expression": "{this.props.options}[{this.props.value}]"
+              },
+              "type": "expr"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "expression": "now(5000)"
+              },
+              "transforms": [
+                {
+                  "code": "\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\toptions\u003d[]\n\tindex\u003d0\n\tfor tool in tools:\n\t\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,tool)\n\t\texists\u003dsystem.tag.exists(tool_path)\n\t\toptions.append({\n\t\t    \"value\": index,\n\t\t    \"label\": tool,\n\t\t    \"data\": {\"name\": tool, \"setupStatus\": exists, \"path\": tool_path}\n\t\t  })\n\t\tindex+\u003d1\n\treturn options",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            }
+          },
+          "props.value": {
+            "onChange": {
+              "enabled": null,
+              "script": "\tself.view.custom.lastToolUpdates\u003d{}"
+            }
+          }
+        },
+        "props": {
+          "placeholder": {
+            "text": "Select Tool..."
+          },
+          "style": {
+            "margin": "4px"
+          },
+          "value": 2
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "toolControl"
+        },
+        "position": {
+          "basis": "45px"
+        },
+        "propConfig": {
+          "props.params.tool": {
+            "binding": {
+              "config": {
+                "path": "view.custom.selectedTool.name"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "path": "Exchange/HistoryMigration/Templates/toolControl"
+        },
+        "type": "ia.display.view"
+      },
+      {
+        "custom": {
+          "udtInstance": "value"
+        },
+        "meta": {
+          "name": "Status"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.instances": {
+            "binding": {
+              "config": {
+                "path": "view.custom.selectedUDTData"
+              },
+              "transforms": [
+                {
+                  "code": "\tinstances\u003d[]\n\tfor key in value.keys():\n\t\tif key in value.keys() and key!\u003d\"Config\":\n\t\t\tinstances.append({\n\t\t\t  \"label\": key,\n\t\t\t  \"text\": value[key]\n\t\t\t})\n\treturn instances",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "direction": "column",
+          "elementPosition": {
+            "basis": "auto",
+            "grow": 0,
+            "shrink": 0
+          },
+          "path": "Exchange/HistoryMigration/Templates/statusView",
+          "style": {
+            "margin": "4px"
+          },
+          "useDefaultViewHeight": false,
+          "useDefaultViewWidth": false
+        },
+        "type": "ia.display.flex-repeater"
+      },
+      {
+        "children": [
+          {
+            "custom": {
+              "udtInstance": "value"
+            },
+            "meta": {
+              "name": "Config"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "props.instances": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.selectedUDTData"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tinstances\u003d[]\n\tfor key in value[\u0027Config\u0027].keys():\n\t\tinstances.append({\n\t\t  \"label\": key,\n\t\t  \"text\": value[\u0027Config\u0027][key],\n\t\t  \"output\": value[\u0027Config\u0027][key],\n\t\t  \"enabled\": value[\u0027Pause\u0027]\n\t\t})\n\treturn instances",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "direction": "column",
+              "elementPosition": {
+                "basis": "auto",
+                "grow": 0,
+                "shrink": 0
+              },
+              "path": "Exchange/HistoryMigration/Templates/configEdit",
+              "style": {
+                "margin": "4px"
+              },
+              "useDefaultViewHeight": false,
+              "useDefaultViewWidth": false
+            },
+            "type": "ia.display.flex-repeater"
+          },
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\tnew_config\u003dself.custom.config.configs\n\tbase_tag\u003dself.view.custom.selectedTool.path\n\tsystem.tag.writeBlocking([\u0027{}/Config\u0027.format(base_tag)], [new_config])"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "Button"
+            },
+            "position": {
+              "basis": "34px"
+            },
+            "propConfig": {
+              "custom.config": {
+                "binding": {
+                  "config": {
+                    "path": "../Config.props.instances"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tconfigs\u003d{}\n\tstatus\u003dFalse\n\tfor x in value:\n\t\tif x[\u0027output\u0027]!\u003dx[\u0027text\u0027]:\n\t\t\tstatus\u003dTrue\n\t\tkey\u003dx[\u0027label\u0027]\n\t\tval\u003dx[\u0027output\u0027]\n\t\tconfigs[key]\u003dval\n\treturn {\u0027configs\u0027: configs, \u0027status\u0027:status}\n\t\n#\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "custom.test": {
+                "binding": {
+                  "config": {
+                    "fallbackDelay": 2.5,
+                    "mode": "direct",
+                    "tagPath": "[default]Exchange/HistoryMigration/ToolControls/CsvMigrator/Config"
+                  },
+                  "type": "tag"
+                }
+              },
+              "props.enabled": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "changes": "{this.custom.config.status}",
+                      "data": "{view.custom.selectedUDTData}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn value[\u0027data\u0027][\u0027Pause\u0027] and len(value[\u0027data\u0027].keys())\u003e0 and value[\u0027changes\u0027]",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "margin": "4px"
+              },
+              "text": "ApplyConfigs"
+            },
+            "type": "ia.input.button"
+          }
+        ],
+        "meta": {
+          "name": "FlexContainer"
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "len({view.custom.selectedUDTData.Config})\u003e0"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "direction": "column",
+          "style": {
+            "backgroundColor": "--neutral-30",
+            "borderBottomLeftRadius": "8px",
+            "borderBottomRightRadius": "8px",
+            "borderTopLeftRadius": "8px",
+            "borderTopRightRadius": "8px",
+            "margin": "4px",
+            "padding": "4px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "custom": {
+          "udtInstance": "value"
+        },
+        "meta": {
+          "name": "Live"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.instances": {
+            "binding": {
+              "config": {
+                "path": "view.custom.lastToolUpdates"
+              },
+              "transforms": [
+                {
+                  "code": "\tinstances\u003d[]\n\tfor key in value.keys():\n\t\tif key in value.keys():\n\t\t\tinstances.append({\n\t\t\t  \"label\": key,\n\t\t\t  \"text\": value[key]\n\t\t\t})\n\treturn instances",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "direction": "column",
+          "elementPosition": {
+            "basis": "auto",
+            "shrink": 0
+          },
+          "path": "Exchange/HistoryMigration/Templates/statusView",
+          "style": {
+            "margin": "4px",
+            "marginTop": "32px"
+          },
+          "useDefaultViewHeight": false,
+          "useDefaultViewWidth": false
+        },
+        "type": "ia.display.flex-repeater"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "backgroundColor": "--neutral-20"
+      }
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "MigrationUpdate",
+          "pageScope": true,
+          "script": "\ttool\u003dpayload[\u0027tool\u0027]\n\tself.view.custom.lastToolUpdates\u003dpayload\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n#\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\ttry:\n\t\ttoolIndex\u003dtools.index(tool)\n\t\tself.getChild(\"Dropdown\").props.value\u003dtoolIndex\n\texcept:\n\t\tpass",
+          "sessionScope": true,
+          "viewScope": false
+        }
+      ]
+    },
+    "type": "ia.container.flex"
+  }
+}

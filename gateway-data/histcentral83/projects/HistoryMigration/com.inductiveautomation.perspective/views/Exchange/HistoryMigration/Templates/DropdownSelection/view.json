@@ -1,0 +1,361 @@
+{
+  "custom": {
+    "key": "MS"
+  },
+  "params": {
+    "labelSize": "",
+    "properties": {
+      "backendOptions": [
+        "MS",
+        "SEC",
+        "MIN",
+        "HOUR",
+        "DAY",
+        "WEEK",
+        "YEAR"
+      ],
+      "dataType": "String",
+      "defaultSelection": "SEC",
+      "description": "The time unit applied to the historyTimeDeadband value.",
+      "guiName": "Min Time Units",
+      "propertyName": "historyTimeDeadbandUnits"
+    },
+    "sampleModes": [],
+    "selectionVal": "MS",
+    "tagPath": "[default]RandomDouble1"
+  },
+  "propConfig": {
+    "custom.key": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "propertyName": "{view.params.properties.propertyName}",
+            "tagPath": "{view.params.tagPath}"
+          },
+          "tagPath": "{tagPath}.{propertyName}"
+        },
+        "type": "tag"
+      },
+      "persistent": true
+    },
+    "params.labelSize": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.properties": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.sampleModes": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.selectionVal": {
+      "binding": {
+        "config": {
+          "expression": "if({/root/Dropdown.props.options}\u003dfalse,{/root/NumericEntryField.props.value},{/root/Dropdown.props.value})"
+        },
+        "type": "expr"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.tagPath": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 36
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "propConfig": {
+          "position.basis": {
+            "binding": {
+              "config": {
+                "path": "view.params.labelSize"
+              },
+              "type": "property"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.properties.guiName"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "textStyle": {
+            "fontSize": "12px",
+            "textAlign": "right"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "colon"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "marginLeft": "2px",
+            "marginRight": "4px"
+          },
+          "text": ":"
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "Dropdown"
+        },
+        "position": {
+          "basis": "36px",
+          "grow": 1
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "!({this.props.options}\u003dfalse)"
+              },
+              "type": "expr"
+            }
+          },
+          "props.options": {
+            "binding": {
+              "config": {
+                "path": "view.params.properties"
+              },
+              "transforms": [
+                {
+                  "code": "\tkeys\u003dvalue.keys()\n\t\n\tif \u0027unitsOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027unitsOptions\u0027]\n\telif \u0027backendOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027backendOptions\u0027]\n\telif \u0027customOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027customOptions\u0027]\n\telif \u0027dataType\u0027 in keys and value[\u0027dataType\u0027]\u003d\u003d\"Boolean\":\n\t\toptions\u003d[True,False]\n\telse:\n\t\toptions\u003dFalse\n\t\n\tif not options:\n\t\treturn False\n\telse:\n\t\tif hasattr(options, \u0027__iter__\u0027) and not isinstance(options, basestring):\n\t\t# 2. Check if it has items, and if ALL items have a \u0027.keys()\u0027 method (like a dict/Map)\n\t\t\tif len(options) \u003e 0 and all(hasattr(item, \u0027keys\u0027) for item in options):\n\t\t\t\treturn options\n\t\t\t\t\n\t\t\telse:\n\t\t\t\t# It\u0027s a flat list of primitives. Wrap them in label/value pairs!\n\t\t\t\treturn [{\"label\": str(v), \"value\": v} for v in options]\n\t\t\t\n\treturn []\n\t\n#\treturn [{\"label\": str(v), \"value\":v} for v in options]",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.properties.guiName"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn \u0027Select {}...\u0027.format(value)",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.style.color": {
+            "binding": {
+              "config": {
+                "expression": "if({view.params.properties.dataType}\u003d\"Boolean\"\u0026\u0026{this.props.value},\"Green\",\"\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.style.fontWeight": {
+            "binding": {
+              "config": {
+                "expression": "if({view.params.properties.dataType}\u003d\"Boolean\"\u0026\u0026{this.props.value},\"bolder\",\"\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.value": {
+            "binding": {
+              "config": {
+                "fallbackDelay": 2.5,
+                "mode": "indirect",
+                "references": {
+                  "propertyName": "{view.params.properties.propertyName}",
+                  "tagPath": "{view.params.tagPath}"
+                },
+                "tagPath": "{tagPath}.{propertyName}"
+              },
+              "type": "tag"
+            }
+          }
+        },
+        "props": {
+          "dropdownOptionStyle": {
+            "height": "28px",
+            "textAlign": "left"
+          },
+          "placeholder": {},
+          "style": {
+            "textAlign": "left"
+          }
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "NumericEntryField"
+        },
+        "position": {
+          "basis": "150px",
+          "grow": 1
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "({../Dropdown.props.options}\u003dFalse)"
+              },
+              "type": "expr"
+            }
+          },
+          "props.format": {
+            "binding": {
+              "config": {
+                "expression": "if({view.params.properties.dataType}\u003d\"Integer\",\"0,0\",\"0,0.##\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.value": {
+            "binding": {
+              "config": {
+                "fallbackDelay": 2.5,
+                "mode": "indirect",
+                "references": {
+                  "propertyName": "{view.params.properties.propertyName}",
+                  "tagPath": "{view.params.tagPath}"
+                },
+                "tagPath": "{tagPath}.{propertyName}"
+              },
+              "type": "tag"
+            }
+          }
+        },
+        "props": {
+          "align": "left",
+          "inputBounds": {
+            "minimum": 0
+          },
+          "spinner": {
+            "enabled": false
+          }
+        },
+        "type": "ia.input.numeric-entry-field"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "script": "\tif not self.custom.match:\n\t\ttagPath\u003dself.view.params.tagPath\n\t\tpropertyPath\u003dself.view.params.properties.propertyName\n\t\tpaths\u003d[\u0027{}.{}\u0027.format(tagPath,propertyPath)]\n\t\tvalues\u003d[self.view.params.selectionVal]\n\t\tsystem.tag.writeBlocking(paths, values)\n\t\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Icon"
+        },
+        "position": {
+          "basis": "30px"
+        },
+        "propConfig": {
+          "custom.match": {
+            "binding": {
+              "config": {
+                "expression": "{view.params.selectionVal}\u003d{view.custom.key}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.color": {
+            "binding": {
+              "config": {
+                "path": "this.custom.match"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "green"
+                    },
+                    {
+                      "input": false,
+                      "output": "blue"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.path": {
+            "binding": {
+              "config": {
+                "path": "this.custom.match"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "material/check_circle"
+                    },
+                    {
+                      "input": false,
+                      "output": "material/send"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "cursor": "pointer"
+          }
+        },
+        "type": "ia.display.icon"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "style": {
+        "margin": "2px",
+        "padding": "2px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

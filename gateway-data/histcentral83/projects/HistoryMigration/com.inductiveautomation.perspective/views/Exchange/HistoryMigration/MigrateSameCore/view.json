@@ -3,7 +3,10 @@
     "mappedTags": [],
     "selected": {},
     "tagMapDict": [],
-    "tagMapList": []
+    "tagMapList": [],
+    "toolInfo": {
+      "tool": "VirtualMigrator"
+    }
   },
   "params": {},
   "propConfig": {
@@ -27,6 +30,36 @@
           "path": "/root/TagMapping/Target.props.params.tagId.fullHistPath"
         },
         "type": "property"
+      }
+    },
+    "custom.toolInfo": {
+      "persistent": true
+    },
+    "custom.toolInfo.data": {
+      "binding": {
+        "config": {
+          "expression": "{view.custom.toolInfo.tool}"
+        },
+        "transforms": [
+          {
+            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      }
+    },
+    "custom.toolInfo.udtValues": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "path": "{view.custom.toolInfo.data.path}"
+          },
+          "tagPath": "{path}"
+        },
+        "type": "tag"
       }
     }
   },
@@ -64,7 +97,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tSandF\u003dsystem.tag.browse(\"[System]Gateway/StoreAndForward\", {\"tagType\":\"Folder\"})\n\tsqlHist\u003d[]\n\tfor histProv in SandF:\n\t\tsqlHist.append(histProv[\u0027name\u0027])\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\tallProviders\u003dexchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]\n\toptions\u003d[]\n\tfor x in allProviders:\n\t\tinSQL\u003dx[\u0027value\u0027].lower() in sqlHist\n\t\tif (value[\u0027isSQL\u0027] and inSQL) or (value[\u0027isCore\u0027] and not inSQL):\n\t\t\toptions.append(x)\n\treturn options",
+                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dvalue[\u0027isCore\u0027], isSQL\u003dvalue[\u0027isSQL\u0027], addEmpty\u003dFalse)",
                   "type": "script"
                 }
               ],
@@ -86,7 +119,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "CoreImportTest"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
@@ -486,7 +519,7 @@
                         "viewParams": {
                           "historyMap": "{/root/MappingControl/Table.props.data}"
                         },
-                        "viewPath": "Exchange/HistoryMigration/TestingViews/HistorySwitch",
+                        "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
                         "viewportBound": false
                       },
                       "scope": "C",
@@ -536,7 +569,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\t\"\"\"\n\tFires the Core Historian Virtual Migrator in the background.\n\t\"\"\"\n\t# 1. Grab your list of dictionaries directly from the Custom Property\n\tself.props.enabled\u003dFalse\n\traw_data \u003d self.view.custom.mappedTags \n\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t# Clean the data into a pure Python list of dictionaries\n\ttag_map_list \u003d []\n\tfor row in raw_data:\n\t\t# Extract the pure strings to shed the Perspective property wrappers\n\t\tsrc \u003d str(row.get(\"Source\", \"\"))\n\t\ttgt \u003d str(row.get(\"Target\", \"\"))\n\t\t\n\t\tif src and tgt:\n\t\t\ttag_map_list.append({\"Source\": src, \"Target\": tgt})\n\t\t\t\n\t# 2. Guardrail: Don\u0027t run if the list is empty\n\tif len(tag_map_list) \u003d\u003d 0:\n\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\n\t\t\t\"status\": \"Error\", \n\t\t\t\"step\": \"Aborted\", \n\t\t\t\"tool\": \"Virtual Migrator\", \n\t\t\t\"message\": \"No valid Source/Target mappings found!\",\n\t\t\t\"total_rows\": 0,\n\t\t\t\"timed\": False\n\t\t})\n\t\treturn\n\t\t\n\t# 3. Define the background task\n\tdef execute_migration():\n\t\ttry:\n\t\t\t# Import your main library script\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\t\n\t\t\t# Instantiate our lean, mean Tool 6 class\n\t\t\tmigrator \u003d MigrationLib.CoreHistorianVirtualMigrator()\n\t\t\t\n\t\t\t# Fire the migration!\n\t\t\tmigrator.migrate(tag_map_list)\n\t\t\t\n\t\texcept Exception as e:\n\t\t\t# Catch unexpected fatal errors and report them to the UI\n\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\n\t\t\t\t\"status\": \"Error\", \n\t\t\t\t\"step\": \"Fatal Crash\", \n\t\t\t\t\"tool\": \"Virtual Migrator\", \n\t\t\t\t\"message\": \"Script crashed: {}\".format(str(e)),\n\t\t\t\t\"total_rows\": 0,\n\t\t\t\t\"timed\": False\n\t\t\t})\n\n\t# 4. Toss it to the background thread!\n\texecute_migration()\n\tself.props.enabled\u003dTrue"
+                        "script": "\t\"\"\"\n\tFires the Core Historian Virtual Migrator in the background.\n\t\"\"\"\n\tlogger \u003d system.util.getLogger(\"exchange.historymigration.VirtualMigratorUI\")\n\t\n\t# 1. Disable button immediately\n\tself.custom.running \u003d True \n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CAPTURE THE SESSION ID\n\t# Must grab this on the main thread before going async!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\n\ttry:\n\t\t# Define the UDT Base Path\n\t\tbase_tag \u003d \"{}/\".format(self.view.custom.toolInfo.data.path)\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\t\n\t\t# --- UDT CONFIG LOGIC ---\n\t\tif current_index \u003e 0:\n\t\t\t# A. RESUMING: Pull parameters from the saved UDT Document\n\t\t\tlogger.info(\"Resuming Virtual Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\ttagMapList \u003d config.get(\"tagMapList\", [])\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW JOB: Pull from UI and save to UDT\n\t\t\tlogger.info(\"Starting NEW Virtual Migration from UI parameters...\")\n\t\t\traw_data \u003d self.view.custom.mappedTags \n\t\t\t\n\t\t\t# Clean the data into a pure Python list of dictionaries\n\t\t\ttagMapList \u003d []\n\t\t\tfor row in raw_data:\n\t\t\t\tsrc \u003d str(row.get(\"Source\", \"\"))\n\t\t\t\ttgt \u003d str(row.get(\"Target\", \"\"))\n\t\t\t\tif src and tgt:\n\t\t\t\t\ttagMapList.append({\"Source\": src, \"Target\": tgt})\n\t\t\t\n\t\t\t# Guardrail: Don\u0027t run if the list is empty\n\t\t\tif len(tagMapList) \u003d\u003d 0:\n\t\t\t\tlogger.error(\"No valid Source/Target mappings found!\")\n\t\t\t\tself.custom.running \u003d False\n\t\t\t\treturn\n\t\t\t\t\n\t\t\tnew_config \u003d {\n\t\t\t\t\"tagMapList\": tagMapList\n\t\t\t}\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# Open Status Popup\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# UNPAUSE BEFORE STARTING\n\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\t\t\n\t\t# 3. ASYNCHRONOUS EXECUTION\n\t\tdef execute_migration():\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\ttry:\n\t\t\t\t# Instantiate our lean, mean Tool 6 class\n\t\t\t\tmigrator \u003d MigrationLib.CoreHistorianVirtualMigrator(\n\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID!\n\t\t\t\t)\n\t\t\t\t\n\t\t\t\t# Fire the migration!\n\t\t\t\tmigrator.migrate(tagMapList)\n\t\t\t\t\n\t\t\t\t# ONLY wipe metrics on absolute success!\n\t\t\t\tMigrationLib.reset_tool_metrics(\"VirtualMigrator\")\n\t\t\t\t\n\t\t\t\t# Tell the UI to clean up Custom Properties!\n\t\t\t\tsystem.perspective.sendMessage(\"VirtualMigrationSuccess\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\n\t\t\texcept Exception as e:\n\t\t\t\terror_msg \u003d str(e)\n\t\t\t\t# Bulletproof check that works even if Jython changes the Exception type\n\t\t\t\tif \"PAUSED_BY_USER\" in error_msg or \"CANCELLED_BY_USER\" in error_msg:\n\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(error_msg))\n\t\t\t\telse:\n\t\t\t\t\tlogger.error(\"Error during Virtual Migration: {}\".format(error_msg))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(error_msg)}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\tfinally:\n\t\t\t\t# Guarantee the button turns back on\n\t\t\t\tsystem.perspective.sendMessage(\"VirtualMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\t# Toss to the background thread!\n\t\texecute_migration()\n\n\texcept Exception as e:\n\t\tlogger.error(\"Error during Virtual Migration Setup: {}\".format(str(e)))\n\t\tself.custom.running \u003d False"
                       },
                       "scope": "G",
                       "type": "script"
@@ -554,9 +587,35 @@
                   "props.enabled": {
                     "binding": {
                       "config": {
-                        "expression": "len({view.custom.mappedTags})\u003e0\u0026\u0026!{this.custom.running}"
+                        "expression": "(len({view.custom.mappedTags})\u003e0\u0026\u0026!{this.custom.running})||{view.custom.toolInfo.udtValues.Pause}"
                       },
                       "type": "expr"
+                    }
+                  },
+                  "props.text": {
+                    "binding": {
+                      "config": {
+                        "path": "view.custom.toolInfo.udtValues.Pause"
+                      },
+                      "transforms": [
+                        {
+                          "fallback": null,
+                          "inputType": "scalar",
+                          "mappings": [
+                            {
+                              "input": true,
+                              "output": "Resume Migration"
+                            },
+                            {
+                              "input": false,
+                              "output": "Migrate"
+                            }
+                          ],
+                          "outputType": "scalar",
+                          "type": "map"
+                        }
+                      ],
+                      "type": "property"
                     }
                   }
                 },
@@ -565,8 +624,7 @@
                     "margin": "4px",
                     "paddingLeft": "4px",
                     "paddingRight": "4px"
-                  },
-                  "text": "Migrate"
+                  }
                 },
                 "type": "ia.input.button"
               },
@@ -637,6 +695,26 @@
     },
     "props": {
       "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "VirtualMigrationFinished",
+          "pageScope": true,
+          "script": "\tself.getChild(\"MappingControl\").getChild(\"FlexContainer\").getChild(\"Migrate Map\").custom.running\u003dFalse",
+          "sessionScope": true,
+          "viewScope": false
+        },
+        {
+          "messageType": "refreshTagBinding",
+          "pageScope": true,
+          "script": "\tself.getChild(\"DropdownDatabase\").refreshBinding(\"props.options\")",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
     },
     "type": "ia.container.flex"
   }
