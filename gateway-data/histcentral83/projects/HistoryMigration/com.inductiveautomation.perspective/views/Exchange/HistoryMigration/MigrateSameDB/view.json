@@ -1,16 +1,12 @@
 {
   "custom": {
     "duplicateRecords": false,
-    "gateways": [
-      {
-        "name": "histcentral83"
-      }
-    ],
+    "gateways": [],
     "key": {
       "$": [
         "ds",
         192,
-        1774972476104
+        1774982204857
       ],
       "$columns": [
         {
@@ -34,7 +30,7 @@
             null,
             "",
             "",
-            "auditLogForTool",
+            "auditLogForMigrationTool",
             "",
             null
           ],
@@ -101,12 +97,12 @@
           "data": [
             0.09999000099990002,
             0.09999000099990002,
-            0.1,
-            0.997406742469579,
             0.09999000099990002,
-            0.10001000100010002,
-            0.10001000100010002,
-            0.1
+            0.09999000099990002,
+            0.21473051320592657,
+            0.1,
+            0.1,
+            0.997207818109294
           ],
           "name": "Throughput",
           "type": "Double"
@@ -117,7 +113,7 @@
             0,
             0,
             0,
-            1,
+            0,
             0,
             0,
             0
@@ -378,7 +374,7 @@
           "style": {
             "margin": "2px"
           },
-          "value": "pgHist"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },

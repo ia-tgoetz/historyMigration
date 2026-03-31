@@ -69,7 +69,8 @@
           }
         },
         "position": {
-          "basis": "147px"
+          "basis": "50%",
+          "grow": 1
         },
         "propConfig": {
           "meta.tooltip.enabled": {
@@ -167,7 +168,8 @@
           "name": "Cancel"
         },
         "position": {
-          "basis": "147px"
+          "basis": "147px",
+          "display": false
         },
         "propConfig": {
           "props.image.icon.path": {
@@ -249,7 +251,8 @@
           "name": "Cancel_0"
         },
         "position": {
-          "basis": "147px"
+          "basis": "50%",
+          "grow": 1
         },
         "propConfig": {
           "props.text": {
