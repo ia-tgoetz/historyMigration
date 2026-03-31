@@ -310,6 +310,72 @@
         "type": "ia.input.checkbox"
       },
       {
+        "meta": {
+          "name": "GetHistoryPath"
+        },
+        "position": {
+          "basis": "320px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "custom.providerType": {
+            "binding": {
+              "config": {
+                "path": "this.props.params.selectedHistProvider"
+              },
+              "transforms": [
+                {
+                  "code": "\tproviderType\u003dexchange.historyMigration.FileSystem.getHistoryProviderType(value)\n\tif providerType:\n\t\treturn providerType\n\telse:\n\t\treturn None",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            },
+            "onChange": {
+              "enabled": null,
+              "script": "\tif currentValue.value\u003d\u003d\"CORE\":\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\u003d100000\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.value\u003d100000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000000\n\t\t\n\telse:\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\u003d1000\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.value\u003d100000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d100000"
+            }
+          },
+          "props.params.isTargetApplyGatewayRule": {
+            "binding": {
+              "config": {
+                "expression": "1"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn float(str(system.util.getVersion())[:3])\u003c8.3",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "params": {
+            "customPath": true,
+            "datesNeeded": false,
+            "enableDropdowns": true,
+            "endDate": null,
+            "filterList": [],
+            "headerText": "Target History Path",
+            "likeTagName": "",
+            "map": {
+              "logicalid": null,
+              "physicalid": null,
+              "provider": null
+            },
+            "selectedGateway": null,
+            "selectedHistProvider": null,
+            "startDate": null,
+            "tagId": "",
+            "tagProvider": null
+          },
+          "path": "Exchange/HistoryMigration/Templates/GetHistoryPath"
+        },
+        "type": "ia.display.view"
+      },
+      {
         "children": [
           {
             "meta": {
@@ -340,7 +406,7 @@
             },
             "props": {
               "inputBounds": {
-                "maximum": 50000,
+                "maximum": 1000,
                 "minimum": 1
               },
               "spinner": {
@@ -421,13 +487,13 @@
             },
             "props": {
               "inputBounds": {
-                "maximum": 50000,
+                "maximum": 100000,
                 "minimum": 1
               },
               "spinner": {
                 "enabled": false
               },
-              "value": 50000
+              "value": 100000
             },
             "type": "ia.input.numeric-entry-field"
           },
@@ -470,54 +536,6 @@
           }
         },
         "type": "ia.container.flex"
-      },
-      {
-        "meta": {
-          "name": "GetHistoryPath"
-        },
-        "position": {
-          "basis": "320px",
-          "shrink": 0
-        },
-        "propConfig": {
-          "props.params.isTargetApplyGatewayRule": {
-            "binding": {
-              "config": {
-                "expression": "1"
-              },
-              "transforms": [
-                {
-                  "code": "\treturn float(str(system.util.getVersion())[:3])\u003c8.3",
-                  "type": "script"
-                }
-              ],
-              "type": "expr"
-            }
-          }
-        },
-        "props": {
-          "params": {
-            "customPath": true,
-            "datesNeeded": false,
-            "enableDropdowns": true,
-            "endDate": null,
-            "filterList": [],
-            "headerText": "Target History Path",
-            "likeTagName": "",
-            "map": {
-              "logicalid": null,
-              "physicalid": null,
-              "provider": null
-            },
-            "selectedGateway": null,
-            "selectedHistProvider": null,
-            "startDate": null,
-            "tagId": "",
-            "tagProvider": null
-          },
-          "path": "Exchange/HistoryMigration/Templates/GetHistoryPath"
-        },
-        "type": "ia.display.view"
       },
       {
         "events": {
@@ -574,7 +592,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\t\n\tlogger \u003d system.util.getLogger(\"exchange.historyMigration.Migrate.CsvMigrator\")\n\t\n\t# 1. Disable button immediately to prevent double-click race conditions!\n\tself.custom.running \u003d False \n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CRITICAL FIX: CAPTURE THE SESSION ID\n\t# We must grab this on the main thread before going asynchronous!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\t\n\ttry:\n\t\t# Start UI progress indicators\n\t\tself.getSibling(\"Progress\").props.value \u003d 0\n\t\tself.props.style.backgroundColor \u003d \"#ffa500\"\n\t\tself.getSibling(\"Progress\").props.mode \u003d \"indeterminate\"\n\t\t\n\t\t# --- NEW: UDT CONFIG LOGIC ---\n\t\tbase_tag \u003d \"{}/\".format(self.view.custom.toolInfo.data.path)\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\t\n\t\tif current_index \u003e 0:\n\t\t\t# A. WE ARE RESUMING: Pull parameters from the saved UDT Document\n\t\t\tlogger.info(\"Resuming CSV Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\tgateway \u003d config.get(\"gateway\")\n\t\t\tsource_csv \u003d config.get(\"source_csv\")\n\t\t\thistory_prov \u003d config.get(\"history_prov\")\n\t\t\ttag_prov \u003d config.get(\"tag_prov\")\n\t\t\tselected_tz \u003d config.get(\"selected_tz\")\n\t\t\tdelete_source_file \u003d config.get(\"delete_source_file\")\n\t\t\ttag_path \u003d config.get(\"tag_path\")\n\t\t\tbatchSize \u003d config.get(\"batchSize\", 1000)\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW MIGRATION: Pull from the UI and save to the UDT\n\t\t\tlogger.info(\"Starting NEW CSV Migration from UI parameters...\")\n\t\t\tmigratorInfo \u003d self.view.custom.migratorInfo\n\t\t\t\n\t\t\tgateway \u003d migratorInfo[\u0027gateway\u0027]\n\t\t\tsource_csv \u003d migratorInfo[\u0027source_csv\u0027]\n\t\t\thistory_prov \u003d migratorInfo[\u0027history_prov\u0027]\n\t\t\ttag_prov \u003d migratorInfo[\u0027tag_prov\u0027]\n\t\t\tselected_tz \u003d migratorInfo[\u0027selected_tz\u0027]\n\t\t\tdelete_source_file \u003d migratorInfo[\u0027delete_source_file\u0027]\n\t\t\ttag_path \u003d migratorInfo[\u0027tag_path\u0027]\n\t\t\t\n\t\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\t\t# UI SAFEGUARD: Bulletproof the batchSize input\n\t\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\t\traw_batch \u003d self.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\n\t\t\ttry:\n\t\t\t\t# Catch empty strings or None, and ensure it\u0027s a positive integer\n\t\t\t\tbatchSize \u003d int(raw_batch) if raw_batch is not None and str(raw_batch).strip() !\u003d \"\" else 1000\n\t\t\t\tif batchSize \u003c\u003d 0: \n\t\t\t\t\tbatchSize \u003d 1000\n\t\t\texcept Exception:\n\t\t\t\tbatchSize \u003d 1000\n\t\t\t\n\t\t\tnew_config \u003d {\n\t\t\t\t\"gateway\": gateway,\n\t\t\t\t\"source_csv\": source_csv,\n\t\t\t\t\"history_prov\": history_prov,\n\t\t\t\t\"tag_prov\": tag_prov,\n\t\t\t\t\"selected_tz\": selected_tz,\n\t\t\t\t\"delete_source_file\": delete_source_file,\n\t\t\t\t\"tag_path\": tag_path,\n\t\t\t\t\"batchSize\": batchSize\n\t\t\t}\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# 2. Open the Status Popup immediately\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\n\t\t# 3. UNPAUSE BEFORE STARTING\n\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\n\t\t# 4. ASYNCHRONOUS EXECUTION\n\t\tdef execute_migration():\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\ttry:\n\t\t\t\tmigrator \u003d MigrationLib.CsvMigrator(\n\t\t\t\t\tsource_filepath\u003dsource_csv, \n\t\t\t\t\thistory_provider\u003dhistory_prov, \n\t\t\t\t\ttag_provider\u003dtag_prov, \n\t\t\t\t\ttag_path\u003dtag_path, \n\t\t\t\t\tgateway_name\u003dgateway, \n\t\t\t\t\tselected_tz_value\u003dselected_tz,\n\t\t\t\t\tdelete_source_file\u003ddelete_source_file,\n\t\t\t\t\tbatchSize\u003dbatchSize,\n\t\t\t\t\trows_per_file\u003d50000,\n\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID to the Migrator!\n\t\t\t\t)\n\t\t\t\t\n\t\t\t\ttotal_rows_written \u003d migrator.migrate()\n\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tMigrationLib.reset_tool_metrics(\"CsvMigrator\")\n\t\t\t\t\n\t\t\texcept ValueError as ve:\n\t\t\t\tif str(ve) not in (\"PAUSED_BY_USER\", \"CANCELLED_BY_USER\"):\n\t\t\t\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(ve)))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(ve))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\telse:\n\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(str(ve)))\n\t\t\texcept Exception as e:\n\t\t\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(e)))\n\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(e))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\tfinally:\n\t\t\t\t# Add the scope and sessionId to the finally block message!\n\t\t\t\tsystem.perspective.sendMessage(\"CsvMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\tsystem.util.invokeAsynchronous(execute_migration)\n\t\t\n\texcept Exception as e:\n\t\tlogger.error(\"UI Script Setup Error: {}\".format(str(e)))\n\t\tself.custom.running \u003d True"
+                "script": "\t\n\tlogger \u003d system.util.getLogger(\"exchange.historyMigration.Migrate.CsvMigrator\")\n\t\n\t# 1. Disable button immediately to prevent double-click race conditions!\n\tself.custom.running \u003d False \n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CRITICAL FIX: CAPTURE THE SESSION ID\n\t# We must grab this on the main thread before going asynchronous!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\t\n\ttry:\n\t\t# Start UI progress indicators\n\t\tself.getSibling(\"Progress\").props.value \u003d 0\n\t\tself.props.style.backgroundColor \u003d \"#ffa500\"\n\t\tself.getSibling(\"Progress\").props.mode \u003d \"indeterminate\"\n\t\t\n\t\t# --- NEW: UDT CONFIG LOGIC ---\n\t\tbase_tag \u003d \"{}/\".format(self.view.custom.toolInfo.data.path)\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\t\n\t\tif current_index \u003e 0:\n\t\t\t# A. WE ARE RESUMING: Pull parameters from the saved UDT Document\n\t\t\tlogger.info(\"Resuming CSV Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\tgateway \u003d config.get(\"gateway\")\n\t\t\tsource_csv \u003d config.get(\"source_csv\")\n\t\t\thistory_prov \u003d config.get(\"history_prov\")\n\t\t\ttag_prov \u003d config.get(\"tag_prov\")\n\t\t\tselected_tz \u003d config.get(\"selected_tz\")\n\t\t\tdelete_source_file \u003d config.get(\"delete_source_file\")\n\t\t\ttag_path \u003d config.get(\"tag_path\")\n\t\t\tbatchSize \u003d config.get(\"batchSize\", 1000)\n\t\t\trows_per_file \u003d config.get(\"rows_per_file\", 50000)\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW MIGRATION: Pull from the UI and save to the UDT\n\t\t\tlogger.info(\"Starting NEW CSV Migration from UI parameters...\")\n\t\t\tmigratorInfo \u003d self.view.custom.migratorInfo\n\t\t\t\n\t\t\tgateway \u003d migratorInfo[\u0027gateway\u0027]\n\t\t\tsource_csv \u003d migratorInfo[\u0027source_csv\u0027]\n\t\t\thistory_prov \u003d migratorInfo[\u0027history_prov\u0027]\n\t\t\ttag_prov \u003d migratorInfo[\u0027tag_prov\u0027]\n\t\t\tselected_tz \u003d migratorInfo[\u0027selected_tz\u0027]\n\t\t\tdelete_source_file \u003d migratorInfo[\u0027delete_source_file\u0027]\n\t\t\ttag_path \u003d migratorInfo[\u0027tag_path\u0027]\n\t\t\trows_per_file\u003dself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.value\n\t\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\t\t# UI SAFEGUARD: Bulletproof the batchSize input\n\t\t\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t\t\traw_batch \u003d self.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\n\t\t\ttry:\n\t\t\t\t# Catch empty strings or None, and ensure it\u0027s a positive integer\n\t\t\t\tbatchSize \u003d int(raw_batch) if raw_batch is not None and str(raw_batch).strip() !\u003d \"\" else 1000\n\t\t\t\tif batchSize \u003c\u003d 0: \n\t\t\t\t\tbatchSize \u003d 1000\n\t\t\texcept Exception:\n\t\t\t\tbatchSize \u003d 1000\n\t\t\t\n\t\t\tnew_config \u003d {\n\t\t\t\t\"gateway\": gateway,\n\t\t\t\t\"source_csv\": source_csv,\n\t\t\t\t\"history_prov\": history_prov,\n\t\t\t\t\"tag_prov\": tag_prov,\n\t\t\t\t\"selected_tz\": selected_tz,\n\t\t\t\t\"delete_source_file\": delete_source_file,\n\t\t\t\t\"tag_path\": tag_path,\n\t\t\t\t\"batchSize\": batchSize,\n\t\t\t\t\"rows_per_file\": rows_per_file\n\t\t\t}\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# 2. Open the Status Popup immediately\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\n\t\t# 3. UNPAUSE BEFORE STARTING\n\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\n\t\t# 4. ASYNCHRONOUS EXECUTION\n\t\tdef execute_migration():\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\ttry:\n\t\t\t\tmigrator \u003d MigrationLib.CsvMigrator(\n\t\t\t\t\tsource_filepath\u003dsource_csv, \n\t\t\t\t\thistory_provider\u003dhistory_prov, \n\t\t\t\t\ttag_provider\u003dtag_prov, \n\t\t\t\t\ttag_path\u003dtag_path, \n\t\t\t\t\tgateway_name\u003dgateway, \n\t\t\t\t\tselected_tz_value\u003dselected_tz,\n\t\t\t\t\tdelete_source_file\u003ddelete_source_file,\n\t\t\t\t\tbatchSize\u003dbatchSize,\n\t\t\t\t\trows_per_file\u003drows_per_file,\n\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID to the Migrator!\n\t\t\t\t)\n\t\t\t\t\n\t\t\t\ttotal_rows_written \u003d migrator.migrate()\n\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tMigrationLib.reset_tool_metrics(\"CsvMigrator\")\n\t\t\t\t\n\t\t\texcept ValueError as ve:\n\t\t\t\tif str(ve) not in (\"PAUSED_BY_USER\", \"CANCELLED_BY_USER\"):\n\t\t\t\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(ve)))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(ve))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\telse:\n\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(str(ve)))\n\t\t\texcept Exception as e:\n\t\t\t\tlogger.error(\"Error during CSV Migration: {}\".format(str(e)))\n\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(e))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\tfinally:\n\t\t\t\t# Add the scope and sessionId to the finally block message!\n\t\t\t\tsystem.perspective.sendMessage(\"CsvMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\tsystem.util.invokeAsynchronous(execute_migration)\n\t\t\n\texcept Exception as e:\n\t\tlogger.error(\"UI Script Setup Error: {}\".format(str(e)))\n\t\tself.custom.running \u003d True"
               },
               "scope": "G",
               "type": "script"

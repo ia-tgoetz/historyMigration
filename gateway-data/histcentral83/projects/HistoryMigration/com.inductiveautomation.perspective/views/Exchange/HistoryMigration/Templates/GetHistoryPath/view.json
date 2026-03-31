@@ -4,7 +4,7 @@
   },
   "params": {
     "customPath": true,
-    "datesNeeded": false,
+    "datesNeeded": true,
     "enableDropdowns": true,
     "endDate": null,
     "filterList": [],
@@ -87,13 +87,13 @@
           "struct": {
             "histprov": "{/root/HistoryProvider.props.value}",
             "prov": null,
-            "sys": "{/root/gatewayDropdown.props.value}"
+            "sys": null
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tif value[\u0027histprov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\t\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\t\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]\n\treturn []",
+            "code": "#\tif value[\u0027histprov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]\n#\treturn []",
             "type": "script"
           }
         ],
@@ -353,20 +353,9 @@
           "props.options": {
             "binding": {
               "config": {
-                "parameters": {
-                  "database": "{../HistoryProvider.props.value}",
-                  "gatewayName": "{../gatewayDropdown.props.value}"
-                },
-                "queryPath": "Exchange/HistoryMigration/UI/GetProviderMapByGateway",
-                "returnFormat": "json"
+                "path": "view.custom.tagProviders"
               },
-              "transforms": [
-                {
-                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn []\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x[\u0027provider\u0027],\n\t\t\t  \"label\": x[\u0027provider\u0027]\n\t\t\t} )\n\treturn options\n\t",
-                  "type": "script"
-                }
-              ],
-              "type": "query"
+              "type": "property"
             },
             "onChange": {
               "enabled": null,
@@ -404,6 +393,14 @@
               "grow": 1
             },
             "props": {
+              "minDate": {
+                "$": [
+                  "ts",
+                  0,
+                  1774886104255
+                ],
+                "$ts": 946702800000
+              },
               "placeholder": "Select Start Date...",
               "style": {
                 "height": "30px",
@@ -421,6 +418,14 @@
               "grow": 1
             },
             "props": {
+              "minDate": {
+                "$": [
+                  "ts",
+                  0,
+                  1774886107353
+                ],
+                "$ts": 946702800000
+              },
               "placeholder": "Select End Date...",
               "style": {
                 "height": "30px",

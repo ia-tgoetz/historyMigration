@@ -157,6 +157,12 @@
           "grow": 1
         },
         "propConfig": {
+          "props.currentTabIndex": {
+            "onChange": {
+              "enabled": null,
+              "script": "\ttabIndex\u003dcurrentValue.value\n\ttabs\u003dself.props.tabs\n\tif tabIndex\u003e0:\n\t\ttoolName\u003dself.props.tabs[tabIndex][\u0027viewParams\u0027][\u0027toolName\u0027]\n\t\tsystem.perspective.sendMessage(\"MigrationUpdate\",{\u0027tool\u0027:toolName})\n\t\t"
+            }
+          },
           "props.tabs[0].viewParams.currentTabIndex": {
             "binding": {
               "config": {
@@ -279,6 +285,7 @@
           }
         },
         "props": {
+          "currentTabIndex": 4,
           "menuType": "modern",
           "tabSize": {
             "height": 42,
@@ -305,7 +312,8 @@
                 "myIndex": 0,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "About/\nPreperation"
+                "text": "About/\nPreperation",
+                "toolName": "N/A"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -315,7 +323,8 @@
                 "myIndex": 1,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL Internal\nMigration Tool"
+                "text": "SQL Internal\nMigration Tool",
+                "toolName": "InternalMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -325,7 +334,8 @@
                 "myIndex": 2,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Core Historian Internal\nMigration Tool"
+                "text": "Core Historian Internal\nMigration Tool",
+                "toolName": "VirtualMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -335,7 +345,8 @@
                 "myIndex": 3,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL Cross DB\nMigration Tool"
+                "text": "SQL Cross DB\nMigration Tool",
+                "toolName": "CrossDBMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -346,7 +357,8 @@
                 "myIndex": 4,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL To Native Function\nMigration Tool"
+                "text": "SQL To Native Function\nMigration Tool",
+                "toolName": "SqlToNative"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -357,7 +369,8 @@
                 "myIndex": 5,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Fully Native Function\nMigration Tool"
+                "text": "Fully Native Function\nMigration Tool",
+                "toolName": "NativeMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
@@ -368,7 +381,8 @@
                 "myIndex": 6,
                 "targetPopupParams": {},
                 "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "CVS to SQL\nImport Tool"
+                "text": "CVS to SQL\nImport Tool",
+                "toolName": "CsvMigrator"
               },
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             }

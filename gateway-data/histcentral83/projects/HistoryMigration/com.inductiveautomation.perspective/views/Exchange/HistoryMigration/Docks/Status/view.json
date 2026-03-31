@@ -1,16 +1,9 @@
 {
   "custom": {
-    "lastToolUpdates": {
-      "elapseTime": 71560,
-      "message": "CrossDBMigrator",
-      "status": "Complete",
-      "step": "Complete",
-      "tool": "CrossDBMigrator",
-      "totalRows": 1279551
-    },
+    "lastToolUpdates": {},
     "selectedTool": {
-      "name": "CrossDBMigrator",
-      "path": "[default]Exchange/HistoryMigration/ToolControls/CrossDBMigrator",
+      "name": "CsvMigrator",
+      "path": "[default]Exchange/HistoryMigration/ToolControls/CsvMigrator",
       "setupStatus": true
     }
   },
@@ -115,7 +108,7 @@
           "style": {
             "margin": "4px"
           },
-          "value": 1
+          "value": 2
         },
         "type": "ia.input.dropdown"
       },
@@ -146,7 +139,7 @@
           "udtInstance": "value"
         },
         "meta": {
-          "name": "FlexRepeater"
+          "name": "Status"
         },
         "position": {
           "shrink": 0
@@ -159,7 +152,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tinstances\u003d[]\n\tfor key in value.keys():\n\t\tif key in value.keys():\n\t\t\tinstances.append({\n\t\t\t  \"label\": key,\n\t\t\t  \"text\": value[key]\n\t\t\t})\n\treturn instances",
+                  "code": "\tinstances\u003d[]\n\tfor key in value.keys():\n\t\tif key in value.keys() and key!\u003d\"Config\":\n\t\t\tinstances.append({\n\t\t\t  \"label\": key,\n\t\t\t  \"text\": value[key]\n\t\t\t})\n\treturn instances",
                   "type": "script"
                 }
               ],
@@ -184,11 +177,153 @@
         "type": "ia.display.flex-repeater"
       },
       {
+        "children": [
+          {
+            "custom": {
+              "udtInstance": "value"
+            },
+            "meta": {
+              "name": "Config"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "propConfig": {
+              "props.instances": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.selectedUDTData"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tinstances\u003d[]\n\tfor key in value[\u0027Config\u0027].keys():\n\t\tinstances.append({\n\t\t  \"label\": key,\n\t\t  \"text\": value[\u0027Config\u0027][key],\n\t\t  \"output\": value[\u0027Config\u0027][key],\n\t\t  \"enabled\": value[\u0027Pause\u0027]\n\t\t})\n\treturn instances",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "direction": "column",
+              "elementPosition": {
+                "basis": "auto",
+                "grow": 0,
+                "shrink": 0
+              },
+              "path": "Exchange/HistoryMigration/Templates/configEdit",
+              "style": {
+                "margin": "4px"
+              },
+              "useDefaultViewHeight": false,
+              "useDefaultViewWidth": false
+            },
+            "type": "ia.display.flex-repeater"
+          },
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\tnew_config\u003dself.custom.config.configs\n\tbase_tag\u003dself.view.custom.selectedTool.path\n\tsystem.tag.writeBlocking([\u0027{}/Config\u0027.format(base_tag)], [new_config])"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "Button"
+            },
+            "position": {
+              "basis": "34px"
+            },
+            "propConfig": {
+              "custom.config": {
+                "binding": {
+                  "config": {
+                    "path": "../Config.props.instances"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tconfigs\u003d{}\n\tstatus\u003dFalse\n\tfor x in value:\n\t\tif x[\u0027output\u0027]!\u003dx[\u0027text\u0027]:\n\t\t\tstatus\u003dTrue\n\t\tkey\u003dx[\u0027label\u0027]\n\t\tval\u003dx[\u0027output\u0027]\n\t\tconfigs[key]\u003dval\n\treturn {\u0027configs\u0027: configs, \u0027status\u0027:status}\n\t\n#\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "custom.test": {
+                "binding": {
+                  "config": {
+                    "fallbackDelay": 2.5,
+                    "mode": "direct",
+                    "tagPath": "[default]Exchange/HistoryMigration/ToolControls/CsvMigrator/Config"
+                  },
+                  "type": "tag"
+                }
+              },
+              "props.enabled": {
+                "binding": {
+                  "config": {
+                    "struct": {
+                      "changes": "{this.custom.config.status}",
+                      "data": "{view.custom.selectedUDTData}"
+                    },
+                    "waitOnAll": true
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn value[\u0027data\u0027][\u0027Pause\u0027] and len(value[\u0027data\u0027].keys())\u003e0 and value[\u0027changes\u0027]",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr-struct"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "margin": "4px"
+              },
+              "text": "ApplyConfigs"
+            },
+            "type": "ia.input.button"
+          }
+        ],
+        "meta": {
+          "name": "FlexContainer"
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "len({view.custom.selectedUDTData.Config})\u003e0"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "direction": "column",
+          "style": {
+            "backgroundColor": "--neutral-30",
+            "borderBottomLeftRadius": "8px",
+            "borderBottomRightRadius": "8px",
+            "borderTopLeftRadius": "8px",
+            "borderTopRightRadius": "8px",
+            "margin": "4px",
+            "padding": "4px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
         "custom": {
           "udtInstance": "value"
         },
         "meta": {
-          "name": "FlexRepeater_0"
+          "name": "Live"
         },
         "position": {
           "shrink": 0
@@ -217,7 +352,8 @@
           },
           "path": "Exchange/HistoryMigration/Templates/statusView",
           "style": {
-            "margin": "4px"
+            "margin": "4px",
+            "marginTop": "32px"
           },
           "useDefaultViewHeight": false,
           "useDefaultViewWidth": false
@@ -241,7 +377,7 @@
         {
           "messageType": "MigrationUpdate",
           "pageScope": true,
-          "script": "\ttool\u003dpayload[\u0027tool\u0027]\n\tself.view.custom.lastToolUpdates\u003dpayload\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\ttry:\n\t\ttoolIndex\u003dtools.index(tool)\n\t\tself.getChild(\"Dropdown\").props.value\u003dtoolIndex\n\texcept:\n\t\tpass\n\t",
+          "script": "\ttool\u003dpayload[\u0027tool\u0027]\n\tself.view.custom.lastToolUpdates\u003dpayload\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n#\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\ttry:\n\t\ttoolIndex\u003dtools.index(tool)\n\t\tself.getChild(\"Dropdown\").props.value\u003dtoolIndex\n\texcept:\n\t\tpass",
           "sessionScope": true,
           "viewScope": false
         }

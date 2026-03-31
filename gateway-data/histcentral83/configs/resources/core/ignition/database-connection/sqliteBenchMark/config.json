@@ -1,5 +1,5 @@
 {
-  "connectURL": "jdbc:sqlite:${data}/File2.db",
+  "connectURL": "jdbc:sqlite:${data}/sqliteBenchMark.db",
   "connectionProps": "",
   "connectionResetParams": "",
   "defaultTransactionLevel": "DEFAULT",
@@ -8,8 +8,17 @@
   "evictionTests": 3,
   "evictionTime": 1800000,
   "failoverMode": "STANDARD",
-  "failoverProfile": "",
   "includeSchemaInTableName": false,
+  "password": {
+    "data": {
+      "ciphertext": "vcA",
+      "encrypted_key": "-qg-jodVGJ_Tz6LnguyoMhb7FxhRyLYVEmVr29gc__oeMugBPmFSHw",
+      "iv": "hyj5WUkqHefredAf",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzc0ODc4NjAzLCJ6aXAiOiJERUYifQ",
+      "tag": "9ewGNSp35mgiTWg9CRqwkw"
+    },
+    "type": "Embedded"
+  },
   "poolInitSize": 0,
   "poolMaxActive": 8,
   "poolMaxIdle": 8,

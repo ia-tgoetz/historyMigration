@@ -1,13 +1,28 @@
 {
   "custom": {
-    "key": null
+    "key": "MS"
   },
   "params": {
     "labelSize": "",
-    "properties": {},
+    "properties": {
+      "backendOptions": [
+        "MS",
+        "SEC",
+        "MIN",
+        "HOUR",
+        "DAY",
+        "WEEK",
+        "YEAR"
+      ],
+      "dataType": "String",
+      "defaultSelection": "SEC",
+      "description": "The time unit applied to the historyTimeDeadband value.",
+      "guiName": "Min Time Units",
+      "propertyName": "historyTimeDeadbandUnits"
+    },
     "sampleModes": [],
-    "selectionVal": null,
-    "tagPath": ""
+    "selectionVal": "MS",
+    "tagPath": "[default]RandomDouble1"
   },
   "propConfig": {
     "custom.key": {
@@ -249,7 +264,7 @@
           "dom": {
             "onClick": {
               "config": {
-                "script": "\ttagPath\u003dself.view.params.tagPath\n\tpropertyPath\u003dself.view.params.properties.propertyName\n\tpaths\u003d[\u0027{}.{}\u0027.format(tagPath,propertyPath)]\n\tvalues\u003d[self.view.params.selectionVal]\n\tsystem.tag.writeBlocking(paths, values)\n\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+                "script": "\tif not self.custom.match:\n\t\ttagPath\u003dself.view.params.tagPath\n\t\tpropertyPath\u003dself.view.params.properties.propertyName\n\t\tpaths\u003d[\u0027{}.{}\u0027.format(tagPath,propertyPath)]\n\t\tvalues\u003d[self.view.params.selectionVal]\n\t\tsystem.tag.writeBlocking(paths, values)\n\t\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
               },
               "scope": "G",
               "type": "script"
@@ -286,8 +301,34 @@
                       "output": "green"
                     },
                     {
-                      "input": null,
+                      "input": false,
                       "output": "blue"
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "property"
+            }
+          },
+          "props.path": {
+            "binding": {
+              "config": {
+                "path": "this.custom.match"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": true,
+                      "output": "material/check_circle"
+                    },
+                    {
+                      "input": false,
+                      "output": "material/send"
                     }
                   ],
                   "outputType": "scalar",
@@ -299,7 +340,6 @@
           }
         },
         "props": {
-          "path": "material/send",
           "style": {
             "cursor": "pointer"
           }

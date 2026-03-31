@@ -63,12 +63,31 @@
           }
         },
         "meta": {
-          "name": "Pause"
+          "name": "Pause",
+          "tooltip": {
+            "text": "Un-Pause By Resuming tool on appropriate Tab"
+          }
         },
         "position": {
           "basis": "147px"
         },
         "propConfig": {
+          "meta.tooltip.enabled": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.toolControl.udtValues.Pause}"
+              },
+              "type": "expr"
+            }
+          },
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.toolControl.udtValues.Pause}"
+              },
+              "type": "expr"
+            }
+          },
           "props.image.icon.path": {
             "binding": {
               "config": {

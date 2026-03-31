@@ -35,7 +35,7 @@
           "name": "Label"
         },
         "position": {
-          "basis": "50%",
+          "basis": "25%",
           "grow": 1
         },
         "propConfig": {
@@ -59,6 +59,7 @@
             "margin": "2px"
           },
           "textStyle": {
+            "fontSize": "14px",
             "fontWeight": "bolder",
             "textAlign": "right"
           }

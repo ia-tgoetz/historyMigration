@@ -3,10 +3,6 @@
     "/": {
       "title": "",
       "viewPath": "Exchange/HistoryMigration/Main"
-    },
-    "/new-page": {
-      "title": "",
-      "viewPath": "Exchange/HistoryMigration/Templates/ToolDefinition"
     }
   },
   "sharedDocks": {

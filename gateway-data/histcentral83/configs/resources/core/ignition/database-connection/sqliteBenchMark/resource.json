@@ -1,6 +1,6 @@
 {
   "scope": "A",
-  "description": "SQLite",
+  "description": "auditLogForTool",
   "version": 1,
   "restricted": false,
   "overridable": true,
@@ -10,10 +10,9 @@
   "attributes": {
     "lastModification": {
       "actor": "admin",
-      "timestamp": "2026-03-27T14:19:10Z"
+      "timestamp": "2026-03-30T13:50:03Z"
     },
-    "uuid": "2dfa4391-4378-436c-af83-9fd81c93604b",
-    "lastModificationSignature": "8f8815d9c18628e78a0ca2d893c1e04579df14fbbefb5218b1c68e78706b0f1e",
-    "enabled": true
+    "uuid": "403755f3-da0b-4fb9-91dd-4d66fb967227",
+    "lastModificationSignature": "624fea84a70e963609585c7f723a57e64eaebd6e416ed9cbb225a6a28e8c1f58"
   }
 }
