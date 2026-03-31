@@ -34,7 +34,6 @@
   },
   "designerRoleName": "Administrator",
   "forceIdpAuth": true,
-  "gatewayAuditProfile": "",
   "readPermissions": {
     "securityLevels": [
       {
@@ -46,16 +45,18 @@
                 "name": "Administrator"
               }
             ],
+            "description": "Represents the roles that a user has.",
             "name": "Roles"
           }
         ],
+        "description": "Represents a user who has been authenticated by the system.",
         "name": "Authenticated"
       }
     ],
     "type": "AnyOf"
   },
-  "systemAuthProfile": "temp_3",
-  "systemIdentityProvider": "temp_3",
+  "systemAuthProfile": "default",
+  "systemIdentityProvider": "default",
   "userInactivityTimeout": 10,
   "writePermissions": {
     "securityLevels": [
@@ -68,9 +69,11 @@
                 "name": "Administrator"
               }
             ],
+            "description": "Represents the roles that a user has.",
             "name": "Roles"
           }
         ],
+        "description": "Represents a user who has been authenticated by the system.",
         "name": "Authenticated"
       }
     ],
