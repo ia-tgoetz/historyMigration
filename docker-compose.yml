@@ -30,6 +30,7 @@ services:
       -Dignition.projects.scanFrequency=10
     networks:
       - default
+    profiles: ["ignition81"]
 
   histcentral83:
     image: inductiveautomation/ignition:${IGN83_VERSION}
@@ -47,8 +48,8 @@ services:
       - traefik.hostname=${IGN83_HOSTNAME}
     environment:
       ACCEPT_IGNITION_EULA: 'Y'
-      GATEWAY_ADMIN_USERNAME: ${IGN83_USERNAME}
-      GATEWAY_ADMIN_PASSWORD: ${IGN83_PASSWORD}
+      # GATEWAY_ADMIN_USERNAME: ${IGN83_USERNAME}
+      # GATEWAY_ADMIN_PASSWORD: ${IGN83_PASSWORD}
       IGNITION_EDITION: ${IGN83_EDITION}
       TZ: ${IGN83_TZ:-America/New_York}
       DISABLE_QUICKSTART: ${IGN83_SKIP_QUICKSTART}
@@ -63,6 +64,7 @@ services:
       -Dignition.projects.scanFrequency=10
     networks:
       - default
+    profiles: ["ignition83"]
 
   histedge:
     image: inductiveautomation/ignition:${IGN_VERSION}
@@ -92,6 +94,7 @@ services:
       -Dignition.projects.scanFrequency=10
     networks:
       - default
+    profiles: ["ignitionedge81"]
 
   pgHist:
     image: postgres
@@ -109,6 +112,8 @@ services:
       TZ: ${IGN_TZ:-America/New_York}
     networks:
       - default
+    profiles: ["postgres"]
+
   tsHist:
     image: timescale/timescaledb-ha:pg16
     hostname: ${TIMESCALEDB_HOSTNAME}
@@ -125,6 +130,7 @@ services:
       TZ: ${IGN_TZ:-America/New_York}
     networks:
       - default
+    profiles: ["timescaledb"]
 
   mySqlHist:
     image: mysql:latest  # Or a specific version like mysql:8.0
@@ -143,6 +149,7 @@ services:
       TZ: ${IGN_TZ:-America/New_York}
     networks:
       - default
+    profiles: ["mysql"]
 
   mssqlHist:
     image: mcr.microsoft.com/mssql/server
@@ -163,6 +170,7 @@ services:
       - mssqlncData:/var/opt/mssql
     networks:
       - default
+    profiles: ["mssql"]
 
 # --- The MSSQL Init Container ---
   mssql-init:
@@ -179,6 +187,7 @@ services:
       # Mount the bash script into the container (ro = read-only)
       - ./mssql-init.sh:/mssql-init.sh:ro
     command: bash /mssql-init.sh
+    profiles: ["mssql"]
 
   mariaHist:
     image: mariadb:latest
@@ -198,6 +207,7 @@ services:
       TZ: ${IGN_TZ:-America/New_York}
     networks:
       - default
+    profiles: ["mariadb"]
 
   oracleHist:
     image: container-registry.oracle.com/database/free:latest
@@ -215,6 +225,7 @@ services:
       - oracleData:/opt/oracle/oradata
     networks:
       - default
+    profiles: ["oracle"]
 
 # --- The Oracle Init Container ---
   oracle-init:
@@ -228,6 +239,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./oracle-init.sh:/oracle-init.sh:ro 
     command: sh /oracle-init.sh
+    profiles: ["oracle"]
 
 networks:
   default:

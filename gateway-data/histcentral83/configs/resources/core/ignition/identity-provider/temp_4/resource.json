@@ -1,0 +1,18 @@
+{
+  "scope": "A",
+  "description": "Temporary Ignition Identity Provider created during password reset which uses the User Source Profile named \"temp_4\".",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "config.json"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "system-init",
+      "timestamp": "2026-03-31T16:10:23Z"
+    },
+    "uuid": "049ac4ef-a0e6-4881-b0c5-0b32ebfee083",
+    "lastModificationSignature": "363198eef2dce689ff2b72ff223d4911d246be683c51f367cd55d07b0d6de7fb"
+  }
+}
