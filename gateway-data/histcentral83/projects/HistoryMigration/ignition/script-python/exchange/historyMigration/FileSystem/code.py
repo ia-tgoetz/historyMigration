@@ -1,8 +1,11 @@
 histProvidePath83="./data/config/resources/core/com.inductiveautomation.historian/historian-provider"
-
+STATELIST=["Not Started","Queued (Waiting to start)","Running","Finished (Success)","Error / Timeout"]
 import os  # Import the os module for file system operations
 import json
 import shutil
+from com.inductiveautomation.ignition.gateway import IgnitionGateway
+from java.util.concurrent import TimeUnit, TimeoutException
+
 
 def listAllFolders(folder="./data"):
 	projectParentFolder = folder #str(context.systemManager.dataDir.absoluteFile).replace('\\','/')
@@ -186,13 +189,11 @@ def getTagProviders():
 from com.inductiveautomation.ignition.gateway import IgnitionGateway
 from java.util.concurrent import TimeUnit, TimeoutException
 
-stateList=["Not Started","Queued (Waiting to start)","Running","Finished (Success)","Error / Timeout"]
+STATELIST=["Not Started","Queued (Waiting to start)","Running","Finished (Success)","Error / Timeout"]
 
 def scanFileSystem(scanConfigs=True, scanProjects=True, statusText=False):
 	"""
 	Forces the Ignition Gateway to scan the file system.
-	If statusText=True, returns human-readable strings.
-	If statusText=False, returns a dictionary of integer state codes.
 	State Mapping:
 	0 = Not Started
 	1 = Queued (Waiting to start)
@@ -202,8 +203,7 @@ def scanFileSystem(scanConfigs=True, scanProjects=True, statusText=False):
 	"""
 	context = IgnitionGateway.get()
 	global_dict = system.util.getGlobals()
-	
-	status_updates = []
+
 	status_codes = {"ConfigScan": {"code":0}, "ProjectScan": {"code":0}}
 	
 	# --- PRE-SCAN SETUP ---
@@ -225,22 +225,16 @@ def scanFileSystem(scanConfigs=True, scanProjects=True, statusText=False):
 				global_dict["ConfigScanTask"] = config_future
 			else:
 				config_future = global_dict.get("ConfigScanTask")
-				status_updates.append("INFO: Configuration scan is already running. Waiting for it to finish...")
-			
 			# Block the script until the scan finishes
 			config_future.get(15, TimeUnit.SECONDS)
-			status_updates.append("SUCCESS: Gateway configuration scan finished.")
 			status_codes["ConfigScan"]["code"] = 3  # 3 = Finished
-			status_codes["ConfigScan"]["status"] = stateList[3]
-			
+			status_codes["ConfigScan"]["status"] = STATELIST[3]
 		except TimeoutException:
-			status_updates.append("WARNING: Configuration scan timed out after 15 seconds.")
 			status_codes["ConfigScan"]["code"] = 4  # 4 = Error/Timeout
-			status_codes["ConfigScan"]["status"] = stateList[4]
+			status_codes["ConfigScan"]["status"] = STATELIST[4]
 		except Exception as e:
-			status_updates.append("ERROR: Configuration scan failed - " + str(e))
 			status_codes["ConfigScan"]["code"] = 4  # 4 = Error/Timeout
-			status_codes["ConfigScan"]["status"] = stateList[4]
+			status_codes["ConfigScan"]["status"] = STATELIST[4]
 			
 	# --- 2. Handle the Project Files scan (data/projects) ---
 	if scanProjects:
@@ -250,81 +244,65 @@ def scanFileSystem(scanConfigs=True, scanProjects=True, statusText=False):
 				global_dict["ProjectScanTask"] = project_future
 			else:
 				project_future = global_dict.get("ProjectScanTask")
-				status_updates.append("INFO: Project scan is already running. Waiting for it to finish...")
-			
 			# Block the script until the scan finishes
 			project_future.get(15, TimeUnit.SECONDS)
-			status_updates.append("SUCCESS: Project files scan finished.")
 			status_codes["ProjectScan"]["code"] = 3  # 3 = Finished
-			status_codes["ProjectScan"]["status"] = stateList[3]
-			
+			status_codes["ProjectScan"]["status"] = STATELIST[3]
 		except TimeoutException:
-			status_updates.append("WARNING: Project scan timed out after 15 seconds.")
 			status_codes["ProjectScan"]["code"] = 4  # 4 = Error/Timeout
-			status_codes["ProjectScan"]["status"] = stateList[4]
+			status_codes["ProjectScan"]["status"] = STATELIST[4]
 		except Exception as e:
-			status_updates.append("ERROR: Project scan failed - " + str(e))
 			status_codes["ProjectScan"]["code"] = 4  # 4 = Error/Timeout
-			status_codes["ProjectScan"]["status"] = stateList[4]
+			status_codes["ProjectScan"]["status"] = STATELIST[4]
 
 	# --- RETURN LOGIC ---
-	if statusText:
-		return "\n".join(status_updates)
-	else:
-		return status_codes
+	return status_codes
 
 def checkScanStatus(scanConfigs=True, scanProjects=True, statusText=False):
-    """
-    Retrieves the stored objects from globals for the specified scans.
-    If statusText=True, returns human-readable strings.
-    If statusText=False, returns a dictionary of integer state codes.
-    State Mapping:
+	"""
+	Retrieves the stored objects from globals for the specified scans.
+	State Mapping:
 	0 = Not Started
 	1 = Queued (Waiting to start)
 	2 = Running
 	3 = Finished (Success)
 	4 = Error / Timeout
-    """
-    
-    global_dict = system.util.getGlobals()
-    
-    def get_status(task_name, display_name):
-        task = global_dict.get(task_name)
-        
-        # Returns a tuple: (Text String, Integer Code)
-        if task is None:
-            return display_name + ": Not started yet.", 0
-        elif task == "QUEUED":
-            return display_name + ": QUEUED (Waiting to start...)", 1
-        elif hasattr(task, 'isDone'):
-            if not task.isDone():
-                return display_name + ": RUNNING...", 2
-            elif task.isCompletedExceptionally():
-                return display_name + ": ERROR (Finished with exceptions).", 4
-            else:
-                return display_name + ": FINISHED.", 3
-        else:
-            return display_name + ": UNKNOWN STATE.", 4
+	"""
+	global_dict = system.util.getGlobals()
+	def get_status(task_name, display_name):
+		task = global_dict.get(task_name)
+		
+		# Returns a tuple: (Text String, Integer Code)
+		if task is None:
+			return display_name + ": Not started yet.", 0
+		elif task == "QUEUED":
+			return display_name + ": QUEUED (Waiting to start...)", 1
+		elif hasattr(task, 'isDone'):
+			if not task.isDone():
+				return display_name + ": RUNNING...", 2
+			elif task.isCompletedExceptionally():
+				return display_name + ": ERROR (Finished with exceptions).", 4
+			else:
+				return display_name + ": FINISHED.", 3
+		else:
+			return display_name + ": UNKNOWN STATE.", 4
+			
+	# Lists/Dicts to hold only the requested returns
+	texts = []
+	ints = {"ConfigScan": {"code":0}, "ProjectScan": {"code":0}}
 
-    # Lists/Dicts to hold only the requested returns
-    texts = []
-    ints = {"ConfigScan": {"code":0}, "ProjectScan": {"code":0}}
-
-    # Check Config Scan Status if requested
-    if scanConfigs:
-        config_text, config_int = get_status("ConfigScanTask", "Config Scan")
-        texts.append(config_text)
-        ints["ConfigScan"]["code"] = config_int
-        ints["ConfigScan"]["status"] = stateList[config_int]
-        
-    # Check Project Scan Status if requested
-    if scanProjects:
-        project_text, project_int = get_status("ProjectScanTask", "Project Scan")
-        texts.append(project_text)
-        ints["ProjectScan"]["code"] = project_int
-    	ints["ProjectScan"]["status"] = stateList[project_int]
-    # --- RETURN LOGIC ---
-    if statusText:
-        return "\n".join(texts)
-    else:
-        return ints
+	# Check Config Scan Status if requested
+	if scanConfigs:
+		config_text, config_int = get_status("ConfigScanTask", "Config Scan")
+		texts.append(config_text)
+		ints["ConfigScan"]["code"] = config_int
+		ints["ConfigScan"]["status"] = STATELIST[config_int]
+		
+	# Check Project Scan Status if requested
+	if scanProjects:
+		project_text, project_int = get_status("ProjectScanTask", "Project Scan")
+		texts.append(project_text)
+		ints["ProjectScan"]["code"] = project_int
+		ints["ProjectScan"]["status"] = STATELIST[project_int]
+	# --- RETURN LOGIC ---
+	return ints

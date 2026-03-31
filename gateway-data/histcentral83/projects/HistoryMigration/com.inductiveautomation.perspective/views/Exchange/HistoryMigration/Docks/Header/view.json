@@ -112,77 +112,6 @@
         "type": "ia.display.label"
       },
       {
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "draggable": true,
-                "id": "TagHistConfig",
-                "modal": false,
-                "overlayDismiss": false,
-                "resizable": true,
-                "showCloseIcon": true,
-                "title": "Tag History Configuration",
-                "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/TagHistoryConfig",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
-          }
-        },
-        "meta": {
-          "name": "Button_0"
-        },
-        "position": {
-          "basis": "150px"
-        },
-        "props": {
-          "style": {
-            "margin": "4px",
-            "marginRight": "24px"
-          },
-          "text": "Tag History Configuration"
-        },
-        "type": "ia.input.button"
-      },
-      {
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "draggable": true,
-                "id": "NIdgZTQE",
-                "modal": false,
-                "overlayDismiss": false,
-                "resizable": true,
-                "showCloseIcon": true,
-                "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
-          }
-        },
-        "meta": {
-          "name": "Button"
-        },
-        "position": {
-          "basis": "150px"
-        },
-        "props": {
-          "style": {
-            "margin": "4px",
-            "marginRight": "24px"
-          },
-          "text": "Open History Charts"
-        },
-        "type": "ia.input.button"
-      },
-      {
         "custom": {
           "status": "value"
         },
@@ -223,6 +152,46 @@
             "paddingRight": "4px"
           },
           "text": "Setup Tool Audits"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "draggable": true,
+                "id": "Tools",
+                "modal": false,
+                "overlayDismiss": false,
+                "resizable": true,
+                "showCloseIcon": true,
+                "title": "Tools",
+                "type": "open",
+                "viewPath": "Exchange/HistoryMigration/Tools",
+                "viewportBound": false
+              },
+              "scope": "C",
+              "type": "popup"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button"
+        },
+        "position": {
+          "basis": "100px"
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/construction"
+            }
+          },
+          "style": {
+            "margin": "4px"
+          },
+          "text": "Tools"
         },
         "type": "ia.input.button"
       },

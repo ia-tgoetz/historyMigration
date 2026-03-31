@@ -3,8 +3,8 @@
   "params": {},
   "props": {
     "defaultSize": {
-      "height": 269,
-      "width": 307
+      "height": 300,
+      "width": 300
     }
   },
   "root": {
@@ -108,12 +108,12 @@
     "custom": {
       "json": {
         "ConfigScan": {
-          "code": 3,
-          "status": "Finished (Success)"
+          "code": 0,
+          "status": "Not Started"
         },
         "ProjectScan": {
-          "code": 3,
-          "status": "Finished (Success)"
+          "code": 0,
+          "status": "Not Started"
         }
       },
       "refreshTimer": {
