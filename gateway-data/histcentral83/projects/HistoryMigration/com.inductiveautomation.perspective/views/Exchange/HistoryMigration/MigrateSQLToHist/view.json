@@ -813,7 +813,7 @@
                       "style": {
                         "marginLeft": "4px"
                       },
-                      "text": "days",
+                      "text": "hours",
                       "textStyle": {
                         "textAlign": "right"
                       }

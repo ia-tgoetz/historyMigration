@@ -450,6 +450,7 @@
           "shrink": 0
         },
         "props": {
+          "justify": "center",
           "style": {
             "margin": "4px"
           }
@@ -523,7 +524,7 @@
             "style": {
               "whiteSpace": "pre"
             },
-            "text": "The maximum number of rows per temporary\nchunk. Lower values protect Gateway memory;\nhigher values process faster but risk\nout-of-memory errors on massive files."
+            "text": "The maximum number of rows per temporary CSV chunk. Lower values protect Gateway memory;\nHigher values process faster but risk\nout-of-memory errors on massive files."
           }
         },
         "position": {
@@ -531,6 +532,7 @@
           "shrink": 0
         },
         "props": {
+          "justify": "center",
           "style": {
             "margin": "4px"
           }

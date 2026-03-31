@@ -135,8 +135,8 @@ def reset_tool_metrics(tool_name, provider=DEFAULTPROVIDER):
 
 	base_tag = "[{}]Exchange/HistoryMigration/ToolControls/{}/".format(provider, tool_name)
 	if system.tag.exists(base_tag):
-		tags = [base_tag + "TotalRows", base_tag + "CurrentTagIndex", base_tag + "LastTimestamp", base_tag + "Config"]
-		values = [0, 0, None,{}]
+		tags = [base_tag + "TotalRows", base_tag + "CurrentTagIndex", base_tag + "LastTimestamp", base_tag + "Config", base_tag + "Pause"]
+		values = [0, 0, None,{},False]
 		system.tag.writeBlocking(tags, values)
 	else:
 		logger.debug("UDT Instance for {} does not exist".format(tool_name))
@@ -509,7 +509,7 @@ class InternalMigrator(BaseMigrator):
 # TOOL 2: CROSS-DB MIGRATOR (SQL to SQL Transfer)
 # =============================================================================
 class CrossDBMigrator(BaseMigrator):
-	def __init__(self, source_db, target_db, sourceMap, targetMap, retire_source_tags=False, session_id=None):
+	def __init__(self, source_db, target_db, sourceMap, targetMap, retire_source_tags=False, BATCH_SIZE=10000, CHUNK_SIZE=86400000, session_id=None):
 		# Pass the session_id up into the BaseMigrator
 		super(CrossDBMigrator, self).__init__(source_db, sourceMap, targetMap, retire_source_tags, session_id=session_id)
 		self.logger = system.util.getLogger("exchange.historyMigration.SqlToSql")
@@ -521,6 +521,10 @@ class CrossDBMigrator(BaseMigrator):
 		self.src_single_table, self.src_master_table = self._detect_single_table(self.partitions, self.srcMap['physicalid'])
 		self.single_table_mode, self.master_target_table = self._detect_single_table(self.tgt_partitions, self.tgtMap['physicalid'])
 
+		# BLINDLY TRUST THE CALLER
+		self.BATCH_SIZE = BATCH_SIZE
+		self.CHUNK_SIZE = CHUNK_SIZE
+
 	def migrate(self, tag_map_list):
 		if self.dialect == "oracle" or self.tgt_dialect == "oracle": return 0
 		if self.src_single_table and not self.single_table_mode: return 0
@@ -530,12 +534,11 @@ class CrossDBMigrator(BaseMigrator):
 		bookmark_tag = base_tag + "LastTimestamp"
 		
 		# --- METRIC RESTORE ---
-		# Read the bookmark exactly ONCE at the start of the job
 		reads = system.tag.readBlocking([base_tag + "TotalRows", base_tag + "CurrentTagIndex", bookmark_tag])
 		total_rows = reads[0].value if reads[0].value else 0
 		start_idx = reads[1].value if reads[1].value else 0
 		
-		# Store the resume timestamp in a local Python variable to prevent async race conditions
+		# Store the resume timestamp in a local Python variable
 		last_time_val = reads[2].value
 		resume_time_ms = system.date.toMillis(last_time_val) if last_time_val else None
 
@@ -551,9 +554,6 @@ class CrossDBMigrator(BaseMigrator):
 
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Process Initiated",  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=True)
 
-		# Reduced to 2 hours (7.2 million ms) to bypass Named Query return limits
-		BATCH_SIZE = 10000 if self.tgt_dialect == 'mssql' else 10000
-		CHUNK_SIZE = 86400000 
 		source_parts = [p for p in self.partitions if p["drvid"] == self.srcMap['physicalid']]
 
 		try:
@@ -565,11 +565,9 @@ class CrossDBMigrator(BaseMigrator):
 					end = part["end"]
 					
 					# --- SPILLOVER BUFFER ---
-					# Add 24 hours to the theoretical end time to catch trailing data at the end of the month
 					spillover_end = end + 86400000 
 					
 					# --- SMART RESUME TIMESTAMP ---
-					# Use the local variable instead of reading from the Gateway
 					if resume_time_ms and spillover_end <= resume_time_ms: 
 						continue
 					elif resume_time_ms and curr < resume_time_ms < spillover_end:
@@ -577,7 +575,9 @@ class CrossDBMigrator(BaseMigrator):
 					
 					while curr < spillover_end:
 						self._check_pause_and_cancel(tool_name)
-						next_chunk = min(curr + CHUNK_SIZE, spillover_end)
+						
+						# Apply self.CHUNK_SIZE
+						next_chunk = min(curr + self.CHUNK_SIZE, spillover_end)
 						target_table = self.master_target_table if self.single_table_mode else self._get_target_table_by_time(curr, self.tgtMap['physicalid'], self.tgt_partitions)
 						
 						if not target_table and not self.single_table_mode:
@@ -598,36 +598,38 @@ class CrossDBMigrator(BaseMigrator):
 
 						data = self._run_query("Exchange/HistoryMigration/CrossDB/GetPartitionData", {"tableName": part["pname"], "tagId": tagMap['oldId'], "startTime": curr, "endTime": next_chunk, "database": self.db})
 						if data.getRowCount() > 0:
-							self._batch_insert(self.tgt_db, self.tgt_dialect, target_table, data, tagMap['newId'], BATCH_SIZE)
+							# Apply self.BATCH_SIZE
+							self._batch_insert(self.tgt_db, self.tgt_dialect, target_table, data, tagMap['newId'], self.BATCH_SIZE)
 							total_rows += data.getRowCount()
 
 						curr = next_chunk
-						self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Starting Chunk: {}".format(curr),  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=True)
+						self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Starting Chunk: {}".format(system.date.format(system.date.fromMillis(curr),"MM/dd/yyyy")),  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=True)
+						
 						# --- THROTTLED UDT UPDATE ---
 						now = system.date.now()
 						if system.date.millisBetween(last_udt_update, now) > udt_update_interval_ms:
 							system.tag.writeAsync([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
 							last_udt_update = now
 					
-					# Periodic UI updates using your timed flag
+					# Periodic UI updates
 					self._sendSessionMessage(messageType="MigrationUpdate", status="Running", step="Moving Data", tool=tool_name, message="Tag {}/{} - Processing".format(tag_index+1, len(tag_map_list)), total_rows=total_rows, timed=True)		
 
-				# ==========================================
-				# Tag fully processed. Wipe the local resume time so the next tag starts from the beginning!
-				# ==========================================
+				# CLEAR LOCAL VARIABLE
 				resume_time_ms = None
 				system.tag.writeAsync([base_tag + "CurrentTagIndex", bookmark_tag], [tag_index + 1, None])
 				last_udt_update = system.date.now() # Reset throttle timer
 
 		except ValueError as ve:
 			# --- PERFECT ACCURACY GUARANTEE (On Pause/Cancel) ---
-			system.tag.writeBlocking([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
+			if 'curr' in locals():
+				system.tag.writeBlocking([bookmark_tag, base_tag + "TotalRows"], [system.date.fromMillis(curr), total_rows])
 			raise ve
 
 		self._migrate_annotations(tag_map_list)
 		self._update_metadata(tag_map_list, db_override=self.tgt_db)
+		
 		if BENCHMARKING['enabled']:
-		# --- AUDIT LOGGING ---
+			# --- AUDIT LOGGING ---
 			try:
 				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
 				config_json = str(config_val) if config_val is not None else "{}"
@@ -637,7 +639,6 @@ class CrossDBMigrator(BaseMigrator):
 			
 		# Final UI Success Update
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete",  tool=tool_name, message="CrossDBMigrator", total_rows=total_rows, timed=False)
-		
 		
 		return total_rows
 
