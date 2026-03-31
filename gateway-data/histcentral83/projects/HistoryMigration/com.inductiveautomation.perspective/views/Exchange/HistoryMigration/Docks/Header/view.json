@@ -1,5 +1,6 @@
 {
   "custom": {
+    "dbSetupStatus": 1,
     "tagsSetup": {
       "errors": "Setup Valid",
       "status": true,
@@ -37,6 +38,21 @@
   },
   "params": {},
   "propConfig": {
+    "custom.dbSetupStatus": {
+      "binding": {
+        "config": {
+          "expression": "now(5000)"
+        },
+        "transforms": [
+          {
+            "code": "\t#Check if UDT Definition Exists\n\treturn system.db.getConnectionInfo(\"sqliteBenchMark\").getRowCount()",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      },
+      "persistent": true
+    },
     "custom.tagsSetup": {
       "binding": {
         "config": {
@@ -163,6 +179,50 @@
             "marginRight": "24px"
           },
           "text": "Open History Charts"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "custom": {
+          "status": "value"
+        },
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\texchange.historyMigration.Migrate.setupAuditDB()"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Setup_0",
+          "tooltip": {
+            "style": {
+              "textAlign": "left",
+              "whiteSpace": "pre"
+            }
+          }
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.dbSetupStatus}!\u003d1"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "4px",
+            "paddingLeft": "4px",
+            "paddingRight": "4px"
+          },
+          "text": "Setup Tool Audits"
         },
         "type": "ia.input.button"
       },

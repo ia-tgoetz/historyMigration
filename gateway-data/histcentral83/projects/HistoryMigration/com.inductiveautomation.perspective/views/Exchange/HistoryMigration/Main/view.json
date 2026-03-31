@@ -285,7 +285,6 @@
           }
         },
         "props": {
-          "currentTabIndex": 4,
           "menuType": "modern",
           "tabSize": {
             "height": 42,

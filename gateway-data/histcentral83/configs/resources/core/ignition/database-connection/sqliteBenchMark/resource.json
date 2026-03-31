@@ -1,6 +1,6 @@
 {
   "scope": "A",
-  "description": "auditLogForTool",
+  "description": "auditLogForMigrationTool",
   "version": 1,
   "restricted": false,
   "overridable": true,
@@ -10,9 +10,9 @@
   "attributes": {
     "lastModification": {
       "actor": "admin",
-      "timestamp": "2026-03-30T13:50:03Z"
+      "timestamp": "2026-03-31T16:47:51Z"
     },
-    "uuid": "403755f3-da0b-4fb9-91dd-4d66fb967227",
-    "lastModificationSignature": "624fea84a70e963609585c7f723a57e64eaebd6e416ed9cbb225a6a28e8c1f58"
+    "uuid": "81f112c6-639c-4562-a2ad-0a98f69456e9",
+    "lastModificationSignature": "3112b946ce37a7e8529a4f089fdc48a5c105b99e6c74a5ff1211cc3f6b816758"
   }
 }

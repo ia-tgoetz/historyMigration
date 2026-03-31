@@ -11,11 +11,11 @@
   "includeSchemaInTableName": false,
   "password": {
     "data": {
-      "ciphertext": "vcA",
-      "encrypted_key": "-qg-jodVGJ_Tz6LnguyoMhb7FxhRyLYVEmVr29gc__oeMugBPmFSHw",
-      "iv": "hyj5WUkqHefredAf",
-      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzc0ODc4NjAzLCJ6aXAiOiJERUYifQ",
-      "tag": "9ewGNSp35mgiTWg9CRqwkw"
+      "ciphertext": "LwU",
+      "encrypted_key": "fz4RkfzHtZ1reYvsnfc5vY_5zFHOTsXLNv9DxInmPxlk3A9fKtNBmg",
+      "iv": "5oH9J7ZcGV9lhuV9",
+      "protected": "eyJhbGciOiJBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiaWF0IjoxNzc0OTc1NjcxLCJ6aXAiOiJERUYifQ",
+      "tag": "GmmB5gnWrMxhQjlrrAY85Q"
     },
     "type": "Embedded"
   },

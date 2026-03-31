@@ -1,6 +1,6 @@
 {
   "custom": {
-    "key": "MS"
+    "key": "SEC"
   },
   "params": {
     "labelSize": "",
@@ -21,8 +21,8 @@
       "propertyName": "historyTimeDeadbandUnits"
     },
     "sampleModes": [],
-    "selectionVal": "MS",
-    "tagPath": "[default]RandomDouble1"
+    "selectionVal": "SEC",
+    "tagPath": "[default]RandomDouble0"
   },
   "propConfig": {
     "custom.key": {

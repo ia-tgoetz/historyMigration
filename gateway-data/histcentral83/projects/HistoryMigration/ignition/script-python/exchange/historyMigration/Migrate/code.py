@@ -19,7 +19,21 @@ BENCHMARKING={
 DEFAULTPROVIDER="default"
 CONFIGUREDTOOLS=["InternalMigrator", "CrossDBMigrator", "CsvMigrator", "SqlToNative", "NativeMigrator", "VirtualMigrator"]
 
-def setupAuditDB ():
+def createMigrationTable():
+	version=str(system.util.getVersion())[:3]
+	name=BENCHMARKING['storageDB']
+	path="Exchange/HistoryMigration/Setup/SetupAuditTable"
+	parameters={"database": name}
+	project=system.util.getProjectName()
+	if version=="8.1":
+		system.db.runNamedQuery(path=path, parameters=parameters, project=project)
+		return "historyMigration Table Setup"
+	elif version=="8.3":
+		system.db.execUpdate(path=path, parameters=parameters, project=project)
+		return "historyMigration Table Setup"
+	return "historyMigration Table Failed"
+
+def setupAuditDB():
 	logger = system.util.getLogger("exchange.historyMigration.AuditLog")
 	jdbcDriver="SQLite"
 	name=BENCHMARKING['storageDB']
@@ -27,15 +41,7 @@ def setupAuditDB ():
 		connectUrl="jdbc:sqlite:${data}/sqliteBenchMark.db"
 		system.db.addDatasource(jdbcDriver=jdbcDriver, name=name, description="auditLogForMigrationTool", connectUrl=connectUrl)
 		logger.debug("Audit DB Connected")
-		version=str(system.util.getVersion())[:3]
-		path="Exchange/HistoryMigration/Setup/SetupAuditTable"
-		parameters={"database": name}
-		project=system.util.getProjectName()
-		if version=="8.1":
-			system.db.runNamedQuery(path=path, parameters=parameters, project=project)
-		elif version=="8.3":
-			system.db.execQuery(path=path, parameters=parameters, project=project)
-		return "Audit DB Setup"
+		exchange.historyMigration.Migrate.createMigrationTable()
 	else:
 		if not BENCHMARKING['enabled']:
 			return "Audit Disabled"
@@ -1299,6 +1305,7 @@ class CoreHistorianVirtualMigrator(BaseMigrator):
 				log_migration_metrics(tool_name, "Ignition Metadata Read", "Internal", "Ignition Metadata Write", "Internal", self.messageStartTime, success_count, config_json)
 			except Exception as e:
 				self.logger.warn("Audit log skipped: {}".format(str(e)))
+		
 		self.logger.info("Virtual Migration Complete. Successfully updated {} paths. Failed: {}.".format(success_count, failed_count))
 		self._sendSessionMessage(messageType="MigrationUpdate", status="Complete", step="Complete", tool=tool_name, message="Successfully migrated {} paths. Failed: {}.".format(success_count, failed_count), total_rows=success_count, timed=False)
 
