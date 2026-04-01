@@ -11,7 +11,41 @@
     ],
     "aboutMessage": "## **Enterprise History Migration Suite**\n\nThe Enterprise History Migration Suite is a robust, object-oriented utility designed to safely and efficiently transfer Ignition Tag History data and annotations. Whether you are fixing broken tag lineages, consolidating historical providers, ingesting offline CSVs, or completely upgrading your database architecture, this suite provides a reliable ETL (Extract, Transform, Load) pipeline directly within the Ignition Gateway.\n\nThe suite is powered by six specialized migration engines:\n\n* **Internal Migrator:** High-speed, database-native transfer within the exact same database connection.\n* **Core Historian Virtual Migrator(8.3 only):** Instantly stitches broken URN paths together by modifying metadata without moving physical data.\n* **Cross-DB Migrator:** Universal bridge for moving data between different database connections or platforms (e.g., MySQL to PostgreSQL).\n* **SQL to Native Migrator:** Pulls raw database rows and officially routes them back through the active Ignition Historian API.\n* **Native-to-Anywhere Migrator:** Uses Ignition\u0027s Gateway Network APIs to move data from any provider to any provider.\n* **CSV to Historian Migrator:** Ingests offline CSV data and safely chunks it through the Gateway\u0027s Store \u0026 Forward engine.",
     "runningVersion": "8.3",
-    "startupMessage": "## **Preparing for Your Data Migration**\n\nMigrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.\n\n**The SQL tools DO NOT SUPPORT ORACLE, but has been officially tested against MSSQL, MySQL, Postgres, SQLite, MariaDB, and TimescaleDB.**\n\n* **If ORACLE migration is required, use one of the Native Migration Tools.**\n\n**Please complete the following checklist before initiating a migration:**\n\n* **The Golden Rule (\u003cu\u003e❗Take a Database Backup\u003c/u\u003e):** Before doing anything, take a full backup of both your Source and Target databases. Because this tool directly alters tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.\n* **Initialize the Target Tags:** This tool does not create new tags; it only moves data into existing ones. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs and URNs required for the data mapping.\n* **Verify Database Permissions:** The database user configured in your Ignition Gateway Connection must have both **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and **DDL** (`CREATE TABLE`) privileges. The tool will need to dynamically create new partition tables on the fly.\n* **Check for Overlapping Data:** Ensure the \"Old Tag\" and \"New Tag\" were not logging data at the exact same time. Ignition strictly enforces a rule that a tag cannot have two values at the exact same millisecond. Overlapping timestamps will cause the database engine to reject the migration batch.\n* **Plan for Post-Migration Cleanup:** If your target database already contains pre-processed (rollup) partitions, be aware that migrating raw data into the past will not automatically update those rollups. You may need to drop the target\u0027s pre-processed tables after the migration so Ignition can accurately rebuild them."
+    "startupMessage": "## **Preparing for Your Data Migration**\n\nMigrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.\n\n**The SQL tools DO NOT SUPPORT ORACLE, but has been officially tested against MSSQL, MySQL, Postgres, SQLite, MariaDB, and TimescaleDB.**\n\n* **If ORACLE migration is required, use one of the Native Migration Tools.**\n\n**Please complete the following checklist before initiating a migration:**\n\n* **The Golden Rule (\u003cu\u003e❗Take a Database Backup\u003c/u\u003e):** Before doing anything, take a full backup of both your Source and Target databases. Because this tool directly alters tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.\n* **Initialize the Target Tags:** This tool does not create new tags; it only moves data into existing ones. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs and URNs required for the data mapping.\n* **Verify Database Permissions:** The database user configured in your Ignition Gateway Connection must have both **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and **DDL** (`CREATE TABLE`) privileges. The tool will need to dynamically create new partition tables on the fly.\n* **Check for Overlapping Data:** Ensure the \"Old Tag\" and \"New Tag\" were not logging data at the exact same time. Ignition strictly enforces a rule that a tag cannot have two values at the exact same millisecond. Overlapping timestamps will cause the database engine to reject the migration batch.\n* **Plan for Post-Migration Cleanup:** If your target database already contains pre-processed (rollup) partitions, be aware that migrating raw data into the past will not automatically update those rollups. You may need to drop the target\u0027s pre-processed tables after the migration so Ignition can accurately rebuild them.",
+    "tagSetup": {
+      "errors": "Setup Valid",
+      "status": true,
+      "tools": [
+        {
+          "name": "udtDef",
+          "setupStatus": true
+        },
+        {
+          "name": "InternalMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "CrossDBMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "CsvMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "SqlToNative",
+          "setupStatus": true
+        },
+        {
+          "name": "NativeMigrator",
+          "setupStatus": true
+        },
+        {
+          "name": "VirtualMigrator",
+          "setupStatus": true
+        }
+      ]
+    }
   },
   "events": {
     "system": {
@@ -44,6 +78,21 @@
       "persistent": true
     },
     "custom.startupMessage": {
+      "persistent": true
+    },
+    "custom.tagSetup": {
+      "binding": {
+        "config": {
+          "expression": "now(5000)"
+        },
+        "transforms": [
+          {
+            "code": "\t#Check if UDT Definition Exists\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\tudt_base_path \u003d\"[{}]_types_/Exchange/HistoryMigration\".format(provider)\n\tudtExists\u003d{\"name\": \"udtDef\", \"setupStatus\": system.tag.exists(udt_base_path)}\n\ttagsExist\u003d[udtExists]\n\tstatus\u003dTrue\n\ttoolErrors\u003d[]\n\tfor tool in tools:\n\t\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,tool)\n\t\texists\u003dsystem.tag.exists(tool_path)\n\t\tif exists\u003d\u003dFalse:\n\t\t\ttoolErrors.append(tool)\n\t\tstatus\u003dstatus and exists\n\t\ttagsExist.append({\"name\": tool, \"setupStatus\": exists})\n\t\t\n\terrorString\u003d \"\\n - -\".join(toolErrors)\n\treturn {\n\t\t\"status\": status,\n\t\t\"tools\": tagsExist,\n\t\t\"errors\": \u0027Tool Tags Not Setup: \\n - -{}\\nPress \"Setup Contol Tags\" Button\u0027.format(errorString) if not status  else \"Setup Valid\"\n\t\t}",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      },
       "persistent": true
     }
   },
@@ -179,6 +228,14 @@
               "type": "expr"
             }
           },
+          "props.tabs[1].disabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.tagSetup.status}"
+              },
+              "type": "expr"
+            }
+          },
           "props.tabs[1].viewParams.currentTabIndex": {
             "binding": {
               "config": {
@@ -198,7 +255,7 @@
           "props.tabs[2].disabled": {
             "binding": {
               "config": {
-                "expression": "{view.custom.runningVersion}!\u003d\"8.3\""
+                "expression": "{view.custom.runningVersion}!\u003d\"8.3\" || !{view.custom.tagSetup.status}"
               },
               "type": "expr"
             }
@@ -219,6 +276,14 @@
               "type": "expr"
             }
           },
+          "props.tabs[3].disabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.tagSetup.status}"
+              },
+              "type": "expr"
+            }
+          },
           "props.tabs[3].viewParams.currentTabIndex": {
             "binding": {
               "config": {
@@ -231,6 +296,14 @@
             "binding": {
               "config": {
                 "expression": "{view.custom.TabDescriptions}[3]"
+              },
+              "type": "expr"
+            }
+          },
+          "props.tabs[4].disabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.tagSetup.status}"
               },
               "type": "expr"
             }
@@ -251,6 +324,14 @@
               "type": "expr"
             }
           },
+          "props.tabs[5].disabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.tagSetup.status}"
+              },
+              "type": "expr"
+            }
+          },
           "props.tabs[5].viewParams.currentTabIndex": {
             "binding": {
               "config": {
@@ -263,6 +344,14 @@
             "binding": {
               "config": {
                 "expression": "{view.custom.TabDescriptions}[5]"
+              },
+              "type": "expr"
+            }
+          },
+          "props.tabs[6].disabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.tagSetup.status}"
               },
               "type": "expr"
             }
@@ -350,7 +439,6 @@
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
             {
-              "disabled": false,
               "viewParams": {
                 "icon": "material/info",
                 "myIndex": 4,
@@ -362,7 +450,6 @@
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
             {
-              "disabled": false,
               "viewParams": {
                 "icon": "material/info",
                 "myIndex": 5,
@@ -374,7 +461,6 @@
               "viewPath": "Exchange/HistoryMigration/Templates/tab"
             },
             {
-              "disabled": false,
               "viewParams": {
                 "icon": "material/info",
                 "myIndex": 6,

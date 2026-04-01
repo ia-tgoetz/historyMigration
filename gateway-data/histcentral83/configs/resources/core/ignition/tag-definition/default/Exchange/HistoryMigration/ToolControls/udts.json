@@ -1,11 +1,11 @@
 [
   {
-    "name": "NativeMigrator",
+    "name": "CrossDBMigrator",
     "typeId": "Exchange/HistoryMigration/ToolControl",
     "tagType": "UdtInstance"
   },
   {
-    "name": "CsvMigrator",
+    "name": "NativeMigrator",
     "typeId": "Exchange/HistoryMigration/ToolControl",
     "tagType": "UdtInstance"
   },
@@ -15,7 +15,7 @@
     "tagType": "UdtInstance"
   },
   {
-    "name": "CrossDBMigrator",
+    "name": "InternalMigrator",
     "typeId": "Exchange/HistoryMigration/ToolControl",
     "tagType": "UdtInstance"
   },
@@ -25,7 +25,7 @@
     "tagType": "UdtInstance"
   },
   {
-    "name": "InternalMigrator",
+    "name": "CsvMigrator",
     "typeId": "Exchange/HistoryMigration/ToolControl",
     "tagType": "UdtInstance"
   }
