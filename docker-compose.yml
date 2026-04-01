@@ -41,6 +41,7 @@ services:
       # Ignition data
       - ./gateway-data/histcentral83/projects:/usr/local/bin/ignition/data/projects
       - ./gateway-data/histcentral83/configs:/usr/local/bin/ignition/data/config
+      # - ./gateway-data/histcentral83/data/gateway.xml:/usr/local/bin/ignition/data/gateway.xml
       - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
       - histcentral83data:/usr/local/bin/ignition/data
     labels:

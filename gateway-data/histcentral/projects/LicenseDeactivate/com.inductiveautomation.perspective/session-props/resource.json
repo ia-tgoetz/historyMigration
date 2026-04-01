@@ -1,0 +1,16 @@
+{
+  "scope": "G",
+  "version": 1,
+  "restricted": false,
+  "overridable": true,
+  "files": [
+    "props.json"
+  ],
+  "attributes": {
+    "lastModification": {
+      "actor": "admin",
+      "timestamp": "2026-04-01T13:01:14Z"
+    },
+    "lastModificationSignature": "7b84438de8501221fe53d384220c3f8b35bf00b9448f045451435342275fc6e5"
+  }
+}

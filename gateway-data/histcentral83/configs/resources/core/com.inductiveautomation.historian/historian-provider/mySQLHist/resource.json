@@ -10,10 +10,10 @@
   "attributes": {
     "lastModification": {
       "actor": "admin",
-      "timestamp": "2026-03-31T17:50:03Z"
+      "timestamp": "2026-04-01T17:34:45Z"
     },
     "uuid": "d944bfa3-7e6c-41a9-957d-0389f48473c1",
-    "lastModificationSignature": "237bb511775e709b5dd3e297119e1fd4c792e2dfde404b4993e9851047889de1",
-    "enabled": true
+    "lastModificationSignature": "0389ee1149d8ec6eda299d8c54e9103776af8d514dde0a8020756740e676a5ac",
+    "enabled": false
   }
 }

@@ -1,0 +1,9 @@
+[
+  {
+    "valueSource": "memory",
+    "dataType": "Boolean",
+    "name": "benchmarkingEnabled",
+    "defaultValue": true,
+    "tagType": "AtomicTag"
+  }
+]

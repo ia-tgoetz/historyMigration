@@ -11,13 +11,55 @@ import csv
 import system
 import java.lang.Exception as JavaException
 
+
+
 BENCHMARKING={
-	"enabled":True,
 	"storageDB": "sqliteBenchMark"
 	}
+
+
 	
 DEFAULTPROVIDER="default"
 CONFIGUREDTOOLS=["InternalMigrator", "CrossDBMigrator", "CsvMigrator", "SqlToNative", "NativeMigrator", "VirtualMigrator"]
+
+def checkBenchMarkStatus(status=False):
+	msg="Errors"
+	validDB=system.db.getConnectionInfo("sqliteBenchMark").getRowCount()==1
+	if not validDB:
+		msg+="\nDatabase not configured"
+	
+	validTable=False
+	
+	
+	
+	if validDB:
+		query = "SELECT name FROM sqlite_master WHERE type='table' AND name=?;"
+		
+		# Run the query against your SQLite database connection
+		result = system.db.runPrepQuery(query, ["migration_audit_log"], "sqliteBenchMark")
+		
+		# If the row count is greater than 0, the table is there!
+		if result.getRowCount() > 0:
+			validTable=True
+		else:
+			msg+="\nDatabase Table not configured"
+	tagExists=system.tag.exists("[default]Exchange/HistoryMigration/benchmarkingEnabled")
+	if not tagExists:
+		msg+="\nbenchmarkingEnabled Tag not configured"
+	benchmarkingEnabled=False
+	
+	if tagExists:
+		benchmarkingEnabled=system.tag.readBlocking(["[default]Exchange/HistoryMigration/benchmarkingEnabled"])[0].value
+		if not benchmarkingEnabled:
+			msg+="\nBenchmarking currently set to disabled"
+	if status==True:
+		return msg
+	else:
+		return validDB and validTable and tagExists and benchmarkingEnabled
+
+
+
+
 
 def createMigrationTable():
 	version=str(system.util.getVersion())[:3]
@@ -27,28 +69,23 @@ def createMigrationTable():
 	project=system.util.getProjectName()
 	if version=="8.1":
 		system.db.runNamedQuery(path=path, parameters=parameters, project=project)
-		return "historyMigration Table Setup"
+		return True
 	elif version=="8.3":
 		system.db.execUpdate(path=path, parameters=parameters, project=project)
-		return "historyMigration Table Setup"
-	return "historyMigration Table Failed"
+		return True
+	return False
 
 def setupAuditDB():
 	logger = system.util.getLogger("exchange.historyMigration.AuditLog")
 	jdbcDriver="SQLite"
 	name=BENCHMARKING['storageDB']
-	if name not in [row["Name"] for row in system.dataset.toPyDataSet(system.db.getConnections())] and BENCHMARKING['enabled']:
+	tableCreated=False
+	if name not in [row["Name"] for row in system.dataset.toPyDataSet(system.db.getConnections())]:
 		connectUrl="jdbc:sqlite:${data}/sqliteBenchMark.db"
 		system.db.addDatasource(jdbcDriver=jdbcDriver, name=name, description="auditLogForMigrationTool", connectUrl=connectUrl)
 		logger.debug("Audit DB Connected")
-		exchange.historyMigration.Migrate.createMigrationTable()
-	else:
-		if not BENCHMARKING['enabled']:
-			return "Audit Disabled"
-			logger.debug("Audit Disabled")
-		else:
-			logger.debug("Audit Already DB Setup")
-			return "Audit Already DB Setup"
+		tableCreated= exchange.historyMigration.Migrate.createMigrationTable()
+	return tableCreated
 		
 # =============================================================================
 # UDT, TAG INITIALIZATION, & METRIC CONTROLS (Exchange Style Guide Compliant)
@@ -119,12 +156,25 @@ def setup_control_tags(provider= DEFAULTPROVIDER ):
 		instance_defs.append({
 			"name": tool,
 			"tagType": "UdtInstance",
-			"typeId": "Exchange/HistoryMigration/ToolControl" 
+			"typeId": "Exchange/HistoryMigration/ToolControl" ,
 		})
 
 	system.tag.configure(instances_base_path, instance_defs, "m")
 	logger.debug("History Migration control tags successfully verified/created at: {}".format(instances_base_path))
-
+	# ========================================================
+	# 3. BUILD THE GLOBAL BENCHMARKING TAG (Outside the UDT)
+	# ========================================================
+	global_base_path = "[{}]Exchange/HistoryMigration".format(provider)
+	benchmark_tag_def = {
+		"name": "benchmarkingEnabled",
+		"tagType": "AtomicTag",
+		"valueSource": "memory",
+		"dataType": "Boolean",
+		"value": True
+	}
+	
+	# Merge the standalone tag into the parent folder
+	system.tag.configure(global_base_path, [benchmark_tag_def], "m")
 
 def reset_tool_metrics(tool_name, provider=DEFAULTPROVIDER):
 	logger = system.util.getLogger("exchange.historyMigration.ResetMetrics")
@@ -494,7 +544,7 @@ class InternalMigrator(BaseMigrator):
 			raise ve
 
 		self._update_metadata(tag_map_list)
-		if BENCHMARKING['enabled']:
+		if checkBenchMarkStatus():
 		# --- AUDIT LOGGING ---
 			try:
 				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
@@ -628,7 +678,7 @@ class CrossDBMigrator(BaseMigrator):
 		self._migrate_annotations(tag_map_list)
 		self._update_metadata(tag_map_list, db_override=self.tgt_db)
 		
-		if BENCHMARKING['enabled']:
+		if checkBenchMarkStatus():
 			# --- AUDIT LOGGING ---
 			try:
 				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
@@ -737,7 +787,7 @@ class CsvMigrator(BaseMigrator):
 					os.remove(self.source_filepath) 
 				except: pass
 
-			if BENCHMARKING['enabled']:
+			if checkBenchMarkStatus():
 		# --- AUDIT LOGGING ---
 				try:
 					# Grab the JSON config
@@ -984,7 +1034,7 @@ class SqlToHistorianMigrator(BaseMigrator):
 
 		self._migrate_annotations_to_historian(tag_map_list, self.history_provider, self.tag_provider, self.gateway_name, self.is_v83_or_newer)
 		
-		if BENCHMARKING['enabled']:
+		if checkBenchMarkStatus():
 			# --- AUDIT LOGGING ---
 			try:
 				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
@@ -1209,7 +1259,7 @@ class NativeToAnywhereMigrator(BaseMigrator):
 				system.tag.writeBlocking([bookmark_tag, base_tag + "TotalRows"], [curr_start, success_count])
 			raise ve
 
-		if BENCHMARKING['enabled']:
+		if checkBenchMarkStatus():
 		# --- AUDIT LOGGING ---
 			try:
 				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value
@@ -1298,7 +1348,7 @@ class CoreHistorianVirtualMigrator(BaseMigrator):
 			# ==========================================
 			system.tag.writeBlocking([base_tag + "CurrentTagIndex", base_tag + "TotalRows"], [tag_index, success_count])
 			raise ve
-		if BENCHMARKING['enabled']:
+		if checkBenchMarkStatus():
 		# --- AUDIT LOGGING ---
 			try:
 				config_val = system.tag.readBlocking([base_tag + "Config"])[0].value

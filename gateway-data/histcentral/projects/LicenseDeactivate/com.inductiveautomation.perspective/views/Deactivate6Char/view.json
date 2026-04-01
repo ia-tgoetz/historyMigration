@@ -1,0 +1,168 @@
+{
+  "custom": {
+    "CheckKeys": false
+  },
+  "params": {},
+  "propConfig": {
+    "custom.CheckKeys": {
+      "binding": {
+        "config": {
+          "expression": "now(1000)"
+        },
+        "transforms": [
+          {
+            "code": "\timport system\n\timport os\n\t\n\t# The relative path to the file on the Gateway server.\n\tfile_path \u003d \"./unactivation_message.txt\"\n\t\n\t# 1. Check if the file actually exists first\n\treturn os.path.exists(file_path)",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      },
+      "persistent": true
+    }
+  },
+  "props": {},
+  "root": {
+    "children": [
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "    import subprocess\n    import system\n    \n    try:\n        # The -u flag tells gwcmd to unactivate the license AND hit the IA servers\n        # Update this path if Ignition is installed on a different drive\n        path \u003d \"./gwcmd.sh\"\n        \n        # Popen runs this in the background so it doesn\u0027t freeze your Perspective session\n        subprocess.Popen([path, \u0027-u\u0027])\n        system.perspective.print(\"SUCCESS: gwcmd triggered.\")\n    except Exception as e:\n        system.perspective.print(\"Error firing gwcmd: \" + str(e))"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Release 6-Char Key"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "props": {
+          "text": "Release 6-Char License"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "custom": {
+          "key": true
+        },
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "    import system\n    import os\n    \n    # The relative path to the file on the Gateway server.\n    file_path \u003d \"./unactivation_message.txt\"\n    \n    # 1. Check if the file actually exists first\n    if os.path.exists(file_path):\n        try:\n            # 2. Read the file as bytes\n            file_bytes \u003d system.file.readFileAsBytes(file_path)\n            \n            # 3. Push the file to the user\u0027s browser for download\n            system.perspective.download(\"unactivation_message.txt\", file_bytes)\n            \n            system.perspective.print(\"Success: Download triggered.\")\n            \n        except Exception as e:\n            import traceback\n            system.perspective.print(\"File found, but failed to download: \" + traceback.format_exc())\n    else:\n        # 4. If it\u0027s not there, print the absolute path it tried to check\n        absolute_path \u003d os.path.abspath(file_path)\n        system.perspective.print(\"Error: File not found. The Gateway looked here: \" + absolute_path)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "DownloadFile"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.CheckKeys}"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "text": "Download Deactivation File"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "custom": {
+          "key": true
+        },
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "    import os\n    import system\n    \n    file_path \u003d \"./unactivation_message.txt\"\n    \n    # 1. Check if the file exists\n    if os.path.exists(file_path):\n        try:\n            # 2. Delete the file\n            os.remove(file_path)\n            system.perspective.print(\"Success: Deleted unactivation_message.txt\")\n        except Exception as e:\n            system.perspective.print(\"Error deleting file: \" + str(e))\n    else:\n        system.perspective.print(\"File not found, nothing to delete.\")"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "DeleteFile"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.CheckKeys}"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "text": "Delete Deactivation File"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "custom": {
+          "key": true
+        },
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "newTab": true,
+                "url": "https://inductiveautomation.com/support/activation"
+              },
+              "scope": "C",
+              "type": "nav"
+            }
+          }
+        },
+        "meta": {
+          "name": "Navigate"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.CheckKeys}"
+              },
+              "enabled": false,
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "text": "Navigate to Deactivateion URL"
+        },
+        "type": "ia.input.button"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "type": "ia.container.flex"
+  }
+}

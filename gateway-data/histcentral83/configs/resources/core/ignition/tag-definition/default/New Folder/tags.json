@@ -9,7 +9,7 @@
     "historicalDeadbandStyle": "Auto",
     "tagType": "AtomicTag",
     "dataType": "Float8",
-    "historyProvider": "MyCore",
+    "historyProvider": "mssqlHist",
     "historyMaxAgeUnits": "HOUR",
     "name": "RandomDouble0",
     "historyEnabled": false,

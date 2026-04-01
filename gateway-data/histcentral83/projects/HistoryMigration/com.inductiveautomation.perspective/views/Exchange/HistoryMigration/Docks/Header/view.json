@@ -1,6 +1,7 @@
 {
   "custom": {
     "dbSetupStatus": 1,
+    "key": true,
     "tagsSetup": {
       "errors": "Setup Valid",
       "status": true,
@@ -46,6 +47,21 @@
         "transforms": [
           {
             "code": "\t#Check if UDT Definition Exists\n\treturn system.db.getConnectionInfo(\"sqliteBenchMark\").getRowCount()",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.key": {
+      "binding": {
+        "config": {
+          "expression": ""
+        },
+        "transforms": [
+          {
+            "code": "\treturn exchange.historyMigration.Migrate.checkBenchMarkStatus()",
             "type": "script"
           }
         ],

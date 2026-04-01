@@ -3,7 +3,7 @@
   "params": {},
   "props": {
     "defaultSize": {
-      "height": 182,
+      "height": 251,
       "width": 397
     }
   },
@@ -147,6 +147,37 @@
           "text": "Un-Retire Tags"
         },
         "type": "ia.input.button"
+      },
+      {
+        "meta": {
+          "name": "ToggleSwitch"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.selected": {
+            "binding": {
+              "config": {
+                "bidirectional": true,
+                "fallbackDelay": 2.5,
+                "mode": "direct",
+                "publishInitial": false,
+                "tagPath": "[default]Exchange/HistoryMigration/benchmarkingEnabled"
+              },
+              "type": "tag"
+            }
+          }
+        },
+        "props": {
+          "label": {
+            "text": "Turn on Benchmark Logs"
+          },
+          "style": {
+            "padding": "4px"
+          }
+        },
+        "type": "ia.input.toggle-switch"
       }
     ],
     "meta": {
