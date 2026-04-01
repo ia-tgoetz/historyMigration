@@ -1,0 +1,277 @@
+{
+  "custom": {
+    "historyPathElements": {}
+  },
+  "params": {},
+  "propConfig": {
+    "custom.historyPathElements": {
+      "persistent": true
+    },
+    "custom.historyPathElements.histprov": {
+      "binding": {
+        "config": {
+          "path": "/root/histprov.props.value"
+        },
+        "type": "property"
+      }
+    },
+    "custom.historyPathElements.prov": {
+      "binding": {
+        "config": {
+          "path": "/root/TagSelection/prov.props.value"
+        },
+        "type": "property"
+      }
+    },
+    "custom.historyPathElements.sys": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "direct",
+          "tagPath": "[System]Gateway/SystemName"
+        },
+        "type": "tag"
+      }
+    },
+    "custom.historyPathElements.tag": {
+      "binding": {
+        "config": {
+          "path": "/root/TagSelection/TagSelector/TagBrowseTree.props.selection.values"
+        },
+        "type": "property"
+      }
+    },
+    "custom.historyPathElements.value": {
+      "binding": {
+        "config": {
+          "path": "/root/NumericEntryField.props.value"
+        },
+        "type": "property"
+      }
+    }
+  },
+  "props": {},
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "prov"
+            },
+            "position": {
+              "basis": "36px"
+            },
+            "propConfig": {
+              "custom.tagProviders": {
+                "binding": {
+                  "config": {
+                    "expression": "1"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tprovidersRaw\u003dsystem.tag.browse(\"\")\n\tproviders\u003d[]\n\tfor x in providersRaw:\n\t\tproviders.append(x[\u0027fullPath\u0027])\n\treturn providers",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "expr"
+                }
+              },
+              "props.options": {
+                "binding": {
+                  "config": {
+                    "path": "this.custom.tagProviders"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\toptions\u003d[]\n\tfor prov in value:\n\t\toptions.append({\n\t\t  \"value\": prov,\n\t\t  \"label\": prov\n\t\t})\n\treturn options",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "placeholder": {
+                "text": "Select Tag Provider..."
+              },
+              "style": {
+                "margin": "2px"
+              },
+              "value": "[default]"
+            },
+            "type": "ia.input.dropdown"
+          },
+          {
+            "children": [
+              {
+                "meta": {
+                  "name": "TagBrowseTree"
+                },
+                "position": {
+                  "basis": "235px",
+                  "grow": 1
+                },
+                "propConfig": {
+                  "props.root.path": {
+                    "binding": {
+                      "config": {
+                        "path": ".../Dropdown.props.value"
+                      },
+                      "type": "property"
+                    }
+                  }
+                },
+                "props": {
+                  "filter": {
+                    "enabled": true
+                  },
+                  "root": {},
+                  "selection": {
+                    "mode": "single",
+                    "values": [
+                      "[default]RandomDouble0"
+                    ]
+                  }
+                },
+                "type": "ia.display.tag-browse-tree"
+              },
+              {
+                "custom": {
+                  "style": "\u003cstyle\u003e\n.ia_treeComponent__node{\n    font-size: 0.75rem;\n    line-height: 1rem;\n    color: blue;\n}\n.ia_treeComponent__node--selected {\n    background-color: var(--neutral-50);\n    color: var(--success);\n    font-weight: 700;\n}\n\u003c/style\u003e"
+                },
+                "meta": {
+                  "name": "Markdown",
+                  "visible": false
+                },
+                "position": {
+                  "basis": "200px",
+                  "display": false
+                },
+                "propConfig": {
+                  "props.source": {
+                    "binding": {
+                      "config": {
+                        "path": ""
+                      },
+                      "enabled": false,
+                      "transforms": [
+                        {
+                          "code": "#\t# Logic to determine colors\n#\tselected_color \u003d \"#00FF00\" if value \u003e 50 else \"#FFA500\"\n#\tnormal_color \u003d \"red\"\n#\t\n#\t# Return a raw \u003cstyle\u003e block\n\treturn \"\"\"\n\t\u003cstyle\u003e\n\t    .ia_treeComponent__node { color: BLUE !important; }\n\t    .ia_treeComponent__node--selected { color: RED !important; }\n\t\u003c/style\u003e\n\t\"\"\"",
+                          "type": "script"
+                        }
+                      ],
+                      "type": "property"
+                    }
+                  }
+                },
+                "props": {
+                  "markdown": {
+                    "escapeHtml": false
+                  },
+                  "source": ""
+                },
+                "type": "ia.display.markdown"
+              }
+            ],
+            "meta": {
+              "name": "TagSelector"
+            },
+            "position": {
+              "basis": "200px",
+              "grow": 1
+            },
+            "props": {
+              "direction": "column",
+              "style": {
+                "margin": "2px"
+              }
+            },
+            "type": "ia.container.flex"
+          }
+        ],
+        "meta": {
+          "name": "TagSelection"
+        },
+        "position": {
+          "basis": "283px",
+          "grow": 1
+        },
+        "props": {
+          "direction": "column"
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "meta": {
+          "name": "histprov"
+        },
+        "position": {
+          "basis": "36px"
+        },
+        "propConfig": {
+          "props.options": {
+            "binding": {
+              "config": {
+                "expression": "1"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn scripts.get83HistoryProviders(enabled\u003dTrue, asDict\u003dTrue, isCore\u003dTrue, isSQL\u003dTrue, addEmpty\u003dFalse)",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "value": "Core2"
+        },
+        "type": "ia.input.dropdown"
+      },
+      {
+        "meta": {
+          "name": "NumericEntryField"
+        },
+        "position": {
+          "basis": "32px"
+        },
+        "props": {
+          "align": "left",
+          "placeholder": "Send this value....",
+          "value": 55
+        },
+        "type": "ia.input.numeric-entry-field"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\thistoryPathElements\u003dself.view.custom.historyPathElements\n\thistprov\u003dhistoryPathElements[\u0027histprov\u0027]\n\tsys\u003dhistoryPathElements[\u0027sys\u0027]\n\tprov\u003dhistoryPathElements[\u0027prov\u0027].strip(\u0027[\u0027).strip(\u0027]\u0027)\n\ttag\u003dhistoryPathElements[\u0027tag\u0027][0].strip(historyPathElements[\u0027prov\u0027])\n\tpath\u003d\"histprov:{histprov}:/sys:{sys}:/prov:{prov}:/tag:{tag}\".format(histprov\u003dhistprov,sys\u003dsys,prov\u003dprov,tag\u003dtag)\n\tsystem.perspective.print(path)\n\t\n\t\n\tpaths \u003d [path]\n\tvalues \u003d [historyPathElements[\u0027value\u0027]]\n\ttimestamps \u003d [system.date.now()]\n\tqualities \u003d [192]\n\t\n\tlistOfQualityCodes \u003d system.historian.storeDataPoints(paths, values, timestamps, qualities)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "type": "ia.input.button"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "type": "ia.container.flex"
+  }
+}

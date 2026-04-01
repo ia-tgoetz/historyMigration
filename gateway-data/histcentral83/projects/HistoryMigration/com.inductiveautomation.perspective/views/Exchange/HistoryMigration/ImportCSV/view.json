@@ -7,7 +7,6 @@
       "delete_source_file": false,
       "selectCustomGateway": false,
       "selected_tz": "+0000",
-      "source_csv": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv",
       "tagBrowseSelection": [],
       "tagConfig": {
         "dataType": "Float8",
@@ -76,6 +75,14 @@
       "binding": {
         "config": {
           "path": "/root/GetHistoryPath.props.params.selectedHistProvider"
+        },
+        "type": "property"
+      }
+    },
+    "custom.migratorInfo.source_csv": {
+      "binding": {
+        "config": {
+          "path": "/root/CSVLocation.props.text"
         },
         "type": "property"
       }

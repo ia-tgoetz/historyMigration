@@ -84,7 +84,15 @@ def setupAuditDB():
 		connectUrl="jdbc:sqlite:${data}/sqliteBenchMark.db"
 		system.db.addDatasource(jdbcDriver=jdbcDriver, name=name, description="auditLogForMigrationTool", connectUrl=connectUrl)
 		logger.debug("Audit DB Connected")
+	
+	query = "SELECT name FROM sqlite_master WHERE type='table' AND name=?;"
+	# Run the query against your SQLite database connection
+	result = system.db.runPrepQuery(query, ["migration_audit_log"], name)
+	if result.getRowCount() > 0:
+		tableCreated=False
+	else:
 		tableCreated= exchange.historyMigration.Migrate.createMigrationTable()
+		tableCreated=True
 	return tableCreated
 		
 # =============================================================================

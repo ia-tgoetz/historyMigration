@@ -1,0 +1,94 @@
+{
+  "custom": {},
+  "params": {},
+  "props": {},
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "pointCount"
+        },
+        "position": {
+          "basis": "32px"
+        },
+        "props": {
+          "align": "left",
+          "format": "0,0",
+          "inputBounds": {
+            "minimum": 0
+          },
+          "placeholder": "Number of CSV Rows...",
+          "value": 10000000
+        },
+        "type": "ia.input.numeric-entry-field"
+      },
+      {
+        "meta": {
+          "name": "directory"
+        },
+        "position": {
+          "basis": "32px"
+        },
+        "props": {
+          "placeholder": "Save Directory...",
+          "text": "./data/CSVRAWData"
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tself.getSibling(\"Label\").props.text\u003d\"Running\"\n\tnum_points\u003dself.getSibling(\"pointCount\").props.value\n\tdirectory_path\u003dself.getSibling(\"directory\").props.text\n\tmessage\u003dself.parent.generate_mock_csv(num_points, directory_path, interval_seconds\u003d1)\n\tself.getSibling(\"Label\").props.text\u003dmessage"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button"
+        },
+        "position": {
+          "basis": "34px"
+        },
+        "props": {
+          "text": "GenerateCSV"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "meta": {
+          "name": "Label"
+        },
+        "props": {
+          "text": "Successfully generated 10000000 points in \u0027./data/CSVRAWData/10000000_points_2026-04-01.csv\u0027 going backward in time."
+        },
+        "type": "ia.display.label"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column"
+    },
+    "scripts": {
+      "customMethods": [
+        {
+          "name": "generate_mock_csv",
+          "params": [
+            "num_points",
+            "directory_path",
+            "interval_seconds\u003d5"
+          ],
+          "script": "\timport csv\n\timport random\n\timport os\n\tfrom datetime import datetime, timedelta\n\t\"\"\"\n\tGenerates a CSV file with mock data starting NOW and stepping backward in time.\n\tThe filename is dynamically generated based on the number of points and today\u0027s date.\n\t\"\"\"\n\t# 1. Capture the exact current moment\n\tcurrent_time \u003d datetime.now()\n\t\n\t# 2. Generate the dynamic filename (e.g., \"100_points_2026-04-01.csv\")\n\ttoday_str \u003d current_time.strftime(\"%Y-%m-%d\")\n\tfilename \u003d \"{}_points_{}.csv\".format(num_points, today_str)\n\t\n\t# Safely join the directory path and the new filename\n\tfile_path \u003d os.path.join(directory_path, filename)\n\t\n\t# 3. Create the directory if it doesn\u0027t exist yet\n\tif not os.path.exists(directory_path):\n\t\tos.makedirs(directory_path)\n\t\tprint(\"Created missing directories: {}\".format(directory_path))\n\t\t\n\t# 4. Open the CSV file (using \u0027wb\u0027 mode for Jython 2.7 compatibility)\n\twith open(file_path, mode\u003d\u0027wb\u0027) as file:\n\t\twriter \u003d csv.writer(file)\n\t\t\n\t\t# Write the header row\n\t\twriter.writerow([\u0027DATE\u0027, \u0027TIME\u0027, \u0027VALUES\u0027])\n\t\t\n\t\tfor _ in range(num_points):\n\t\t\t# Format Date strictly as m/d/yyyy (no leading zeros)\n\t\t\tdate_str \u003d \"{}/{}/{}\".format(current_time.month, current_time.day, current_time.year)\n\t\t\t\n\t\t\t# Format Time as HH:MM:SS.000\n\t\t\ttime_str \u003d current_time.strftime(\"%H:%M:%S.000\")\n\t\t\t\n\t\t\t# Generate a random float between 50.00 and 55.00\n\t\t\trandom_val \u003d round(random.uniform(50.0, 55.0), 2)\n\t\t\t\n\t\t\t# Write the row to the CSV\n\t\t\twriter.writerow([date_str, time_str, random_val])\n\t\t\t\n\t\t\t# DECREMENT the timestamp for the next row (step into the past)\n\t\t\tcurrent_time -\u003d timedelta(seconds\u003dinterval_seconds)\n\t\t\t\n\treturn (\"Successfully generated {} points in \u0027{}\u0027 going backward in time.\".format(num_points, file_path))"
+        }
+      ],
+      "extensionFunctions": null,
+      "messageHandlers": []
+    },
+    "type": "ia.container.flex"
+  }
+}

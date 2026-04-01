@@ -149,6 +149,32 @@
         "type": "ia.input.button"
       },
       {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "script": "\texchange.historyMigration.Migrate.setupAuditDB()"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_3"
+        },
+        "position": {
+          "basis": "50px"
+        },
+        "props": {
+          "style": {
+            "margin": "4px"
+          },
+          "text": "Setup Logging DB"
+        },
+        "type": "ia.input.button"
+      },
+      {
         "meta": {
           "name": "ToggleSwitch"
         },
