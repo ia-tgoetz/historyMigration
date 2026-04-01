@@ -117,7 +117,7 @@
                   "props.root.path": {
                     "binding": {
                       "config": {
-                        "path": ".../Dropdown.props.value"
+                        "path": ".../prov.props.value"
                       },
                       "type": "property"
                     }
@@ -227,7 +227,7 @@
           }
         },
         "props": {
-          "value": "Core2"
+          "value": "tsHist"
         },
         "type": "ia.input.dropdown"
       },
