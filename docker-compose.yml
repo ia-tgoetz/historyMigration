@@ -7,7 +7,7 @@ services:
     volumes:
       # Ignition data
       - ignhist81data:/usr/local/bin/ignition/data
-      - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
+      - histcentral81-projects:/usr/local/bin/ignition/data/projects
       - extraData:/usr/local/bin/ignition/data/CSVRAWData
     labels:
       - traefik.enable=true
