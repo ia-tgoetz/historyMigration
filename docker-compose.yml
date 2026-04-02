@@ -7,8 +7,8 @@ services:
     volumes:
       # Ignition data
       - ignhist81data:/usr/local/bin/ignition/data
-      - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
-      - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
+      - histcentral81-projects:/usr/local/bin/ignition/data/projects
+      - extraData:/usr/local/bin/ignition/data/CSVRAWData
     labels:
       - traefik.enable=true
       - traefik.hostname=${IGN_HOSTNAME}
@@ -39,11 +39,11 @@ services:
     user: 0:0
     volumes:
       # Ignition data
-      - ./gateway-data/histcentral83/projects:/usr/local/bin/ignition/data/projects
-      - ./gateway-data/histcentral83/configs:/usr/local/bin/ignition/data/config
-      # - ./gateway-data/histcentral83/data/gateway.xml:/usr/local/bin/ignition/data/gateway.xml
-      - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
       - histcentral83data:/usr/local/bin/ignition/data
+      - histcentral83-projects:/usr/local/bin/ignition/data/projects
+      - histcentral83-configs:/usr/local/bin/ignition/data/config
+      - extraData:/usr/local/bin/ignition/data/CSVRAWData
+
     labels:
       - traefik.enable=true
       - traefik.hostname=${IGN83_HOSTNAME}
@@ -257,3 +257,27 @@ volumes:
   mariaData:
   oracleData:
   tsData:
+  histcentral83-projects:
+    driver: local
+    driver_opts:
+      type: none
+      device: gateway-data/histcentral83/projects
+      o: bind
+  histcentral81-projects:
+    driver: local
+    driver_opts:
+      type: none
+      device: gateway-data/histcentral81/projects
+      o: bind
+  histcentral83-configs:
+    driver: local
+    driver_opts:
+      type: none
+      device: gateway-data/histcentral83/configs
+      o: bind
+  extraData:
+    driver: local
+    driver_opts:
+      type: none
+      device: extraData
+      o: bind
