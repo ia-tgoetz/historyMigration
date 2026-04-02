@@ -8,7 +8,7 @@ services:
       # Ignition data
       - ignhist81data:/usr/local/bin/ignition/data
       - histcentral81-projects:/usr/local/bin/ignition/data/projects
-      - extraData:/usr/local/bin/ignition/data/CSVRAWData
+      - extraData:/usr/local/bin/ignition/data/
     labels:
       - traefik.enable=true
       - traefik.hostname=${IGN_HOSTNAME}
@@ -42,7 +42,7 @@ services:
       - histcentral83data:/usr/local/bin/ignition/data
       - histcentral83-projects:/usr/local/bin/ignition/data/projects
       - histcentral83-configs:/usr/local/bin/ignition/data/config
-      - extraData:/usr/local/bin/ignition/data/CSVRAWData
+      - extraData:/usr/local/bin/ignition/data/
 
     labels:
       - traefik.enable=true
