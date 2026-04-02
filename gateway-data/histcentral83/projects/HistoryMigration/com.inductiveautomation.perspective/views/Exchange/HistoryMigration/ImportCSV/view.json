@@ -82,7 +82,7 @@
     "custom.migratorInfo.source_csv": {
       "binding": {
         "config": {
-          "path": "/root/CSVLocation.props.text"
+          "path": "/root/FlexContainer/CSVLocation.props.text"
         },
         "type": "property"
       }
@@ -150,32 +150,112 @@
   },
   "props": {
     "defaultSize": {
-      "height": 1448,
+      "height": 941,
       "width": 600
     }
   },
   "root": {
     "children": [
       {
-        "meta": {
-          "name": "CSVLocation",
-          "tooltip": {
-            "enabled": true,
-            "text": "The file must exist on the same server as the Gateway"
+        "children": [
+          {
+            "meta": {
+              "name": "CSVLocation",
+              "tooltip": {
+                "enabled": true,
+                "text": "The file must exist on the same server as the Gateway"
+              }
+            },
+            "position": {
+              "basis": "30px",
+              "grow": 1
+            },
+            "propConfig": {
+              "custom.parentFolder": {
+                "binding": {
+                  "config": {
+                    "path": "this.props.text"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\timport os\n\tfile_path \u003d value\n\treturn os.path.dirname(file_path)",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              },
+              "props.style.color": {
+                "binding": {
+                  "config": {
+                    "path": "this.props.text"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\tif value[-3:].lower()!\u003d\"csv\":\n\t\treturn \"--error\"\n\treturn \"\"",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "placeholder": "CVS File Location...",
+              "style": {
+                "margin": "4px"
+              }
+            },
+            "type": "ia.input.text-field"
+          },
+          {
+            "events": {
+              "dom": {
+                "onClick": {
+                  "config": {
+                    "draggable": true,
+                    "id": "fileBrowse",
+                    "modal": true,
+                    "overlayDismiss": true,
+                    "resizable": true,
+                    "showCloseIcon": true,
+                    "title": "Browse For Files",
+                    "type": "open",
+                    "viewParams": {
+                      "originPath": "{/root/FlexContainer/CSVLocation.custom.parentFolder}"
+                    },
+                    "viewPath": "Exchange/HistoryMigration/Templates/FileBrowser/Main",
+                    "viewportBound": false
+                  },
+                  "scope": "C",
+                  "type": "popup"
+                }
+              }
+            },
+            "meta": {
+              "name": "Icon"
+            },
+            "position": {
+              "basis": "30px"
+            },
+            "props": {
+              "path": "material/open_in_new",
+              "style": {
+                "cursor": "pointer",
+                "margin": "4px"
+              }
+            },
+            "type": "ia.display.icon"
           }
+        ],
+        "meta": {
+          "name": "FlexContainer"
         },
         "position": {
-          "basis": "30px",
+          "basis": "38px",
           "shrink": 0
         },
-        "props": {
-          "placeholder": "CVS File Location...",
-          "style": {
-            "margin": "4px"
-          },
-          "text": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv"
-        },
-        "type": "ia.input.text-field"
+        "type": "ia.container.flex"
       },
       {
         "meta": {
@@ -621,6 +701,7 @@
               "config": {
                 "struct": {
                   "configTag": "{view.custom.toolInfo.udtValues.Config}",
+                  "fileSource": "{../FlexContainer/CSVLocation.props.text}",
                   "migrator": "{view.custom.migratorInfo}",
                   "paused": "{view.custom.toolInfo.udtValues.Pause}"
                 },
@@ -628,7 +709,7 @@
               },
               "transforms": [
                 {
-                  "code": "\t# \u0027value\u0027 is your migratorInfo dictionary\n\tif value[\u0027paused\u0027] and len(value[\u0027configTag\u0027].keys())\u003e0:\n\t\treturn True\n\telse:\n\t\tinfo \u003d value[\u0027migrator\u0027]\n\t\n\t\tif not info:\n\t\t\treturn False\n\t\t\n\t\t# --- 1. Core Variables Must Not Be Empty ---\n\t\tsource_csv \u003d info.get(\u0027source_csv\u0027, \u0027\u0027)\n\t\thistory_prov \u003d info.get(\u0027history_prov\u0027, \u0027\u0027)\n\t\ttag_prov \u003d info.get(\u0027tag_prov\u0027, \u0027\u0027)\n\t\tselected_tz \u003d info.get(\u0027selected_tz\u0027, \u0027\u0027)\n\t\t\n\t\tcore_valid \u003d bool(source_csv and history_prov and tag_prov and selected_tz)\n\t\t# --- 2. Gateway Logic Must Be Satisfied ---\n\t\tgateway \u003d info.get(\u0027gateway\u0027, \u0027\u0027)\n\t\t\n\t\tgateway_valid \u003d bool(gateway)\n\t\t\t\n\t\t# --- 3. Tag Path Logic Must Resolve to a Valid Destination ---\n\t\ttag_selection \u003d info.get(\u0027tagBrowseSelection\u0027, [])\n\t\tcustom_path \u003d info.get(\u0027customPath\u0027, \u0027\u0027)\n\t\t\n\t\t# Safely get the nested tagConfig dictionary\n\t\ttag_path \u003d info.get(\u0027tag_path\u0027, False)\n\t\t\n\t\tpath_valid \u003d bool(tag_path)\n\t\t\t\n\t\t# --- 4. Final Evaluation ---\n\t\t# The button is enabled (True) only if ALL conditions are met\n\t\treturn core_valid and gateway_valid and path_valid\n\treturn False",
+                  "code": "\t# \u0027value\u0027 is your migratorInfo dictionary\n\tif value[\u0027paused\u0027] and len(value[\u0027configTag\u0027].keys())\u003e0:\n\t\treturn True\n\telse:\n\t\tinfo \u003d value[\u0027migrator\u0027]\n\t\n\t\tif not info:\n\t\t\treturn False\n\t\t\n\t\t# --- 1. Core Variables Must Not Be Empty ---\n\t\tsource_csv \u003d info.get(\u0027source_csv\u0027, \u0027\u0027)\n\t\thistory_prov \u003d info.get(\u0027history_prov\u0027, \u0027\u0027)\n\t\ttag_prov \u003d info.get(\u0027tag_prov\u0027, \u0027\u0027)\n\t\tselected_tz \u003d info.get(\u0027selected_tz\u0027, \u0027\u0027)\n\t\t\n\t\tcore_valid \u003d bool(source_csv and history_prov and tag_prov and selected_tz)\n\t\t# --- 2. Gateway Logic Must Be Satisfied ---\n\t\tgateway \u003d info.get(\u0027gateway\u0027, \u0027\u0027)\n\t\tisCSV\u003dvalue[\u0027fileSource\u0027][-3:].lower()\u003d\u003d\"csv\"\n\t\tgateway_valid \u003d bool(gateway)\n\t\t\t\n\t\t# --- 3. Tag Path Logic Must Resolve to a Valid Destination ---\n\t\ttag_selection \u003d info.get(\u0027tagBrowseSelection\u0027, [])\n\t\tcustom_path \u003d info.get(\u0027customPath\u0027, \u0027\u0027)\n\t\t\n\t\t# Safely get the nested tagConfig dictionary\n\t\ttag_path \u003d info.get(\u0027tag_path\u0027, False)\n\t\t\n\t\tpath_valid \u003d bool(tag_path)\n\t\t\t\n\t\t# --- 4. Final Evaluation ---\n\t\t# The button is enabled (True) only if ALL conditions are met\n\t\treturn core_valid and gateway_valid and path_valid and isCSV\n\treturn False",
                   "type": "script"
                 }
               ],
@@ -865,6 +946,13 @@
           "messageType": "CsvMigrationFinished",
           "pageScope": true,
           "script": "\texchange.historyMigration.Migrate.reset_tool_metrics(self.view.custom.toolInfo.tool)",
+          "sessionScope": false,
+          "viewScope": false
+        },
+        {
+          "messageType": "fileOpen",
+          "pageScope": true,
+          "script": "\tself.getChild(\"FlexContainer\").getChild(\"CSVLocation\").props.text\u003dpayload[\u0027path\u0027]",
           "sessionScope": false,
           "viewScope": false
         }

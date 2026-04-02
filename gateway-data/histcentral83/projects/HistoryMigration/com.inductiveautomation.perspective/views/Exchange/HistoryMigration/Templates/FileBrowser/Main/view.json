@@ -1,6 +1,25 @@
 {
   "custom": {},
-  "params": {},
+  "events": {
+    "system": {
+      "onStartup": {
+        "config": {
+          "script": "\tif self.params.originPath\u003d\u003d\"\" or self.params.originPath is None and self.params.originPath[-3:].lower()\u003d\u003d\"csv\":\n\t\timport os\n\t\t# os.sep automatically uses the correct slash for your operating system (\u0027\\\u0027 for Windows, \u0027/\u0027 for Linux)\n\t\troot_path \u003d os.path.abspath(os.sep)\n\t\tself.params.originPath\u003droot_path\n\t"
+        },
+        "scope": "G",
+        "type": "script"
+      }
+    }
+  },
+  "params": {
+    "originPath": "/"
+  },
+  "propConfig": {
+    "params.originPath": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
   "props": {
     "defaultSize": {
       "width": 591
@@ -39,6 +58,7 @@
             },
             "position": {
               "basis": "401px",
+              "display": false,
               "grow": 1
             },
             "propConfig": {
@@ -69,13 +89,14 @@
       },
       {
         "custom": {
-          "fileFilter": ""
+          "fileFilter": ".csv"
         },
         "meta": {
           "name": "rootFolder"
         },
         "position": {
-          "basis": "32px"
+          "basis": "32px",
+          "shrink": 0
         },
         "propConfig": {
           "custom.files": {
@@ -109,11 +130,18 @@
               ],
               "type": "property"
             }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.originPath"
+              },
+              "type": "property"
+            }
           }
         },
         "props": {
-          "placeholder": "BaseFolder....",
-          "text": "./data/CSVRAWData"
+          "placeholder": "BaseFolder...."
         },
         "type": "ia.input.text-field"
       },
@@ -136,7 +164,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tinstances\u003d[]\n\troot\u003dvalue[\u0027root\u0027]\n\tfolders\u003dvalue[\u0027folders\u0027]\n\tfor x in folders:\n\t\tinstances.append({\n\t\t\t  \"fullPath\": \"{}/{}\".format(root,x),\n\t\t\t  \"name\": x\n\t\t\t}\n\t\t)\n\treturn instances",
+                  "code": "\tinstances\u003d[]\n\troot\u003dstr(value[\u0027root\u0027])\n\tfolders\u003dvalue[\u0027folders\u0027]\n\tfor x in folders:\n\t\tinstances.append({\n\t\t\t  \"fullPath\": \"{}/{}\".format(root,x).replace(\"//\",\"/\"),\n\t\t\t  \"name\": x\n\t\t\t}\n\t\t)\n\treturn instances",
                   "type": "script"
                 }
               ],
@@ -221,7 +249,7 @@
         {
           "messageType": "fileOpen",
           "pageScope": true,
-          "script": "\t#system.perspective.sendMessage(\"fileOpen\", {\"path\":self.view.params.fullPath})\n\tfilePath\u003dpayload[\u0027path\u0027]\n\tsystem.perspective.print(filePath)\n\tsystem.perspective.openPopup(\"editor\", \"jsonEditor\", params\u003d{\"filePath\":filePath}, title\u003d\"JSON Editor\", viewportBound\u003dTrue)",
+          "script": "\t#system.perspective.sendMessage(\"fileOpen\", {\"path\":self.view.params.fullPath})\n\tfilePath\u003dpayload[\u0027path\u0027]\n",
           "sessionScope": false,
           "viewScope": false
         }
