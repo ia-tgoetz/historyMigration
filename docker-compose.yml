@@ -8,7 +8,7 @@ services:
       # Ignition data
       - ignhist81data:/usr/local/bin/ignition/data
       - ./gateway-data/histcentral/projects:/usr/local/bin/ignition/data/projects
-      - ./extraData/CSVRAWData:/usr/local/bin/ignition/data/CSVRAWData
+      - extraData:/usr/local/bin/ignition/data/CSVRAWData
     labels:
       - traefik.enable=true
       - traefik.hostname=${IGN_HOSTNAME}
@@ -42,7 +42,7 @@ services:
       - histcentral83data:/usr/local/bin/ignition/data
       - histcentral83-projects:/usr/local/bin/ignition/data/projects
       - histcentral83-configs:/usr/local/bin/ignition/data/config
-      - histcentral83-extraData:/usr/local/bin/ignition/data/CSVRAWData
+      - extraData:/usr/local/bin/ignition/data/CSVRAWData
 
     labels:
       - traefik.enable=true
@@ -263,15 +263,21 @@ volumes:
       type: none
       device: gateway-data/histcentral83/projects
       o: bind
+  histcentral81-projects:
+    driver: local
+    driver_opts:
+      type: none
+      device: gateway-data/histcentral81/projects
+      o: bind
   histcentral83-configs:
     driver: local
     driver_opts:
       type: none
       device: gateway-data/histcentral83/configs
       o: bind
-  histcentral83-extraData:
+  extraData:
     driver: local
     driver_opts:
       type: none
-      device: gateway-data/histcentral83/extraData
+      device: extraData
       o: bind
