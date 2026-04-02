@@ -3,7 +3,7 @@
   "params": {},
   "props": {
     "defaultSize": {
-      "height": 251,
+      "height": 317,
       "width": 397
     }
   },
@@ -36,6 +36,11 @@
           "basis": "50px"
         },
         "props": {
+          "image": {
+            "icon": {
+              "path": "material/stacked_line_chart"
+            }
+          },
           "style": {
             "margin": "4px"
           },
@@ -71,6 +76,11 @@
           "basis": "50px"
         },
         "props": {
+          "image": {
+            "icon": {
+              "path": "material/show_chart"
+            }
+          },
           "style": {
             "margin": "4px"
           },
@@ -106,6 +116,11 @@
           "basis": "50px"
         },
         "props": {
+          "image": {
+            "icon": {
+              "path": "material/settings"
+            }
+          },
           "style": {
             "margin": "4px"
           },
@@ -141,6 +156,11 @@
           "basis": "50px"
         },
         "props": {
+          "image": {
+            "icon": {
+              "path": "material/keyboard_return"
+            }
+          },
           "style": {
             "margin": "4px"
           },
@@ -167,10 +187,55 @@
           "basis": "50px"
         },
         "props": {
+          "image": {
+            "icon": {
+              "path": "material/storage"
+            }
+          },
           "style": {
             "margin": "4px"
           },
           "text": "Setup Logging DB"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "draggable": true,
+                "id": "deleteHist",
+                "modal": false,
+                "overlayDismiss": false,
+                "resizable": true,
+                "showCloseIcon": true,
+                "title": "Delete SQL History",
+                "type": "open",
+                "viewPath": "Exchange/HistoryMigration/DeleteSQLHistory",
+                "viewportBound": false
+              },
+              "scope": "C",
+              "type": "popup"
+            }
+          }
+        },
+        "meta": {
+          "name": "Button_4"
+        },
+        "position": {
+          "basis": "50px"
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/delete_sweep"
+            }
+          },
+          "style": {
+            "margin": "4px"
+          },
+          "text": "Delete SQL History"
         },
         "type": "ia.input.button"
       },

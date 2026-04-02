@@ -1519,3 +1519,85 @@ def browse_historian(history_provider=None, gateway_name=None, tag_provider=None
 	crawl(start_path)
 	return found_paths
 
+def delete_single_tag_by_id(tag_id, db_name, chunk_days=1):
+	"""
+	Safely deletes all historical data, annotations, and system entries 
+	for a specific Tag ID by chunking the DELETE statements.
+	"""
+	project_name = system.util.getProjectName()
+	logger = system.util.getLogger("exchange.historyMigration.DataWiper")
+	nq_base = "Exchange/HistoryMigration/DataWiper/"
+	total_deleted = 0
+	chunk_ms = chunk_days * 86400000 
+
+	try:
+		logger.info("Starting safe chunked deletion for Tag ID: {} in database '{}'.".format(tag_id, db_name))
+
+		# 1. Get the list of all partition tables
+		partitions = system.db.runNamedQuery(project_name, nq_base + "GetPartitions", {"database": db_name})
+
+		# ========================================================
+		# 2. EXECUTE DELETION ACROSS PARTITIONS
+		# ========================================================
+		for row in range(partitions.getRowCount()):
+			pname = partitions.getValueAt(row, "pname")
+
+			try:
+				# Find the absolute min/max time bounds for this specific Tag ID
+				bounds = system.db.runNamedQuery(project_name, nq_base + "GetTagTimeBounds", {
+					"database": db_name,
+					"tableName": pname, 
+					"tagId": tag_id
+				})
+
+				if bounds.getRowCount() == 0 or bounds.getValueAt(0, "min_t") is None:
+					continue 
+
+				min_t = bounds.getValueAt(0, "min_t")
+				max_t = bounds.getValueAt(0, "max_t")
+				curr_t = min_t
+				spillover_max = max_t + 1 
+
+				# TIME CHUNKING LOOP
+				while curr_t < spillover_max:
+					next_t = min(curr_t + chunk_ms, spillover_max)
+
+					rows_affected = system.db.runNamedQuery(project_name, nq_base + "DeleteTagDataChunk", {
+						"database": db_name,
+						"tableName": pname,
+						"tagId": tag_id,
+						"startTime": curr_t,
+						"endTime": next_t
+					})
+					
+					total_deleted += rows_affected
+					curr_t = next_t 
+
+				logger.debug("Cleared partition {}. Running total: {} rows.".format(pname, total_deleted))
+
+			except Exception as table_err:
+				logger.debug("Skipped partition {}: {}".format(pname, str(table_err)))
+
+		# ========================================================
+		# 3. WIPE ANNOTATIONS & TE ENTRY
+		# ========================================================
+		try:
+			system.db.runNamedQuery(project_name, nq_base + "DeleteAnnotations", {
+				"database": db_name, "tagId": tag_id
+			})
+		except Exception as anno_err:
+			logger.warn("Failed to clear annotations for Tag ID {}: {}".format(tag_id, str(anno_err)))
+
+		try:
+			system.db.runNamedQuery(project_name, nq_base + "DeleteTagEntity", {
+				"database": db_name, "tagId": tag_id
+			})
+		except Exception as te_err:
+			logger.warn("Failed to clear sqlth_te for Tag ID {}: {}".format(tag_id, str(te_err)))
+
+		logger.info("Deletion successfully complete for Tag ID: {}! Total rows wiped: {}.".format(tag_id, total_deleted))
+		return total_deleted
+
+	except Exception as e:
+		logger.error("Failed during deletion sequence for Tag ID: {}. Error: {}".format(tag_id, str(e)))
+		return total_deleted
