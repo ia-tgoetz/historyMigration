@@ -105,7 +105,7 @@
           "source": "### 🛑 SQL HISTORICAL DATA WIPER - USAGE DISCLAIMER\n---\n\n#### 1. Irreversible Data Loss\nThis utility executes hard `DELETE` statements against the Ignition SQL Historian partition tables, annotation tables, and tag entity (`sqlth_te`) tables. **This action is permanent and cannot be undone.** There is no \"recycle bin\" or \"undo\" feature. \n\n#### 2. Database Impact\nWhile this tool utilizes time-chunking to protect database transaction logs, running bulk deletions on high-frequency tags may still temporarily impact Database Server CPU and Disk I/O. It is highly recommended to perform massive data wipes during scheduled maintenance windows or off-peak hours.\n\n#### 3. Backup Recommendation\nAlways ensure your DBA has a recent, verified snapshot or backup of the target SQL database before executing bulk deletions.\n\n#### 4. Liability\nThis script is provided as-is. The creator/administrator of this tool assumes no liability for accidental data loss, misconfiguration of target parameters, or database lockups resulting from its use. **Verify your inputs before execution.**",
           "style": {
             "backgroundColor": "#FFCCCC",
-            "fontSize": 12,
+            "fontSize": 11,
             "margin": "4px",
             "padding": "4px"
           }
