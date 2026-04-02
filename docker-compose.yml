@@ -42,7 +42,7 @@ services:
       - histcentral83data:/usr/local/bin/ignition/data
       - histcentral83-projects:/usr/local/bin/ignition/data/projects
       - histcentral83-configs:/usr/local/bin/ignition/data/config
-      - extraData:/usr/local/bin/ignition/data/
+      - extraData:/usr/local/bin/ignition/data
 
     labels:
       - traefik.enable=true
