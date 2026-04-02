@@ -1,0 +1,232 @@
+{
+  "custom": {},
+  "params": {},
+  "props": {
+    "defaultSize": {
+      "width": 591
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "events": {
+              "dom": {
+                "onClick": {
+                  "config": {
+                    "script": "\trawText\u003dstr(self.parent.parent.getChild(\"rootFolder\").props.text)\n\tbase, sep, last \u003d rawText.rpartition(\u0027/\u0027)\n\tself.parent.parent.getChild(\"rootFolder\").props.text\u003dbase"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "Icon"
+            },
+            "position": {
+              "basis": "30px"
+            },
+            "props": {
+              "path": "material/keyboard_backspace"
+            },
+            "type": "ia.display.icon"
+          },
+          {
+            "meta": {
+              "name": "TextField"
+            },
+            "position": {
+              "basis": "401px",
+              "grow": 1
+            },
+            "propConfig": {
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "bidirectional": true,
+                    "path": ".../rootFolder.custom.fileFilter"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "deferUpdates": false,
+              "placeholder": "File Extension"
+            },
+            "type": "ia.input.text-field"
+          }
+        ],
+        "meta": {
+          "name": "Nav"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "custom": {
+          "fileFilter": ""
+        },
+        "meta": {
+          "name": "rootFolder"
+        },
+        "position": {
+          "basis": "32px"
+        },
+        "propConfig": {
+          "custom.files": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "ext": "{this.custom.fileFilter}",
+                  "path": "{this.props.text}"
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\treturn exchange.historyMigration.FileSystem.listAllFiles(folder\u003dvalue[\u0027path\u0027],fileFilter\u003dvalue[\u0027ext\u0027])",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            }
+          },
+          "custom.folders": {
+            "binding": {
+              "config": {
+                "path": "this.props.text"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn sorted(exchange.historyMigration.FileSystem.listAllFolders(folder\u003dvalue))",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "placeholder": "BaseFolder....",
+          "text": "./data/CSVRAWData"
+        },
+        "type": "ia.input.text-field"
+      },
+      {
+        "meta": {
+          "name": "FolderList"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.instances": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "folders": "{../rootFolder.custom.folders}",
+                  "root": "{../rootFolder.props.text}"
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\tinstances\u003d[]\n\troot\u003dvalue[\u0027root\u0027]\n\tfolders\u003dvalue[\u0027folders\u0027]\n\tfor x in folders:\n\t\tinstances.append({\n\t\t\t  \"fullPath\": \"{}/{}\".format(root,x),\n\t\t\t  \"name\": x\n\t\t\t}\n\t\t)\n\treturn instances",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            }
+          }
+        },
+        "props": {
+          "direction": "column",
+          "elementPosition": {
+            "basis": "auto",
+            "grow": 0,
+            "shrink": 0
+          },
+          "path": "Exchange/HistoryMigration/Templates/FileBrowser/embeddedViews/Folder",
+          "useDefaultViewHeight": false,
+          "useDefaultViewWidth": false
+        },
+        "type": "ia.display.flex-repeater"
+      },
+      {
+        "meta": {
+          "name": "FileList"
+        },
+        "position": {
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.instances": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "folders": "{../rootFolder.custom.files}",
+                  "root": "{../rootFolder.props.text}"
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\tinstances\u003d[]\n\troot\u003dvalue[\u0027root\u0027]\n\tfolders\u003dvalue[\u0027folders\u0027]\n\tfor x in folders:\n\t\tinstances.append({\n\t\t\t  \"fullPath\": \"{}/{}\".format(root,x),\n\t\t\t  \"name\": x\n\t\t\t}\n\t\t)\n\treturn instances",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            }
+          }
+        },
+        "props": {
+          "direction": "column",
+          "elementPosition": {
+            "basis": "auto",
+            "grow": 0,
+            "shrink": 0
+          },
+          "path": "Exchange/HistoryMigration/Templates/FileBrowser/embeddedViews/Files",
+          "useDefaultViewHeight": false,
+          "useDefaultViewWidth": false
+        },
+        "type": "ia.display.flex-repeater"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "margin": "4px"
+      }
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "rootFolder",
+          "pageScope": true,
+          "script": "\t#system.perspective.sendMessage(\"rootFolder\", {\"root\":self.view.params.fullPath})\n\tself.getChild(\"rootFolder\").props.text\u003dpayload[\u0027root\u0027]",
+          "sessionScope": false,
+          "viewScope": false
+        },
+        {
+          "messageType": "fileOpen",
+          "pageScope": true,
+          "script": "\t#system.perspective.sendMessage(\"fileOpen\", {\"path\":self.view.params.fullPath})\n\tfilePath\u003dpayload[\u0027path\u0027]\n\tsystem.perspective.print(filePath)\n\tsystem.perspective.openPopup(\"editor\", \"jsonEditor\", params\u003d{\"filePath\":filePath}, title\u003d\"JSON Editor\", viewportBound\u003dTrue)",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
+    },
+    "type": "ia.container.flex"
+  }
+}

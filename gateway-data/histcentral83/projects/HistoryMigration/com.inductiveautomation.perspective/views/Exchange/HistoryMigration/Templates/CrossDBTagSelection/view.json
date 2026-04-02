@@ -10,6 +10,9 @@
     "map": null,
     "selectedGateway": null,
     "selectedHistProvider": null,
+    "showAlreadyMapped": false,
+    "showRetired": false,
+    "showTools": true,
     "tagId": ""
   },
   "propConfig": {
@@ -70,6 +73,18 @@
         "type": "property"
       },
       "paramDirection": "output",
+      "persistent": true
+    },
+    "params.showAlreadyMapped": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.showRetired": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.showTools": {
+      "paramDirection": "input",
       "persistent": true
     },
     "params.tagId": {
@@ -431,6 +446,16 @@
             "meta": {
               "name": "ShowAlreadyMapped"
             },
+            "propConfig": {
+              "props.selected": {
+                "binding": {
+                  "config": {
+                    "path": "view.params.showAlreadyMapped"
+                  },
+                  "type": "property"
+                }
+              }
+            },
             "props": {
               "checkedIcon": {
                 "style": {
@@ -457,6 +482,16 @@
           {
             "meta": {
               "name": "ShowRetired"
+            },
+            "propConfig": {
+              "props.selected": {
+                "binding": {
+                  "config": {
+                    "path": "view.params.showRetired"
+                  },
+                  "type": "property"
+                }
+              }
             },
             "props": {
               "checkedIcon": {
@@ -485,6 +520,16 @@
         "position": {
           "basis": "30px",
           "shrink": 0
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "path": "view.params.showTools"
+              },
+              "type": "property"
+            }
+          }
         },
         "props": {
           "justify": "flex-end",
