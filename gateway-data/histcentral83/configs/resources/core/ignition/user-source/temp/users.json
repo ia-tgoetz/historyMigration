@@ -1,0 +1,28 @@
+{
+  "users": [
+    {
+      "uuid": "05280a45-f70f-4bd0-9f64-4c91c0ea41d8",
+      "username": "admin",
+      "schedule": "Always",
+      "password": "[7E80323D]ad73b13720b73764b571cd75d146de72222a48b333a3737b8780768125beee5b",
+      "passwordDate": "20260403.085515012-0400",
+      "passwordHistory": [],
+      "createdDate": "20260403.085515010-0400",
+      "lastModifiedDate": "20260403.085515010-0400",
+      "roles": [
+        "9d63c6b6-0ef6-4d18-bae0-9ce7acfc8fac"
+      ],
+      "extraProps": [],
+      "scheduleAdjustments": [],
+      "contactInfos": []
+    }
+  ],
+  "roles": [
+    {
+      "uuid": "9d63c6b6-0ef6-4d18-bae0-9ce7acfc8fac",
+      "rolename": "Administrator",
+      "createdDate": "20260403.085515010-0400",
+      "lastModifiedDate": "20260403.085515010-0400"
+    }
+  ]
+}

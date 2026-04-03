@@ -69,7 +69,7 @@
     "historyProvider": "pgHist",
     "historyMaxAgeUnits": "HOUR",
     "name": "RandomDouble0",
-    "historyEnabled": false,
+    "historyEnabled": true,
     "historyTimeDeadbandUnits": "SEC",
     "includeMetadata": false,
     "sampleMode": "OnChange",
