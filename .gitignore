@@ -23,8 +23,8 @@
 **/keystore/
 
 # Runtime configuration (environment-specific)
-**/config/local
-**/config/resources/local
+**/configs/local
+**/configs/resources/local
 
 # Gateway-specific runtime files
 **/.container-init.conf
@@ -41,3 +41,6 @@
 
 # Alarm history files
 **/.alarms_*
+
+# .env file - Create your own locally from the .env.example
+*.env
