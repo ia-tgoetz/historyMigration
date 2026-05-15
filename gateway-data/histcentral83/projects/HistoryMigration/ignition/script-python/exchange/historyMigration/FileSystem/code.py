@@ -1,4 +1,4 @@
-histProvidePath83="./data/config/resources/core/com.inductiveautomation.historian/historian-provider"
+histProvidePath83="./data/config/resources/{}/com.inductiveautomation.historian/historian-provider"
 STATELIST=["Not Started","Queued (Waiting to start)","Running","Finished (Success)","Error / Timeout"]
 import os  # Import the os module for file system operations
 import json
@@ -10,8 +10,11 @@ from java.util.concurrent import TimeUnit, TimeoutException
 def listAllFolders(folder="./data"):
 	projectParentFolder = folder #str(context.systemManager.dataDir.absoluteFile).replace('\\','/')
 	# Get all items, then filter for only directories
-	all_items = os.listdir(projectParentFolder)
-	folders_only = [d for d in all_items if os.path.isdir(os.path.join(projectParentFolder, d))]
+	try:
+		all_items = os.listdir(projectParentFolder)
+		folders_only = [d for d in all_items if os.path.isdir(os.path.join(projectParentFolder, d))]
+	except:
+		folders_only = []
 	return folders_only
 	
 def listAllFileStructure(folder="./data"):
@@ -37,13 +40,21 @@ def listAllFiles(folder="./data", fileFilter=""):
 	return files_only
 	
 def get83HistoryProviderStatus(provider):
-	path="{}/{}/resource.json".format(histProvidePath83,provider)
+	mode = system.tag.readBlocking(["[System]Gateway/DeploymentMode"])[0].value
+	if not mode:
+		mode = "core"
+	histProvidePath83Temp=histProvidePath83.format(mode)
+	path="{}/{}/resource.json".format(histProvidePath83Temp,provider)
 	return json.loads(system.file.readFileAsString(path))
 
 def getHistoryProviderType(provider):
 	gatewayVersion=str(system.util.getVersion())[:3]
 	if gatewayVersion=="8.3":
-		path="{}/{}/config.json".format(histProvidePath83,provider)
+		mode = system.tag.readBlocking(["[System]Gateway/DeploymentMode"])[0].value
+		if not mode:
+			mode = "core"
+		histProvidePath83Temp=histProvidePath83.format(mode)
+		path="{}/{}/config.json".format(histProvidePath83Temp,provider)
 		return str(json.loads(system.file.readFileAsString(path))['profile']['type']).replace("Historian","").upper()
 	elif gatewayVersion=="8.1":
 		return "SQL"
@@ -51,7 +62,11 @@ def getHistoryProviderType(provider):
 		return False
 
 def get83HistoryProviders(enabled=True, asDict=True, isCore=True, isSQL=True, addEmpty=True):
-	providersData=listAllFolders(folder=histProvidePath83)
+	mode = system.tag.readBlocking(["[System]Gateway/DeploymentMode"])[0].value
+	if not mode:
+		mode = "core"
+	histProvidePath83Temp=histProvidePath83.format(mode)
+	providersData=listAllFolders(folder=histProvidePath83Temp)
 	providers=[]
 	if asDict:
 		if addEmpty: providers.append({"label": "", "value": "", "isDisabled": False})
@@ -64,7 +79,7 @@ def get83HistoryProviders(enabled=True, asDict=True, isCore=True, isSQL=True, ad
 				if not provEnabled:
 					label="{} (DISABLED)".format(provider)
 					isDisabled=True
-				providers.append({"label": label, "value":provider, "isDisabled":isDisabled})
+				providers.append({"label": label, "value":exchange.historyMigration.FileSystem.getProviderDb(histProvidePath83Temp+"/"+provider), "isDisabled":isDisabled})
 		sortedProviders = sorted(list(providers), key=lambda item: (
 			0 if item.get("value") == "" else 1,		 # Priority 1: Blanks go to the top (0)
 			1 if item.get("isDisabled", False) else 0,   # Priority 2: Disabled go to the bottom (1)
@@ -306,3 +321,20 @@ def checkScanStatus(scanConfigs=True, scanProjects=True, statusText=False):
 		ints["ProjectScan"]["status"] = STATELIST[project_int]
 	# --- RETURN LOGIC ---
 	return ints
+	
+def getProviderDb(path):
+	'''
+	Takes in the path to the historical provider folder, and reads the config.json file to find what db that provider is using
+	params:
+	string path - relative path to historical provider folder in install directory
+	'''
+	contentString = system.file.readFileAsString(path + "/config.json")
+	contentJson = system.util.jsonDecode(contentString)
+	db = contentJson["settings"]["database"]
+	return db
+
+
+
+
+
+
