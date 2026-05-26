@@ -66,6 +66,7 @@ services:
       wrapper.java.maxmemory=4096
       wrapper.java.initmemory=4096
       -Dignition.projects.scanFrequency=10
+      -Dignition.config.mode=${IGN83_MODE:-null}
     networks:
       - default
     profiles: ["ignition83"]

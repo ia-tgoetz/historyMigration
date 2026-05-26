@@ -1,0 +1,7 @@
+{
+  "title": "dev",
+  "description": "test dev mode",
+  "enabled": true,
+  "inheritable": true,
+  "parent": "core"
+}
