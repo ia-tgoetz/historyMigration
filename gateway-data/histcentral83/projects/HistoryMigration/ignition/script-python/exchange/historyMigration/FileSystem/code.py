@@ -79,7 +79,11 @@ def get83HistoryProviders(enabled=True, asDict=True, isCore=True, isSQL=True, ad
 				if not provEnabled:
 					label="{} (DISABLED)".format(provider)
 					isDisabled=True
-				providers.append({"label": label, "value":exchange.historyMigration.FileSystem.getProviderDb(histProvidePath83Temp+"/"+provider), "isDisabled":isDisabled})
+				if providerType=="CORE":
+					providerName=provider
+				else:
+					providerName=exchange.historyMigration.FileSystem.getProviderDb(histProvidePath83Temp+"/"+provider)
+				providers.append({"label": label, "value": providerName, "isDisabled":isDisabled})
 		sortedProviders = sorted(list(providers), key=lambda item: (
 			0 if item.get("value") == "" else 1,		 # Priority 1: Blanks go to the top (0)
 			1 if item.get("isDisabled", False) else 0,   # Priority 2: Disabled go to the bottom (1)
@@ -328,9 +332,12 @@ def getProviderDb(path):
 	params:
 	string path - relative path to historical provider folder in install directory
 	'''
+	
 	contentString = system.file.readFileAsString(path + "/config.json")
-	contentJson = system.util.jsonDecode(contentString)
-	db = contentJson["settings"]["database"]
+	contentJson = system.util.jsonDecode(contentString) 
+
+	db = contentJson["settings"].get("database",None)
+
 	return db
 
 
