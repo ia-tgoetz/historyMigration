@@ -63,7 +63,7 @@
     }
   },
   "props": {
-    "address": "172.18.0.2",
+    "address": "172.18.0.3",
     "device": {},
     "geolocation": {
       "enabled": true
