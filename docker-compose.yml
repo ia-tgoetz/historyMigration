@@ -106,7 +106,7 @@ services:
     hostname: ${POSTG_HOSTNAME}
     container_name: ${POSTG_CONTAINER}
     volumes:
-      - pgHist:/var/lib/postgresql/data
+      - pgHist:/var/lib/postgresql
     labels:
       - traefik.enable=true
       - traefik.hostname=${POSTG_HOSTNAME}
