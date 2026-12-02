@@ -1044,6 +1044,10 @@ def startMigration(tool, config=None, sessionId=None, resume=False):
 	if not version["ok"]:
 		raise ValueError(version["message"])
 	migratorClass = MIGRATORS[tool]
+	if not resume:
+		# Validate inputs on the caller's thread: a bad config is reported straight back and
+		# never becomes a failed (resumable) job that would replay the same inputs
+		migratorClass(config or {}, None)
 
 	def work(state):
 		migrator = migratorClass(state["config"], sessionId)

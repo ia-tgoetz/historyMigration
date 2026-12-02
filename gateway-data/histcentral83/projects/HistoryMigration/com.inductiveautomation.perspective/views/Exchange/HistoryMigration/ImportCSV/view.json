@@ -192,7 +192,7 @@
               }
             },
             "props": {
-              "placeholder": "CVS File Location...",
+              "placeholder": "CSV File Location...",
               "style": {
                 "margin": "4px"
               }
@@ -383,7 +383,7 @@
           "style": {
             "margin": "4px"
           },
-          "text": "Delete Origanal CSV After Complete"
+          "text": "Delete Original CSV After Complete"
         },
         "type": "ia.input.checkbox"
       },
@@ -629,7 +629,7 @@
           "meta.visible": {
             "binding": {
               "config": {
-                "expression": "{this.props.text}!\u003dnull"
+                "expression": "!isNull({this.props.text}) \u0026\u0026 indexOf({this.props.text}, \":None:\") \u003c 0 \u0026\u0026 !endsWith({this.props.text}, \":None\")"
               },
               "overlayOptOut": true,
               "type": "expr"

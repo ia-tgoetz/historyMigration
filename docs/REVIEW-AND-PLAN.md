@@ -65,6 +65,10 @@ GitHub issue #14 ("default provider"), full read of the 8.3 project, Ignition so
 35. **Cross-DB counted rows sent, not inserted.** A re-run reported 720 rows for 0 inserted. It now reports the statement's insert count.
 36. A project save or scan during a job can briefly expose a named query with no parameters ("Parameter mismatch. Expected: []"). The job stops with status Error and resumes cleanly from its checkpoint (tested).
 
+### Found during the UI test (Playwright, fixed and re-tested)
+37. **A rejected config became a resumable job.** Input validation ran inside the job thread, so a bad mapping (for example the same database as source and target in Cross-DB) finished as status Error. The button then read "Resume Migration", and resume replays the saved inputs, so correcting the mapping and retrying repeated the same error until the user found Reset Tool. `startMigration` now builds the migrator on the caller's thread first: a bad config is reported as "Not started" and leaves no job behind.
+38. CSV tool: "CVS File Location" and "Delete Origanal CSV" typos; the target-path preview label showed `histprov:None:/sys:None:...` before anything was selected (now hidden until the path is complete).
+
 ## system.config replacement map
 
 | Today | Replacement |
@@ -109,6 +113,7 @@ Named queries: added `CrossDB/CreateTimestampIndex`, `CrossDB/CountAnnotation`, 
   - Re-running Internal, Cross-DB and SqlToNative adds no rows; Core de-duplicates re-sent points.
   - Copy-then-delete (Internal and SqlToNative), retire, `deleteTagHistory` (SQLite, where provider `sqliteHist` ≠ connection `SQLiteHist`), audit DB setup, benchmarking toggle, every library call the views make.
   - `gatewayConfig.setHistoryProviderEnabled` through `system.config.replace`: enable/disable, no-op, unknown name.
-  - Not covered: Oracle (container not running), and clicking through the Perspective UI. The views compile and every library call they make was exercised, but the screens still need a manual smoke test.
+  - UI test (headless Chromium via Playwright, real Perspective session): startup popup, all seven tabs, Tools and Check Gateway, Status dock render with no browser console errors and no gateway errors. Internal (pgHist `hmsrc` → `hmtgt`) and Cross-DB (pgHist → mariaHist) driven entirely through the UI: pick database/system/provider, select tags, add mapping, Migrate; status popup reported 720 rows and SQL counts matched. Findings 37–38 fixed and re-tested.
+  - Not covered: Oracle (container not running); the SqlToNative, Native, CSV and Virtual screens were opened but not driven end to end through the UI (their library paths were tested above).
   - Note: the SQL Historian adds a point at "now" to raw queries for a tag in the gateway's own system; it is not a stored row.
 - [x] Phase 5 — Help text rewritten to match tested behaviour (`aboutMessage.md`, `startupMessage.md`, `allMarkdown.md`; copied into `Main` view custom props): 8.3.8 requirement, job control, delete/retire semantics, pre-processed partition guidance (Ignition never backfills pre-processed data; dropping those tables makes ranges read raw, it does not rebuild them), TimescaleDB setup.
