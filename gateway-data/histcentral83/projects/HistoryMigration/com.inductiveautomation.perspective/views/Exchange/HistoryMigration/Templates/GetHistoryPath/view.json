@@ -1,6 +1,7 @@
 {
   "custom": {
-    "gateways": []
+    "gateways": [],
+    "providerPaths": []
   },
   "params": {
     "customPath": true,
@@ -27,7 +28,7 @@
       "binding": {
         "config": {
           "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
+            "paths": "{view.custom.providerPaths}",
             "prov": "{/root/tagProviderDropdown.props.value}",
             "sys": "{/root/gatewayDropdown.props.value}"
           },
@@ -35,7 +36,7 @@
         },
         "transforms": [
           {
-            "code": "\tif value[\u0027histprov\u0027] is not None and value[\u0027prov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\t\treturn exchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn []",
+            "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\tif not value[\u0027sys\u0027] or not value[\u0027prov\u0027]:\n\t\treturn []\n\ttags \u003d []\n\tfor path in value[\u0027paths\u0027] or []:\n\t\tparts \u003d gc.parseHistoryPath(path)\n\t\tif parts[\u0027sys\u0027] \u003d\u003d value[\u0027sys\u0027] and parts[\u0027prov\u0027] \u003d\u003d value[\u0027prov\u0027]:\n\t\t\ttags.append(path)\n\treturn tags",
             "type": "script"
           }
         ],
@@ -46,15 +47,13 @@
       "binding": {
         "config": {
           "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
-            "prov": null,
-            "sys": null
+            "paths": "{view.custom.providerPaths}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tif value[\u0027histprov\u0027] is not None:\n\t\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\t\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027drv\u0027]\n\treturn []",
+            "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\t# This gateway is always offered so a new (empty) historian can be a target\n\tsystems \u003d set([gc.getSystemName()])\n\tfor path in value[\u0027paths\u0027] or []:\n\t\tsystem_ \u003d gc.parseHistoryPath(path)[\u0027sys\u0027]\n\t\tif system_:\n\t\t\tsystems.add(system_)\n\treturn [{\"label\": name, \"value\": name} for name in sorted(systems)]",
             "type": "script"
           }
         ],
@@ -65,16 +64,28 @@
     "custom.historyProviders": {
       "binding": {
         "config": {
+          "expression": "1"
+        },
+        "transforms": [
+          {
+            "code": "\treturn exchange.historyMigration.gatewayConfig.getHistoryProviderOptions(True, (\u0027SQL\u0027, \u0027CORE\u0027), False)",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      }
+    },
+    "custom.providerPaths": {
+      "binding": {
+        "config": {
           "struct": {
-            "histprov": null,
-            "prov": null,
-            "sys": null
+            "histprov": "{/root/HistoryProvider.props.value}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dTrue, isSQL\u003dTrue, addEmpty\u003dFalse)",
+            "code": "\tif not value[\u0027histprov\u0027]:\n\t\treturn []\n\treturn exchange.historyMigration.migrate.browseHistorian(value[\u0027histprov\u0027])",
             "type": "script"
           }
         ],
@@ -85,15 +96,14 @@
       "binding": {
         "config": {
           "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
-            "prov": null,
-            "sys": null
+            "paths": "{view.custom.providerPaths}",
+            "sys": "{/root/gatewayDropdown.props.value}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "#\tif value[\u0027histprov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]\n#\treturn []",
+            "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\tproviders \u003d set()\n\tfor path in value[\u0027paths\u0027] or []:\n\t\tparts \u003d gc.parseHistoryPath(path)\n\t\tif parts[\u0027prov\u0027] and (not value[\u0027sys\u0027] or parts[\u0027sys\u0027] \u003d\u003d value[\u0027sys\u0027]):\n\t\t\tproviders.add(parts[\u0027prov\u0027])\n\tif not value[\u0027sys\u0027] or value[\u0027sys\u0027] \u003d\u003d gc.getSystemName():\n\t\tproviders.update(gc.getTagProviders())\n\treturn [{\"label\": name, \"value\": name} for name in sorted(providers)]",
             "type": "script"
           }
         ],
@@ -131,10 +141,6 @@
       "persistent": true
     },
     "params.isTargetApplyGatewayRule": {
-      "onChange": {
-        "enabled": null,
-        "script": "\tif currentValue.value and str(system.util.getVersion())[:3] in (\"8.1\"):\n\t\tthisGateway\u003dsystem.tag.readBlocking([\"[System]Gateway/SystemName\"])[0].value\n\t\tself.getChild(\"root\").getChild(\"gatewayDropdown\").props.value\u003dthisGateway"
-      },
       "paramDirection": "input",
       "persistent": true
     },
@@ -653,7 +659,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tif len(value)\u003e0:\n\t\tqueryResults\u003d[]\n\t\tfor x in value:\n\t#\t\treturn str(x).split(\":\")\n\t\t\tqueryResults.append({\n\t\t\t  \"id\": None,\n\t\t\t  \"text\": str(x).split(\":\")[-1].lower(),\n\t\t\t  \"retired\": None,\n\t\t\t  \"fullHistPath\": str(x).lower()\n\t\t\t})\n\t\treturn queryResults\n\treturn []",
+                      "code": "\t# Historical paths keep their case: Core Historian paths are case sensitive\n\tqueryResults \u003d []\n\tfor x in value or []:\n\t\ttext \u003d str(x)\n\t\tqueryResults.append({\"id\": None, \"text\": text.split(\"/tag:\", 1)[-1], \"retired\": None, \"fullHistPath\": text})\n\treturn queryResults",
                       "type": "script"
                     }
                   ],
@@ -678,7 +684,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None:\n\t\treturn []\n\tif value[\u0027allowCustomPath\u0027] and value[\u0027customPath\u0027]!\u003d\"\" and value[\u0027customPath\u0027] is not None:\n\t\tfullHistPath\u003d\u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027histprov\u0027],value[\u0027gateway\u0027],value[\u0027prov\u0027], value[\u0027customPath\u0027])\n\t\tif value[\u0027showfull\u0027]:\n\t\t\ttext\u003dfullHistPath\n\t\telse:\n\t\t\ttext\u003dvalue[\u0027customPath\u0027]\n\t\tradios.append({\n\t\t  \"text\": text,\n\t\t  \"selected\": False,\n\t\t  \"value\": {\"tagid\":None, \"tagpath\": value[\u0027customPath\u0027], \"fullHistPath\":fullHistPath,\"gateway\": value[\u0027gateway\u0027]}\n\t\t})\n\t\treturn radios\n\t\t\n\tfor x in queryResults:\n\t\tif value[\u0027likeTagName\u0027]  is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and \"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]).lower() in str(x[\u0027text\u0027].lower())):\n\t\t\tif value[\u0027showfull\u0027]:\n\t\t\t\ttext\u003dx[\u0027fullHistPath\u0027]\n\t\t\telse:\n\t\t\t\ttext\u003dx[\u0027text\u0027]\n\t\t\tradios.append({\n\t\t\t  \"text\": text,\n\t\t\t  \"selected\": False,\n\t\t\t  \"value\": {\"tagid\":None, \"tagpath\": x[\u0027text\u0027], \"fullHistPath\":x[\u0027fullHistPath\u0027],\"gateway\": value[\u0027gateway\u0027]}\n\t\t\t  \n\t\t\t})\n#\t\t\n\treturn radios",
+                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None:\n\t\treturn []\n\tif value[\u0027allowCustomPath\u0027] and value[\u0027customPath\u0027]!\u003d\"\" and value[\u0027customPath\u0027] is not None:\n\t\tfullHistPath\u003dexchange.historyMigration.gatewayConfig.buildHistoryPath(value[\u0027histprov\u0027], value[\u0027gateway\u0027], value[\u0027prov\u0027], value[\u0027customPath\u0027])\n\t\tif value[\u0027showfull\u0027]:\n\t\t\ttext\u003dfullHistPath\n\t\telse:\n\t\t\ttext\u003dvalue[\u0027customPath\u0027]\n\t\tradios.append({\n\t\t  \"text\": text,\n\t\t  \"selected\": False,\n\t\t  \"value\": {\"tagid\":None, \"tagpath\": value[\u0027customPath\u0027], \"fullHistPath\":fullHistPath,\"gateway\": value[\u0027gateway\u0027]}\n\t\t})\n\t\treturn radios\n\t\t\n\tfor x in queryResults:\n\t\tif value[\u0027likeTagName\u0027]  is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and \"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]).lower() in str(x[\u0027text\u0027].lower())):\n\t\t\tif value[\u0027showfull\u0027]:\n\t\t\t\ttext\u003dx[\u0027fullHistPath\u0027]\n\t\t\telse:\n\t\t\t\ttext\u003dx[\u0027text\u0027]\n\t\t\tradios.append({\n\t\t\t  \"text\": text,\n\t\t\t  \"selected\": False,\n\t\t\t  \"value\": {\"tagid\":None, \"tagpath\": x[\u0027text\u0027], \"fullHistPath\":x[\u0027fullHistPath\u0027],\"gateway\": value[\u0027gateway\u0027]}\n\t\t\t  \n\t\t\t})\n#\t\t\n\treturn radios",
                       "type": "script"
                     }
                   ],
@@ -756,25 +762,7 @@
       }
     },
     "scripts": {
-      "customMethods": [
-        {
-          "name": "parse_historian_paths",
-          "params": [
-            "path_list"
-          ],
-          "script": "\t\"\"\"\n\tParses raw historical tag paths to extract unique History Providers, Gateways, and Tag Providers.\n\tGracefully handles both standard Ignition 8.1 (/drv:) and future 8.3 (/sys:, /prov:) formats.\n\t\"\"\"\n\thistprov_set \u003d set()\n\tdrv_set \u003d set()\n\tprov_set \u003d set()\n\t\n\tfor path in path_list:\n\t\tif not path: continue\n\t\tpath_str \u003d str(path)\n\t\t\n\t\t# 1. Extract History Provider (Shared by both versions)\n\t\tif \"histprov:\" in path_str:\n\t\t\ttry:\n\t\t\t\t# Grabs the text between \u0027histprov:\u0027 and the next \u0027:/\u0027 or end of string\n\t\t\t\thp \u003d path_str.split(\"histprov:\")[1].split(\":/\")[0]\n\t\t\t\tif hp: histprov_set.add(hp)\n\t\t\texcept Exception:\n\t\t\t\tpass\n\t\t\t\t\n\t\t# 2. Extract Gateway \u0026 Provider from the Current Format (/drv:GW:PROV)\n\t\tif \"/drv:\" in path_str:\n\t\t\ttry:\n\t\t\t\t# Isolate the demotest83:default chunk\n\t\t\t\tdrv_chunk \u003d path_str.split(\"/drv:\")[1].split(\":/\")[0]\n\t\t\t\tparts \u003d drv_chunk.split(\":\")\n\t\t\t\t\n\t\t\t\tif len(parts) \u003e 0 and parts[0]:\n\t\t\t\t\tdrv_set.add(parts[0]) # The Gateway (demotest83)\n\t\t\t\tif len(parts) \u003e 1 and parts[1]:\n\t\t\t\t\tprov_set.add(parts[1]) # The Provider (default)\n\t\t\texcept Exception:\n\t\t\t\tpass\n\n\t\t# 3. Extract Gateway \u0026 Provider from the Future 8.3 Format (/sys:GW and /prov:PROV)\n\t\tif \"/sys:\" in path_str:\n\t\t\ttry:\n\t\t\t\tgw \u003d path_str.split(\"/sys:\")[1].split(\":/\")[0]\n\t\t\t\tif gw: drv_set.add(gw)\n\t\t\texcept Exception:\n\t\t\t\tpass\n\t\t\t\t\n\t\tif \"/prov:\" in path_str:\n\t\t\ttry:\n\t\t\t\ttp \u003d path_str.split(\"/prov:\")[1].split(\":/\")[0]\n\t\t\t\tif tp: prov_set.add(tp)\n\t\t\texcept Exception:\n\t\t\t\tpass\n\n\t# Convert the deduplicated sets back into sorted lists\n\treturn {\n        \"histprov\": [{\"label\": item, \"value\": item} for item in sorted(list(histprov_set))],\n        \"drv\": [{\"label\": item, \"value\": item} for item in sorted(list(drv_set))],\n        \"prov\": [{\"label\": item, \"value\": item} for item in sorted(list(prov_set))]\n   \t\t }\n\n"
-        },
-        {
-          "name": "browse_historian",
-          "params": [
-            "history_provider\u003dNone",
-            "gateway_name\u003dNone",
-            "tag_provider\u003dNone",
-            "folder_path\u003dNone"
-          ],
-          "script": "\t\"\"\"\n\tDynamically crawls a Tag Historian database from the absolute root.\n\tAll parameters are optional. If no parameters are provided, it returns EVERYTHING.\n\tCompatible with Ignition 8.1 and 8.3 historical URN formats.\n\t\"\"\"\n\tlogger \u003d system.util.getLogger(\"HistorianBrowser\")\n\t\n\t# 1. Determine Ignition Version\n\tversion_prefix \u003d str(system.util.getVersion())[:3]\n\tis_v83_or_newer \u003d version_prefix in (\"8.3\", \"8.4\")\n\n\t# 2. Build the Deepest Possible Starting Path\n\t# We only build deeper if the parent variables are provided. Otherwise, start at root.\n\tstart_path \u003d \"\"\n\t\n\tif history_provider:\n\t\tstart_path +\u003d \"histprov:{}:/\".format(history_provider)\n\t\tif is_v83_or_newer:\n\t\t\tif gateway_name:\n\t\t\t\tstart_path +\u003d \"sys:{}:/\".format(gateway_name)\n\t\t\t\tif tag_provider:\n\t\t\t\t\tstart_path +\u003d \"prov:{}:/\".format(tag_provider)\n\t\t\t\t\tif folder_path:\n\t\t\t\t\t\tstart_path +\u003d \"tag:{}\".format(folder_path)\n\t\telse:\n\t\t\tif gateway_name and tag_provider:\n\t\t\t\tstart_path +\u003d \"drv:{}:{}:/\".format(gateway_name, tag_provider)\n\t\t\t\tif folder_path:\n\t\t\t\t\tstart_path +\u003d \"tag:{}\".format(folder_path)\n\n\tfound_paths \u003d []\n\n\t# 3. The Smart Filter \n\t# This evaluates every path as we crawl. If it violates a filter, we drop it.\n\tdef is_valid_path(p_str):\n\t\t# Check History Provider\n\t\tif history_provider and p_str.startswith(\"histprov:\") and \":/\" in p_str:\n\t\t\thp \u003d p_str.split(\"histprov:\")[1].split(\":/\")[0]\n\t\t\tif hp and hp !\u003d history_provider: return False\n\t\t\t\n\t\t# Check 8.3 Gateway \u0026 Provider\n\t\tif is_v83_or_newer:\n\t\t\tif gateway_name and \"/sys:\" in p_str:\n\t\t\t\tgw \u003d p_str.split(\"/sys:\")[1].split(\":/\")[0]\n\t\t\t\tif gw and gw !\u003d gateway_name: return False\n\t\t\tif tag_provider and \"/prov:\" in p_str:\n\t\t\t\ttp \u003d p_str.split(\"/prov:\")[1].split(\":/\")[0]\n\t\t\t\tif tp and tp !\u003d tag_provider: return False\n\t\t\t\t\n\t\t# Check 8.1 Gateway \u0026 Provider (/drv:GW:PROV:/)\n\t\telse:\n\t\t\tif \"/drv:\" in p_str:\n\t\t\t\tdrv_part \u003d p_str.split(\"/drv:\")[1].split(\":/\")[0]\n\t\t\t\tdrv_split \u003d drv_part.split(\":\")\n\t\t\t\tgw \u003d drv_split[0] if len(drv_split) \u003e 0 else None\n\t\t\t\ttp \u003d drv_split[1] if len(drv_split) \u003e 1 else None\n\t\t\t\t\n\t\t\t\tif gateway_name and gw and gw !\u003d gateway_name: return False\n\t\t\t\tif tag_provider and tp and tp !\u003d tag_provider: return False\n\t\t\t\t\n\t\treturn True\n\n\t# 4. The Recursive Crawler\n\tdef crawl(current_path):\n\t\ttry:\n\t\t\t# Route to the correct API based on version\n\t\t\tif is_v83_or_newer:\n\t\t\t\ttry:\n\t\t\t\t\tresults \u003d system.historian.browse(current_path)\n\t\t\t\texcept:\n\t\t\t\t\tresults \u003d system.tag.browseHistoricalTags(str(current_path))\n\t\t\telse:\n\t\t\t\tresults \u003d system.tag.browseHistoricalTags(str(current_path))\n\t\t\t\n\t\t\t# Extract results (handles ResultObjects safely)\n\t\t\titems \u003d results.getResults() if hasattr(results, \u0027getResults\u0027) else results\n\n\t\t\tfor item in items:\n\t\t\t\t# Safely extract path string\n\t\t\t\tif hasattr(item, \u0027path\u0027): path_val \u003d item.path\n\t\t\t\telif hasattr(item, \u0027getPath\u0027): path_val \u003d item.getPath()\n\t\t\t\telif isinstance(item, dict): path_val \u003d item.get(\u0027fullPath\u0027, item.get(\u0027path\u0027))\n\t\t\t\telse: path_val \u003d str(item)\n\n\t\t\t\tpath_str \u003d str(path_val)\n\n\t\t\t\t# Safely extract hasChildren boolean\n\t\t\t\thas_children \u003d False\n\t\t\t\tif hasattr(item, \u0027hasChildren\u0027):\n\t\t\t\t\thas_children \u003d item.hasChildren() if callable(item.hasChildren) else item.hasChildren\n\t\t\t\telif isinstance(item, dict):\n\t\t\t\t\thas_children \u003d item.get(\u0027hasChildren\u0027, False)\n\n\t\t\t\t# --- APPLY THE SMART FILTER ---\n\t\t\t\tif not is_valid_path(path_str):\n\t\t\t\t\tcontinue # Abort this branch! It doesn\u0027t match our filters.\n\n\t\t\t\t# Store the final tag or dig deeper into the folder\n\t\t\t\tif not has_children:\n\t\t\t\t\t# Optional: Add an extra safety check to only append actual tags\n\t\t\t\t\tif \"/tag:\" in path_str:\n\t\t\t\t\t\tfound_paths.append(path_str)\n\t\t\t\telse:\n\t\t\t\t\tcrawl(path_val)\n\n\t\texcept Exception as e:\n\t\t\tlogger.error(\"Failed to browse path [{}]. Error: {}\".format(current_path, str(e)))\n\n\t# 5. Fire the recursion\n\tcrawl(start_path)\n\t\n\treturn found_paths"
-        }
-      ],
+      "customMethods": [],
       "extensionFunctions": null,
       "messageHandlers": [
         {

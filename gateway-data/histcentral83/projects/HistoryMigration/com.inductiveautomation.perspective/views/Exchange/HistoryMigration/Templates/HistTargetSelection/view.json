@@ -2,28 +2,7 @@
   "custom": {
     "allHistTags": [],
     "gateways": [],
-    "key": [
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble0",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble1",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble2",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble3",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble4",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble5",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble6",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble7",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble8",
-      "histprov:Timescale:/drv:histedge:edge:/tag:random/randomdouble9",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic0",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic1",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic2",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic3",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic4",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic5",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic6",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic7",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic8",
-      "histprov:Timescale:/drv:histedge:edge:/tag:realistic/realistic9"
-    ]
+    "providerPaths": []
   },
   "params": {
     "enableDropdowns": true,
@@ -35,8 +14,8 @@
       "physicalid": null,
       "provider": null
     },
-    "selectedGateway": "histedge",
-    "selectedHistProvider": "Timescale",
+    "selectedGateway": null,
+    "selectedHistProvider": null,
     "tagId": "",
     "tagProvider": null
   },
@@ -45,7 +24,7 @@
       "binding": {
         "config": {
           "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
+            "paths": "{view.custom.providerPaths}",
             "prov": "{/root/tagProviderDropdown.props.value}",
             "sys": "{/root/gatewayDropdown.props.value}"
           },
@@ -53,7 +32,7 @@
         },
         "transforms": [
           {
-            "code": "\tif value[\u0027histprov\u0027] is not None and value[\u0027prov\u0027] is not None and value[\u0027sys\u0027] is not None:\n\t\treturn exchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn []",
+            "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\tif not value[\u0027sys\u0027] or not value[\u0027prov\u0027]:\n\t\treturn []\n\ttags \u003d []\n\tfor path in value[\u0027paths\u0027] or []:\n\t\tparts \u003d gc.parseHistoryPath(path)\n\t\tif parts[\u0027sys\u0027] \u003d\u003d value[\u0027sys\u0027] and parts[\u0027prov\u0027] \u003d\u003d value[\u0027prov\u0027]:\n\t\t\ttags.append(path)\n\treturn tags",
             "type": "script"
           }
         ],
@@ -65,15 +44,13 @@
       "binding": {
         "config": {
           "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
-            "prov": null,
-            "sys": null
+            "paths": "{view.custom.providerPaths}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027drv\u0027]",
+            "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\t# This gateway is always offered so a new (empty) historian can be a target\n\tsystems \u003d set([gc.getSystemName()])\n\tfor path in value[\u0027paths\u0027] or []:\n\t\tsystem_ \u003d gc.parseHistoryPath(path)[\u0027sys\u0027]\n\t\tif system_:\n\t\t\tsystems.add(system_)\n\treturn [{\"label\": name, \"value\": name} for name in sorted(systems)]",
             "type": "script"
           }
         ],
@@ -84,16 +61,28 @@
     "custom.historyProviders": {
       "binding": {
         "config": {
+          "expression": "1"
+        },
+        "transforms": [
+          {
+            "code": "\treturn exchange.historyMigration.gatewayConfig.getHistoryProviderOptions(True, (\u0027SQL\u0027, \u0027CORE\u0027), False)",
+            "type": "script"
+          }
+        ],
+        "type": "expr"
+      }
+    },
+    "custom.providerPaths": {
+      "binding": {
+        "config": {
           "struct": {
-            "histprov": null,
-            "prov": null,
-            "sys": null
+            "histprov": "{/root/HistoryProvider.props.value}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027histprov\u0027]",
+            "code": "\tif not value[\u0027histprov\u0027]:\n\t\treturn []\n\treturn exchange.historyMigration.migrate.browseHistorian(value[\u0027histprov\u0027])",
             "type": "script"
           }
         ],
@@ -104,15 +93,14 @@
       "binding": {
         "config": {
           "struct": {
-            "histprov": "{/root/HistoryProvider.props.value}",
-            "prov": null,
+            "paths": "{view.custom.providerPaths}",
             "sys": "{/root/gatewayDropdown.props.value}"
           },
           "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\treturn exchange.historyMigration.Migrate.parse_historian_paths(parts)[\u0027prov\u0027]",
+            "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\tproviders \u003d set()\n\tfor path in value[\u0027paths\u0027] or []:\n\t\tparts \u003d gc.parseHistoryPath(path)\n\t\tif parts[\u0027prov\u0027] and (not value[\u0027sys\u0027] or parts[\u0027sys\u0027] \u003d\u003d value[\u0027sys\u0027]):\n\t\t\tproviders.add(parts[\u0027prov\u0027])\n\tif not value[\u0027sys\u0027] or value[\u0027sys\u0027] \u003d\u003d gc.getSystemName():\n\t\tproviders.update(gc.getTagProviders())\n\treturn [{\"label\": name, \"value\": name} for name in sorted(providers)]",
             "type": "script"
           }
         ],
@@ -554,7 +542,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tqueryResults\u003d[]\n\tfor x in value:\n#\t\treturn str(x).split(\":\")\n\t\tqueryResults.append({\n\t\t  \"id\": None,\n\t\t  \"text\": str(x).split(\":\")[-1].lower(),\n\t\t  \"retired\": None,\n\t\t  \"fullHistPath\": str(x).lower()\n\t\t})\n\treturn queryResults",
+                      "code": "\t# Historical paths keep their case: Core Historian paths are case sensitive\n\tqueryResults \u003d []\n\tfor x in value or []:\n\t\ttext \u003d str(x)\n\t\tqueryResults.append({\"id\": None, \"text\": text.split(\"/tag:\", 1)[-1], \"retired\": None, \"fullHistPath\": text})\n\treturn queryResults",
                       "type": "script"
                     }
                   ],

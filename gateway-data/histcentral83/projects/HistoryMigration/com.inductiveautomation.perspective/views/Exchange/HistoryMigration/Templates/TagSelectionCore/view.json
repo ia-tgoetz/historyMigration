@@ -21,7 +21,7 @@
         },
         "transforms": [
           {
-            "code": "#\tdef normalize_to_83(p_str):\n#\t\tif \"/drv:\" in p_str:\n#\t\t\ttry:\n#\t\t\t\t# Split prefix (\"histprov:sqlite:\") and remainder (\"histcentral83:default:/tag:...\")\n#\t\t\t\tprefix, remainder \u003d p_str.split(\"/drv:\", 1)\n#\t\t\t\t\n#\t\t\t\t# Split the driver portion from any trailing tags\n#\t\t\t\tdrv_part \u003d remainder.split(\":/\", 1)[0]\n#\t\t\t\tafter_drv \u003d remainder[len(drv_part):] # Keeps \":/tag:randomdouble0\" safely intact\n#\t\t\t\t\n#\t\t\t\t# Split Gateway and Tag Provider\n#\t\t\t\tgw_prov \u003d drv_part.split(\":\", 1)\n#\t\t\t\tgw \u003d gw_prov[0]\n#\t\t\t\ttp \u003d gw_prov[1] if len(gw_prov) \u003e 1 else \"\"\n#\t\t\t\t\n#\t\t\t\t# Rebuild using the new 8.3 syntax\n#\t\t\t\treturn \"{}/sys:{}:/prov:{}{}\".format(prefix, gw, tp, after_drv)\n#\t\t\texcept Exception:\n#\t\t\t\tpass\n#\t\treturn p_str\n\tparts\u003dexchange.historyMigration.Migrate.browse_historian(history_provider\u003dvalue[\u0027histprov\u0027], gateway_name\u003dvalue[\u0027sys\u0027], tag_provider\u003dvalue[\u0027prov\u0027])\n\t\n\tdef build_tag_tree(path_list):\n\t\ttree \u003d {}\n\t\n\t\tfor p_str in path_list:\n\t\t\t# --- 1. Parsing Logic ---\n\t\t\tparts \u003d p_str.split(\":/\", 1)\n\t\t\traw_prov \u003d parts[0]\n\t\t\t# Clean histprov prefix\n\t\t\thist_prov \u003d raw_prov.replace(\"histprov:\", \"\")\n\t\t\t\n\t\t\tremainder \u003d \"/\" + parts[1] if len(parts) \u003e 1 else \"\"\n\t\n\t\t\t# Extract System/Gateway\n\t\t\tsys_val \u003d \"Unknown_Sys\"\n\t\t\tif \"/sys:\" in remainder:\n\t\t\t\t# .split(\":\")[0] ensures we don\u0027t grab the trailing colon from /sys:name:/\n\t\t\t\tsys_val \u003d remainder.split(\"/sys:\")[1].split(\"/\")[0].rstrip(\":\")\n\t\t\telif \"/drv:\" in remainder:\n\t\t\t\tsys_val \u003d remainder.split(\"/drv:\")[1].split(\":\")[0]\n\t\n\t\t\t# Extract Provider\n\t\t\tprov_val \u003d \"Unknown_Prov\"\n\t\t\tif \"/prov:\" in remainder:\n\t\t\t\t# .split(\"/\")[0] gets the segment, .rstrip(\":\") cleans the trailing char\n\t\t\t\tprov_val \u003d remainder.split(\"/prov:\")[1].split(\"/\")[0].rstrip(\":\")\n\t\t\telif \"/drv:\" in remainder:\n\t\t\t\tdrv_parts \u003d remainder.split(\"/drv:\")[1].split(\":/\")[0].split(\":\")\n\t\t\t\tif len(drv_parts) \u003e 1:\n\t\t\t\t\tprov_val \u003d drv_parts[1].rstrip(\":\")\n\t\n\t\t\t# Extract Tag Path\n\t\t\ttag_val \u003d \"\"\n\t\t\tif \"/tag:\" in remainder:\n\t\t\t\ttag_val \u003d remainder.split(\"/tag:\")[1]\n\t\n\t\t\t# --- 2. Build the Nested Structure ---\n\t\t\tif hist_prov not in tree:\n\t\t\t\ttree[hist_prov] \u003d {}\n\t\t\t\n\t\t\tif sys_val not in tree[hist_prov]:\n\t\t\t\ttree[hist_prov][sys_val] \u003d {}\n\t\t\t\t\n\t\t\tif prov_val not in tree[hist_prov][sys_val]:\n\t\t\t\ttree[hist_prov][sys_val][prov_val] \u003d []\n\t\t\t\t\n\t\t\ttree[hist_prov][sys_val][prov_val].append(tag_val)\n\t\n\t\treturn tree\n\t\t\n\t# --- Example Usage ---\n\tstructure \u003d build_tag_tree(parts)\n\n\treturn structure# json.dumps(structure, indent\u003d2)\n",
+            "code": "\t# {system: {tagProvider: [tag paths]}} for the selected historian provider (one crawl)\n\ttree \u003d {}\n\tif not value[\u0027histprov\u0027]:\n\t\treturn tree\n\tgc \u003d exchange.historyMigration.gatewayConfig\n\tproviderTree \u003d tree.setdefault(value[\u0027histprov\u0027], {})\n\tfor path in exchange.historyMigration.migrate.browseHistorian(value[\u0027histprov\u0027]):\n\t\tparts \u003d gc.parseHistoryPath(path)\n\t\tproviderTree.setdefault(parts[\u0027sys\u0027] or \"\", {}).setdefault(parts[\u0027prov\u0027] or \"\", []).append(parts[\u0027tag\u0027])\n\treturn tree",
             "type": "script"
           }
         ],
@@ -149,7 +149,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tif len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
+                  "code": "\tif value[\u0027fullTree\u0027] and len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
                   "type": "script"
                 }
               ],
@@ -207,7 +207,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tif len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None and value[\u0027system\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
+                  "code": "\tif value[\u0027fullTree\u0027] and len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None and value[\u0027system\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
                   "type": "script"
                 }
               ],
@@ -340,7 +340,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\ttags\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]][value[\u0027prov\u0027]]\n\tradiosOptions\u003d[]\n\tfor tag in tags:\n\t\tradiosOptions.append({\n\t\t  \"fullHistPath\": \"histprov:{}:/sys:{}:/prov:{}:/tag:{}\".format(value[\u0027historyProvider\u0027].lower(),value[\u0027system\u0027].lower(),value[\u0027prov\u0027].lower(),tag.lower()),\n\t\t  \"retired\": None,\n\t\t  \"id\": None,\n\t\t  \"text\": tag.lower()\n\t\t})\n\treturn radiosOptions",
+                      "code": "\ttry:\n\t\ttags \u003d value[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]][value[\u0027prov\u0027]]\n\texcept (KeyError, TypeError):\n\t\treturn []\n\tgc \u003d exchange.historyMigration.gatewayConfig\n\tradiosOptions \u003d []\n\tfor tag in tags:\n\t\tradiosOptions.append({\n\t\t\t\"fullHistPath\": gc.buildHistoryPath(value[\u0027historyProvider\u0027], value[\u0027system\u0027], value[\u0027prov\u0027], tag),\n\t\t\t\"retired\": None,\n\t\t\t\"id\": None,\n\t\t\t\"text\": tag,\n\t\t})\n\treturn radiosOptions",
                       "type": "script"
                     }
                   ],

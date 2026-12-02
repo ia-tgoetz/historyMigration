@@ -2,161 +2,13 @@
   "custom": {
     "duplicateRecords": false,
     "gateways": [],
-    "key": {
-      "$": [
-        "ds",
-        192,
-        1774982204857
-      ],
-      "$columns": [
-        {
-          "data": [
-            "mariaHist",
-            "mssqlHist",
-            "mySQLHist",
-            "oracleHist",
-            "pgHist",
-            "sqliteBenchMark",
-            "SQLiteHist",
-            "tsHist"
-          ],
-          "name": "Name",
-          "type": "String"
-        },
-        {
-          "data": [
-            null,
-            "MSSQL",
-            null,
-            "",
-            "",
-            "auditLogForMigrationTool",
-            "",
-            null
-          ],
-          "name": "Description",
-          "type": "String"
-        },
-        {
-          "data": [
-            "MYSQL",
-            "MSSQL",
-            "MYSQL",
-            "ORACLE",
-            "POSTGRES",
-            "SQLITE",
-            "SQLITE",
-            "POSTGRES"
-          ],
-          "name": "DBType",
-          "type": "String"
-        },
-        {
-          "data": [
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid"
-          ],
-          "name": "Status",
-          "type": "String"
-        },
-        {
-          "data": [
-            "",
-            "",
-            "",
-            "",
-            "",
-            "",
-            "",
-            ""
-          ],
-          "name": "Problem",
-          "type": "String"
-        },
-        {
-          "data": [
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid",
-            "Valid"
-          ],
-          "name": "ExtStatus",
-          "type": "String"
-        },
-        {
-          "data": [
-            0.09999000099990002,
-            0.09999000099990002,
-            0.09999000099990002,
-            0.09999000099990002,
-            0.21473051320592657,
-            0.1,
-            0.1,
-            0.997207818109294
-          ],
-          "name": "Throughput",
-          "type": "Double"
-        },
-        {
-          "data": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          "name": "ActiveConnections",
-          "type": "Integer"
-        },
-        {
-          "data": [
-            8,
-            8,
-            8,
-            8,
-            8,
-            8,
-            8,
-            8
-          ],
-          "name": "MaxConnections",
-          "type": "Integer"
-        },
-        {
-          "data": [
-            "SELECT 1",
-            "SELECT 1",
-            "SELECT 1",
-            "SELECT 1 FROM DUAL",
-            "SELECT 1",
-            "SELECT 1",
-            "SELECT 1",
-            "SELECT 1"
-          ],
-          "name": "ValidationQuery",
-          "type": "String"
-        }
-      ]
-    },
     "newDrvId": null,
     "oldDrvId": null,
     "tagMapDict": [],
     "tagMapList": [],
     "tagToMap": {},
     "toolInfo": {
+      "job": {},
       "tool": "InternalMigrator"
     },
     "total_changes": 0,
@@ -178,7 +30,7 @@
         },
         "transforms": [
           {
-            "code": "    # Convert the target to a native dict\n    target \u003d dict(value[\u0027tagToMap\u0027])\n    \n    # Convert every item in the list to a native dict before checking\n    native_list \u003d [dict(item) for item in value[\u0027tagMapList\u0027]]\n    \n    return target in native_list",
+            "code": "\t# Compare as native dicts; Perspective wrappers do not compare equal\n\ttarget \u003d dict(value[\u0027tagToMap\u0027])\n\tnativeList \u003d [dict(item) for item in value[\u0027tagMapList\u0027]]\n\treturn target in nativeList",
             "type": "script"
           }
         ],
@@ -202,21 +54,6 @@
           }
         ],
         "type": "query"
-      },
-      "persistent": true
-    },
-    "custom.key": {
-      "binding": {
-        "config": {
-          "expression": "\"mariaHist\""
-        },
-        "transforms": [
-          {
-            "code": "\tdef _get_db_dialect(db_name):\n\t\ttry:\n\t\t\tci \u003d system.db.getConnectionInfo(db_name)\n\t\t\treturn system.db.getConnections()\n\t\t\treturn ci\n\t\t\tif ci.getRowCount() \u003e 0:\n\t\t\t\traw \u003d ci.getValueAt(0, \"DBType\").lower()\n\t\t\t\tif \"sql server\" in raw: return \"mssql\"\n\t\t\t\tif \"postgres\" in raw: return \"postgresql\"\n\t\t\t\tif \"mysql\" in raw or \"maria\" in raw: return \"mysql\"\n\t\t\t\tif \"oracle\" in raw: return \"oracle\"\n\t\t\t\treturn \"mssql\"\n\t\texcept: pass\n\t\treturn \"mssql\"\n\t\n\treturn _get_db_dialect(value)",
-            "type": "script"
-          }
-        ],
-        "type": "expr"
       },
       "persistent": true
     },
@@ -266,31 +103,22 @@
     "custom.toolInfo": {
       "persistent": true
     },
-    "custom.toolInfo.data": {
+    "custom.toolInfo.job": {
       "binding": {
         "config": {
-          "expression": "{view.custom.toolInfo.tool}"
+          "struct": {
+            "tick": "now(1000)",
+            "tool": "{view.custom.toolInfo.tool}"
+          },
+          "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "code": "\treturn exchange.historyMigration.jobs.getState(value[\u0027tool\u0027], \u0027none\u0027)",
             "type": "script"
           }
         ],
-        "type": "expr"
-      }
-    },
-    "custom.toolInfo.udtValues": {
-      "binding": {
-        "config": {
-          "fallbackDelay": 2.5,
-          "mode": "indirect",
-          "references": {
-            "path": "{view.custom.toolInfo.data.path}"
-          },
-          "tagPath": "{path}"
-        },
-        "type": "tag"
+        "type": "expr-struct"
       }
     },
     "custom.usedTagIdLists": {
@@ -352,7 +180,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dvalue[\u0027isCore\u0027], isSQL\u003dvalue[\u0027isSQL\u0027], addEmpty\u003dFalse)",
+                  "code": "\treturn exchange.historyMigration.gatewayConfig.getHistorianDatabaseOptions(True)",
                   "type": "script"
                 }
               ],
@@ -362,7 +190,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": " \"Select History Provider (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select Historian Database (\"+len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -555,7 +383,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\ttableData\u003d[]\n\ttry:\n\t\tfor x in value[\u0027map\u0027]:\n\t#\t\treturn x\n\t\t\ttableData.append(\n\t\t\t\t{\"Source\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027connection\u0027],value[\u0027gateways\u0027][\u0027source\u0027],value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027],x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027connection\u0027],value[\u0027gateways\u0027][\u0027target\u0027],value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027],x[\u0027newId\u0027][\u0027tagpath\u0027])\n\t\t\t\t}\n\t\t\t)\n\t\treturn tableData\n\texcept:\n\t\treturn []\n",
+                      "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\ttableData \u003d []\n\ttry:\n\t\tfor x in value[\u0027map\u0027]:\n\t\t\ttableData.append({\n\t\t\t\t\"Source\": gc.historyPathForDatabase(value[\u0027connection\u0027], value[\u0027gateways\u0027][\u0027source\u0027], value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027], x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": gc.historyPathForDatabase(value[\u0027connection\u0027], value[\u0027gateways\u0027][\u0027target\u0027], value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027], x[\u0027newId\u0027][\u0027tagpath\u0027]),\n\t\t\t})\n\texcept:\n\t\tpass\n\treturn tableData",
                       "type": "script"
                     }
                   ],
@@ -844,7 +672,7 @@
                         "viewParams": {
                           "historyMap": "{/root/MappingControl/Table.props.data}"
                         },
-                        "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
+                        "viewPath": "Exchange/HistoryMigration/Templates/HistoryCompare",
                         "viewportBound": false
                       },
                       "scope": "C",
@@ -887,6 +715,24 @@
                 "type": "ia.input.checkbox"
               },
               {
+                "meta": {
+                  "name": "DeleteSource"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "props": {
+                  "selected": false,
+                  "style": {
+                    "margin": "4px",
+                    "marginTop": "32px"
+                  },
+                  "text": "Delete source rows after copying (default: copy only)"
+                },
+                "type": "ia.input.checkbox"
+              },
+              {
                 "custom": {
                   "running": false
                 },
@@ -894,7 +740,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tlogger \u003d system.util.getLogger(\"exchange.historymigration.UI.InternalMigrator\")\n\t\n\t# 1. Disable button immediately to prevent users from double-clicking\n\tself.custom.running \u003d True \n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CAPTURE THE SESSION ID\n\t# Must grab this on the main thread before going async!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\n\ttry:\n\t\t# Define the UDT Base Path\n\t\tbase_tag \u003d \"[default]Exchange/HistoryMigration/ToolControls/InternalMigrator/\"\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\t\n\t\t# --- UDT CONFIG LOGIC ---\n\t\tif current_index \u003e 0:\n\t\t\t# A. RESUMING: Pull parameters from the saved UDT Document\n\t\t\tlogger.info(\"Resuming Internal Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\tdbName \u003d config.get(\"dbName\")\n\t\t\tsrcMap \u003d config.get(\"srcMap\")\n\t\t\ttgtMap \u003d config.get(\"tgtMap\")\n\t\t\tretire_tags \u003d config.get(\"retire\", False)\n\t\t\ttagMapList \u003d config.get(\"tagMapList\", [])\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW JOB: Pull from the UI and save to the UDT\n\t\t\tlogger.info(\"Starting NEW Internal Migration from UI parameters...\")\n\t\t\tdbName \u003d self.parent.parent.parent.getChild(\"DropdownDatabase\").props.value\n\t\t\traw_srcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\t\traw_tgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\t\tretire \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t\traw_tagMapList \u003d self.view.custom.tagMapList\n\t\t\t\n\t\t\t# SANITIZE: Convert Perspective objects to pure Python so they save safely in the UDT Document!\n\t\t\tsrcMap \u003d dict(raw_srcMap) if raw_srcMap else {}\n\t\t\ttgtMap \u003d dict(raw_tgtMap) if raw_tgtMap else {}\n\t\t\ttagMapList \u003d [dict(t) for t in raw_tagMapList] if raw_tagMapList else []\n\t\t\tretire_tags \u003d retire \n\t\t\t\n\t\t\tnew_config \u003d {\n\t\t\t\t\"dbName\": dbName,\n\t\t\t\t\"srcMap\": srcMap,\n\t\t\t\t\"tgtMap\": tgtMap,\n\t\t\t\t\"retire\": retire_tags,\n\t\t\t\t\"tagMapList\": tagMapList\n\t\t\t}\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# 2. Validation\n\t\tif dbName and srcMap and tgtMap and tagMapList and len(tagMapList) \u003e 0:\n\t\t\t\n\t\t\t# Open Status Popup\n\t\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\t\n\t\t\t# UNPAUSE BEFORE STARTING\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\t\t\t\n\t\t\t# 3. ASYNCHRONOUS EXECUTION\n\t\t\tdef execute_migration():\n\t\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\t\ttry:\n\t\t\t\t\tjob \u003d MigrationLib.InternalMigrator(\n\t\t\t\t\t\tdbName, \n\t\t\t\t\t\tsrcMap, \n\t\t\t\t\t\ttgtMap,\n\t\t\t\t\t\tretire_source_tags\u003dretire_tags,\n\t\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID!\n\t\t\t\t\t)\n\t\t\t\t\t\n\t\t\t\t\trows \u003d job.migrate(tagMapList)\n\t\t\t\t\t\n\t\t\t\t\t# ONLY wipe metrics on absolute success!\n\t\t\t\t\tMigrationLib.reset_tool_metrics(\"InternalMigrator\")\n\t\t\t\t\tlogger.info(\"Internal Migration Complete! Total Rows: {}\".format(rows))\n\t\t\t\t\t\n\t\t\t\t\t# Tell the UI to clean up the Custom Properties!\n\t\t\t\t\tsystem.perspective.sendMessage(\"InternalMigrationSuccess\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\t\n\t\t\t\texcept ValueError as ve:\n\t\t\t\t\tif str(ve) not in (\"PAUSED_BY_USER\", \"CANCELLED_BY_USER\"):\n\t\t\t\t\t\tlogger.error(\"Error during Internal Migration: {}\".format(str(ve)))\n\t\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(ve))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\telse:\n\t\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(str(ve)))\n\t\t\t\texcept Exception as e:\n\t\t\t\t\tlogger.error(\"Error during Internal Migration: {}\".format(str(e)))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(e))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tfinally:\n\t\t\t\t\t# Guarantee the button is re-enabled when the thread dies\n\t\t\t\t\tsystem.perspective.sendMessage(\"InternalMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\t\t# Toss the heavy lifting to the Gateway background thread\n\t\t\texecute_migration()\n\t\t\t\n\t\telse:\n\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\tself.custom.running \u003d False # Turn button back on immediately if validation fails\n\t\t\t\n\texcept Exception as e:\n\t\tlogger.error(\"Error during Internal Migration Setup: {}\".format(str(e)))\n\t\tself.custom.running \u003d False"
+                        "script": "\ttool \u003d self.view.custom.toolInfo.tool\n\tconfig \u003d None\n\t# A paused, interrupted or failed job is resumed with its saved inputs; Reset discards it\n\tif not self.view.custom.toolInfo.job.canResume:\n\t\troot \u003d self.parent.parent.parent\n\t\tmapping \u003d root.getChild(\"TagMapping\")\n\t\tconfig \u003d {\n\t\t\t\"database\": root.getChild(\"DropdownDatabase\").props.value,\n\t\t\t\"sourceMap\": mapping.getChild(\"MoveFrom\").props.params.map,\n\t\t\t\"targetMap\": mapping.getChild(\"MoveTo\").props.params.map,\n\t\t\t\"tagMapList\": self.view.custom.tagMapList,\n\t\t\t\"retireSourceTags\": self.getSibling(\"RetireSource\").props.selected,\n\t\t\t\"deleteSourceData\": self.getSibling(\"DeleteSource\").props.selected,\n\t\t}\n\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\texchange.historyMigration.migrate.startFromUi(tool, config, self.session.props.id)\n\tself.view.refreshBinding(\"custom.toolInfo.job\")"
                       },
                       "scope": "G",
                       "type": "script"
@@ -912,7 +758,7 @@
                   "props.enabled": {
                     "binding": {
                       "config": {
-                        "expression": "(len({view.custom.tagMapDict})\u003e0\u0026\u0026!{this.custom.running})||{view.custom.toolInfo.udtValues.Pause}"
+                        "expression": "(len({view.custom.tagMapDict})\u003e0 \u0026\u0026 !{view.custom.toolInfo.job.isRunning}) || {view.custom.toolInfo.job.canResume}"
                       },
                       "type": "expr"
                     }
@@ -920,7 +766,7 @@
                   "props.text": {
                     "binding": {
                       "config": {
-                        "path": "view.custom.toolInfo.udtValues.Pause"
+                        "path": "view.custom.toolInfo.job.canResume"
                       },
                       "transforms": [
                         {
@@ -1032,9 +878,9 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "InternalMigrationFinished",
-          "pageScope": true,
-          "script": "\tself.getChild(\"MappingControl\").getChild(\"Buttons\").getChild(\"Migrate Map\").custom.running\u003dFalse",
+          "messageType": "exchange.historyMigration.jobFinished",
+          "pageScope": false,
+          "script": "\tif payload.get(\u0027tool\u0027) !\u003d self.view.custom.toolInfo.tool:\n\t\treturn\n\tif payload.get(\u0027status\u0027) \u003d\u003d \u0027Complete\u0027:\n\t\tself.view.custom.tagMapDict \u003d []\n\t\tself.view.custom.tagMapList \u003d []\n\tself.view.refreshBinding(\"custom.toolInfo.job\")\n\t# Tag lists are page-scoped; re-broadcast from this page so they reload\n\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"page\")",
           "sessionScope": true,
           "viewScope": false
         },

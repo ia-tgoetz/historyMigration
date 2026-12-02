@@ -110,7 +110,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn exchange.historyMigration.FileSystem.listAllFiles(folder\u003dvalue[\u0027path\u0027],fileFilter\u003dvalue[\u0027ext\u0027])",
+                  "code": "\treturn exchange.historyMigration.fileSystem.listAllFiles(folder\u003dvalue[\u0027path\u0027],fileFilter\u003dvalue[\u0027ext\u0027])",
                   "type": "script"
                 }
               ],
@@ -124,7 +124,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn sorted(exchange.historyMigration.FileSystem.listAllFolders(folder\u003dvalue))",
+                  "code": "\treturn sorted(exchange.historyMigration.fileSystem.listAllFolders(folder\u003dvalue))",
                   "type": "script"
                 }
               ],

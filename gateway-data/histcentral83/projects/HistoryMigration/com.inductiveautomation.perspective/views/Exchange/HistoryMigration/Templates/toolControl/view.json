@@ -1,40 +1,27 @@
 {
   "custom": {
-    "toolControl": {}
+    "job": {}
   },
   "params": {
     "tool": "CsvMigrator"
   },
   "propConfig": {
-    "custom.toolControl": {
-      "persistent": true
-    },
-    "custom.toolControl.data": {
+    "custom.job": {
       "binding": {
         "config": {
-          "expression": "{view.params.tool}"
+          "struct": {
+            "tick": "now(1000)",
+            "tool": "{view.params.tool}"
+          },
+          "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "code": "\treturn exchange.historyMigration.jobs.getState(value[\u0027tool\u0027], \u0027none\u0027)",
             "type": "script"
           }
         ],
-        "type": "expr"
-      }
-    },
-    "custom.toolControl.udtValues": {
-      "binding": {
-        "config": {
-          "bidirectional": true,
-          "fallbackDelay": 2.5,
-          "mode": "indirect",
-          "references": {
-            "path": "{view.custom.toolControl.data.path}"
-          },
-          "tagPath": "{path}"
-        },
-        "type": "tag"
+        "type": "expr-struct"
       }
     },
     "params.tool": {
@@ -55,7 +42,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tself.view.custom.toolControl.udtValues.Pause\u003d not self.view.custom.toolControl.udtValues.Pause"
+                "script": "\texchange.historyMigration.jobs.requestPause(self.view.params.tool)"
               },
               "scope": "G",
               "type": "script"
@@ -65,7 +52,7 @@
         "meta": {
           "name": "Pause",
           "tooltip": {
-            "text": "Un-Pause By Resuming tool on appropriate Tab"
+            "text": "Stop at the next checkpoint; press Migrate (Resume) to continue."
           }
         },
         "position": {
@@ -73,82 +60,25 @@
           "grow": 1
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "{view.custom.toolControl.udtValues.Pause}"
-              },
-              "type": "expr"
-            }
-          },
           "props.enabled": {
             "binding": {
               "config": {
-                "expression": "!{view.custom.toolControl.udtValues.Pause}"
+                "expression": "{view.custom.job.isRunning}"
               },
               "type": "expr"
-            }
-          },
-          "props.image.icon.path": {
-            "binding": {
-              "config": {
-                "path": "view.custom.toolControl.udtValues.Pause"
-              },
-              "transforms": [
-                {
-                  "fallback": null,
-                  "inputType": "scalar",
-                  "mappings": [
-                    {
-                      "input": true,
-                      "output": "material/play_circle_outline"
-                    },
-                    {
-                      "input": false,
-                      "output": "material/pause_circle_outline"
-                    }
-                  ],
-                  "outputType": "scalar",
-                  "type": "map"
-                }
-              ],
-              "type": "property"
-            }
-          },
-          "props.text": {
-            "binding": {
-              "config": {
-                "path": "view.custom.toolControl.udtValues.Pause"
-              },
-              "transforms": [
-                {
-                  "fallback": null,
-                  "inputType": "scalar",
-                  "mappings": [
-                    {
-                      "input": true,
-                      "output": "UN-PAUSE"
-                    },
-                    {
-                      "input": false,
-                      "output": "PAUSE"
-                    }
-                  ],
-                  "outputType": "scalar",
-                  "type": "map"
-                }
-              ],
-              "type": "property"
             }
           }
         },
         "props": {
           "image": {
-            "icon": {}
+            "icon": {
+              "path": "material/pause_circle_outline"
+            }
           },
           "style": {
             "margin": "2px"
-          }
+          },
+          "text": "PAUSE"
         },
         "type": "ia.input.button"
       },
@@ -157,7 +87,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tself.view.custom.toolControl.udtValues.Cancel\u003d not self.view.custom.toolControl.udtValues.Cancel"
+                "script": "\texchange.historyMigration.jobs.requestCancel(self.view.params.tool)"
               },
               "scope": "G",
               "type": "script"
@@ -168,70 +98,29 @@
           "name": "Cancel"
         },
         "position": {
-          "basis": "147px",
-          "display": false
+          "basis": "50%",
+          "grow": 1
         },
         "propConfig": {
-          "props.image.icon.path": {
+          "props.enabled": {
             "binding": {
               "config": {
-                "path": "view.custom.toolControl.udtValues.Cancel"
+                "expression": "{view.custom.job.isRunning}"
               },
-              "transforms": [
-                {
-                  "fallback": null,
-                  "inputType": "scalar",
-                  "mappings": [
-                    {
-                      "input": true,
-                      "output": "material/clear_all"
-                    },
-                    {
-                      "input": false,
-                      "output": "material/cancel"
-                    }
-                  ],
-                  "outputType": "scalar",
-                  "type": "map"
-                }
-              ],
-              "type": "property"
-            }
-          },
-          "props.text": {
-            "binding": {
-              "config": {
-                "path": "view.custom.toolControl.udtValues.Cancel"
-              },
-              "transforms": [
-                {
-                  "fallback": null,
-                  "inputType": "scalar",
-                  "mappings": [
-                    {
-                      "input": true,
-                      "output": "Clear Cancel"
-                    },
-                    {
-                      "input": false,
-                      "output": "Cancel"
-                    }
-                  ],
-                  "outputType": "scalar",
-                  "type": "map"
-                }
-              ],
-              "type": "property"
+              "type": "expr"
             }
           }
         },
         "props": {
           "image": {
-            "icon": {}
+            "icon": {
+              "path": "material/cancel"
+            }
           },
           "style": {
             "margin": "2px"
-          }
+          },
+          "text": "CANCEL"
         },
         "type": "ia.input.button"
       },
@@ -240,7 +129,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\texchange.historyMigration.Migrate.reset_tool_metrics(self.view.params.tool)"
+                "script": "\texchange.historyMigration.jobs.resetJob(self.view.params.tool)\n\tself.view.refreshBinding(\"custom.job\")"
               },
               "scope": "G",
               "type": "script"
@@ -248,38 +137,22 @@
           }
         },
         "meta": {
-          "name": "Cancel_0"
+          "name": "Reset",
+          "tooltip": {
+            "text": "Discard the saved progress so the next Migrate starts a new job."
+          }
         },
         "position": {
           "basis": "50%",
           "grow": 1
         },
         "propConfig": {
-          "props.text": {
+          "props.enabled": {
             "binding": {
               "config": {
-                "path": "view.custom.toolControl.udtValues.Cancel"
+                "expression": "!{view.custom.job.isRunning} \u0026\u0026 !isNull({view.custom.job.jobId})"
               },
-              "enabled": false,
-              "transforms": [
-                {
-                  "fallback": null,
-                  "inputType": "scalar",
-                  "mappings": [
-                    {
-                      "input": true,
-                      "output": "Reset"
-                    },
-                    {
-                      "input": false,
-                      "output": "Cancel"
-                    }
-                  ],
-                  "outputType": "scalar",
-                  "type": "map"
-                }
-              ],
-              "type": "property"
+              "type": "expr"
             }
           }
         },

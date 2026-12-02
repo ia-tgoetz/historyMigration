@@ -21,7 +21,7 @@
                 "resizable": true,
                 "showCloseIcon": true,
                 "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
+                "viewPath": "Exchange/HistoryMigration/Templates/HistoryCompare",
                 "viewportBound": false
               },
               "scope": "C",
@@ -94,46 +94,6 @@
             "onClick": {
               "config": {
                 "draggable": true,
-                "id": "ConfigScan",
-                "modal": true,
-                "overlayDismiss": true,
-                "resizable": true,
-                "showCloseIcon": true,
-                "title": "Configuration Scan",
-                "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/scanFileSystem",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
-          }
-        },
-        "meta": {
-          "name": "Button_1"
-        },
-        "position": {
-          "basis": "50px"
-        },
-        "props": {
-          "image": {
-            "icon": {
-              "path": "material/settings"
-            }
-          },
-          "style": {
-            "margin": "4px"
-          },
-          "text": "Configuration Scan"
-        },
-        "type": "ia.input.button"
-      },
-      {
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "draggable": true,
                 "id": "Retire",
                 "modal": true,
                 "overlayDismiss": false,
@@ -173,7 +133,7 @@
           "dom": {
             "onClick": {
               "config": {
-                "script": "\texchange.historyMigration.Migrate.setupAuditDB()"
+                "script": "\texchange.historyMigration.jobs.setupAuditDatabase()"
               },
               "scope": "G",
               "type": "script"
@@ -250,13 +210,19 @@
           "props.selected": {
             "binding": {
               "config": {
-                "bidirectional": true,
-                "fallbackDelay": 2.5,
-                "mode": "direct",
-                "publishInitial": false,
-                "tagPath": "[default]Exchange/HistoryMigration/benchmarkingEnabled"
+                "expression": "now(5000)"
               },
-              "type": "tag"
+              "transforms": [
+                {
+                  "code": "\treturn exchange.historyMigration.jobs.isBenchmarkingEnabled()",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            },
+            "onChange": {
+              "enabled": null,
+              "script": "\tif origin \u003d\u003d \"Browser\":\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.setBenchmarkingEnabled(currentValue.value)\n\t\texcept:\n\t\t\tsystem.perspective.print(\"Set up the audit database first.\")"
             }
           }
         },

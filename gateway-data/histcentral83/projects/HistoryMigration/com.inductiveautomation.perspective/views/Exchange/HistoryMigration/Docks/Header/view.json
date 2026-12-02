@@ -1,40 +1,10 @@
 {
   "custom": {
     "dbSetupStatus": 1,
-    "key": true,
     "tagsSetup": {
-      "errors": "Setup Valid",
+      "errors": "",
       "status": true,
-      "tools": [
-        {
-          "name": "udtDef",
-          "setupStatus": true
-        },
-        {
-          "name": "InternalMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "CrossDBMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "CsvMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "SqlToNative",
-          "setupStatus": true
-        },
-        {
-          "name": "NativeMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "VirtualMigrator",
-          "setupStatus": true
-        }
-      ]
+      "tools": []
     }
   },
   "params": {},
@@ -46,22 +16,7 @@
         },
         "transforms": [
           {
-            "code": "\t#Check if UDT Definition Exists\n\treturn system.db.getConnectionInfo(\"sqliteBenchMark\").getRowCount()",
-            "type": "script"
-          }
-        ],
-        "type": "expr"
-      },
-      "persistent": true
-    },
-    "custom.key": {
-      "binding": {
-        "config": {
-          "expression": ""
-        },
-        "transforms": [
-          {
-            "code": "\treturn exchange.historyMigration.Migrate.checkBenchMarkStatus()",
+            "code": "\treturn 1 if exchange.historyMigration.jobs.isAuditDatabaseReady() else 0",
             "type": "script"
           }
         ],
@@ -72,11 +27,11 @@
     "custom.tagsSetup": {
       "binding": {
         "config": {
-          "expression": "now(5000)"
+          "expression": "now(30000)"
         },
         "transforms": [
           {
-            "code": "\t#Check if UDT Definition Exists\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\tudt_base_path \u003d\"[{}]_types_/Exchange/HistoryMigration\".format(provider)\n\tudtExists\u003d{\"name\": \"udtDef\", \"setupStatus\": system.tag.exists(udt_base_path)}\n\ttagsExist\u003d[udtExists]\n\tstatus\u003dTrue\n\ttoolErrors\u003d[]\n\tfor tool in tools:\n\t\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,tool)\n\t\texists\u003dsystem.tag.exists(tool_path)\n\t\tif exists\u003d\u003dFalse:\n\t\t\ttoolErrors.append(tool)\n\t\tstatus\u003dstatus and exists\n\t\ttagsExist.append({\"name\": tool, \"setupStatus\": exists})\n\t\t\n\terrorString\u003d \"\\n - -\".join(toolErrors)\n\treturn {\n\t\t\"status\": status,\n\t\t\"tools\": tagsExist,\n\t\t\"errors\": \u0027Tool Tags Not Setup: \\n - -{}\\nPress \"Setup Contol Tags\" Button\u0027.format(errorString) if not status  else \"Setup Valid\"\n\t\t}",
+            "code": "\tversion \u003d exchange.historyMigration.gatewayConfig.checkVersion()\n\treturn {\"status\": version[\u0027ok\u0027], \"errors\": version[\u0027message\u0027], \"tools\": []}",
             "type": "script"
           }
         ],
@@ -135,7 +90,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\texchange.historyMigration.Migrate.setupAuditDB()"
+                "script": "\tresult \u003d exchange.historyMigration.jobs.setupAuditDatabase()\n\tsystem.perspective.print(result[\u0027message\u0027])\n\tself.view.refreshBinding(\"custom.dbSetupStatus\")"
               },
               "scope": "G",
               "type": "script"
@@ -219,7 +174,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\texchange.historyMigration.Migrate.setup_control_tags()"
+                "script": "\tself.view.refreshBinding(\"custom.tagsSetup\")"
               },
               "scope": "G",
               "type": "script"
@@ -285,7 +240,7 @@
             "paddingLeft": "4px",
             "paddingRight": "4px"
           },
-          "text": "Setup Control Tags"
+          "text": "Check Gateway"
         },
         "type": "ia.input.button"
       },
@@ -294,7 +249,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\ttools \u003d [\"InternalMigrator\", \"CrossDBMigrator\", \"CsvMigrator\", \"SqlToNative\", \"NativeMigrator\", \"VirtualMigrator\"]\n\tfor tool_name in tools:\n\t\texchange.historyMigration.Migrate.reset_tool_metrics(tool_name)\n\tself.props.value\u003d0"
+                "script": "\t# Clear saved progress for every tool that is not running\n\tfor tool in exchange.historyMigration.jobs.TOOLS:\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.resetJob(tool)\n\t\texcept ValueError:\n\t\t\tpass\n\tself.props.value \u003d 0"
               },
               "scope": "G",
               "type": "script"

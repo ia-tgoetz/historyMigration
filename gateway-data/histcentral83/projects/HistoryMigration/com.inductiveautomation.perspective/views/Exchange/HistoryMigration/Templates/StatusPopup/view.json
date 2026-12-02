@@ -51,7 +51,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tinstances\u003d[]\n\tkeys\u003d[\n\t\t\"Tool\",\n\t\t\"Message\",\n\t\t\"Status\",\n\t\t\"Step\",\n\t\t\"Total Rows\",\n\t\t\"Elapse Time\"\n\t]\n\tfor key in keys:\n\t\tif key in value.keys():\n\t\t\tinstances.append({\n\t\t\t  \"label\": key,\n\t\t\t  \"text\": value[key]\n\t\t\t})\n\tif \"Total Rows\" in value.keys() and \"Elapse Time\" in value.keys():\n\t\tinstances.append({\n\t\t  \"label\": \"Rate\",\n\t\t  \"text\": \u0027{} rec/sec\u0027.format(int((float(value[\"Total Rows\"])/float(value[\"Elapse Time\"]))*1000))\n\t\t})\n\treturn instances",
+                  "code": "\tinstances \u003d []\n\tfor key in [\"Tool\", \"Status\", \"Step\", \"Message\", \"Total Rows\", \"Failed Rows\", \"Elapse Time\"]:\n\t\tif key in value.keys():\n\t\t\tinstances.append({\"label\": key, \"text\": value[key]})\n\ttry:\n\t\telapsed \u003d float(value[\"Elapse Time\"])\n\t\tif elapsed \u003e 0:\n\t\t\tinstances.append({\"label\": \"Rate\", \"text\": \"{} rec/sec\".format(int(float(value[\"Total Rows\"]) / elapsed * 1000))})\n\texcept:\n\t\tpass\n\treturn instances",
                   "type": "script"
                 }
               ],
@@ -90,7 +90,7 @@
         {
           "messageType": "MigrationUpdate",
           "pageScope": false,
-          "script": "\ttool\u003dpayload[\u0027tool\u0027]\n\tmessage\u003dpayload[\u0027message\u0027]\n\tstep\u003dpayload[\u0027step\u0027]\n\tstatus\u003dpayload[\u0027status\u0027]\n\ttotalRows\u003dpayload[\u0027totalRows\u0027]\n\telapseTime\u003dpayload[\u0027elapseTime\u0027]\n\tself.custom.updates\u003d{\"Tool\": tool, \"Message\": message, \"Step\": step, \"Status\":status, \"Total Rows\":totalRows, \"Elapse Time\": elapseTime}\n\n#\tsystem.perspective.print(\"Migration Update: \\n *Tool: {}\\n *Step: {}\\n *Status: {}\\n *Total Rows Transfered: {}\\n *Elapse Time Millis: {}\".format(tool, step, status, totalRows, elapseTime))",
+          "script": "\tself.custom.updates \u003d {\n\t\t\"Tool\": payload.get(\u0027tool\u0027),\n\t\t\"Message\": payload.get(\u0027message\u0027),\n\t\t\"Step\": payload.get(\u0027step\u0027),\n\t\t\"Status\": payload.get(\u0027status\u0027),\n\t\t\"Total Rows\": payload.get(\u0027totalRows\u0027),\n\t\t\"Failed Rows\": payload.get(\u0027failedRows\u0027),\n\t\t\"Elapse Time\": payload.get(\u0027elapseTime\u0027),\n\t}",
           "sessionScope": true,
           "viewScope": false
         }

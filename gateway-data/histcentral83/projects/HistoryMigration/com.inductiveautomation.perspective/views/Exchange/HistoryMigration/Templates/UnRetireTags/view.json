@@ -42,7 +42,7 @@
               },
               "transforms": [
                 {
-                  "code": "\t# Convert raw dataset to PyDataSet for easy looping\n\tdata \u003d system.dataset.toPyDataSet(system.db.getConnections())\n\toptions \u003d []\n\tfor row in data:\n\t    # Only include \u0027Valid\u0027 connections if desired\n\t    if row[\"Status\"] \u003d\u003d \"Valid\":\n\t        options.append({\n\t            \"value\": row[\"Name\"],\n\t            \"label\": row[\"Name\"]\n\t        })\n\t\n\treturn options",
+                  "code": "\toptions \u003d []\n\tfor connection in exchange.historyMigration.gatewayConfig.getDatabaseConnections():\n\t\tlabel \u003d connection[\u0027name\u0027]\n\t\tif connection[\u0027historyProviders\u0027]:\n\t\t\tlabel +\u003d \" (historian: %s)\" % \", \".join(connection[\u0027historyProviders\u0027])\n\t\toptions.append({\"value\": connection[\u0027name\u0027], \"label\": label, \"isDisabled\": not connection[\u0027enabled\u0027]})\n\treturn options",
                   "type": "script"
                 }
               ],
@@ -238,7 +238,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tselectedTag\u003dself.getSibling(\"RadioGroup\").props.value\n\tif selectedTag is not None and selectedTag !\u003d\"\":\n\t\ttagid\u003dselectedTag.tagid\n\t\tsystem.db.runNamedQuery(\"Exchange/HistoryMigration/UI/SetRetiredTagToNull\",{\"tagid\": tagid, \"database\": self.getSibling(\"DropdownDatabase\").props.value})\n\t\tself.props.value\u003d0\n\tself.props.value\u003d0"
+                "script": "\tselectedTag \u003d self.getSibling(\"RadioGroup\").props.value\n\tif selectedTag is not None and selectedTag !\u003d \"\":\n\t\tparameters \u003d {\"tagid\": selectedTag.tagid, \"database\": self.getSibling(\"DropdownDatabase\").props.value}\n\t\tsystem.db.execUpdate(\"Exchange/HistoryMigration/UI/SetRetiredTagToNull\", parameters)\n\t\tself.getSibling(\"RadioGroup\").refreshBinding(\"custom.query\")\n\tself.props.value \u003d 0"
               },
               "scope": "G",
               "type": "script"

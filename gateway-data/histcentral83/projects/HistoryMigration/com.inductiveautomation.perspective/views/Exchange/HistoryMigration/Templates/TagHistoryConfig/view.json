@@ -21,7 +21,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\treturn exchange.historyMigration.FileSystem.getTagProviders()",
+                      "code": "\treturn exchange.historyMigration.gatewayConfig.getTagProviders()",
                       "type": "script"
                     }
                   ],
@@ -259,7 +259,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(False,True)",
+                      "code": "\treturn exchange.historyMigration.gatewayConfig.getHistoryProviderOptions(True, (\u0027SQL\u0027, \u0027CORE\u0027), False)",
                       "type": "script"
                     }
                   ],
@@ -619,7 +619,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dTrue, isSQL\u003dTrue, addEmpty\u003dTrue)",
+                  "code": "\treturn exchange.historyMigration.gatewayConfig.getHistoryProviderOptions(True, (\u0027SQL\u0027, \u0027CORE\u0027), True)",
                   "type": "script"
                 }
               ],
@@ -666,7 +666,7 @@
               },
               "transforms": [
                 {
-                  "code": "#\thistConfigs\u003d[]\n\tif len(value)\u003e0:\n\t\tconfig\u003dsystem.tag.getConfiguration(value[0])[0]\n\t\treturn config\n#\t\tfor x in config.keys():\n#\t\t\tif x in self.custom.propList:\n#\t\t\t\thistConfigs.append(x)\n\treturn histConfigs",
+                  "code": "\tif value and len(value) \u003e 0:\n\t\treturn system.tag.getConfiguration(value[0])[0]\n\treturn None",
                   "type": "script"
                 }
               ],

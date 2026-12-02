@@ -11,6 +11,7 @@
     "tagMapList": [],
     "tagToMap": {},
     "toolInfo": {
+      "job": {},
       "tool": "CrossDBMigrator"
     },
     "total_changes": 0,
@@ -32,7 +33,7 @@
         },
         "transforms": [
           {
-            "code": "    # Convert the target to a native dict\n    target \u003d dict(value[\u0027tagToMap\u0027])\n    \n    # Convert every item in the list to a native dict before checking\n    native_list \u003d [dict(item) for item in value[\u0027tagMapList\u0027]]\n    \n    return target in native_list",
+            "code": "\t# Compare as native dicts; Perspective wrappers do not compare equal\n\ttarget \u003d dict(value[\u0027tagToMap\u0027])\n\tnativeList \u003d [dict(item) for item in value[\u0027tagMapList\u0027]]\n\treturn target in nativeList",
             "type": "script"
           }
         ],
@@ -86,31 +87,22 @@
     "custom.toolInfo": {
       "persistent": true
     },
-    "custom.toolInfo.data": {
+    "custom.toolInfo.job": {
       "binding": {
         "config": {
-          "expression": "{view.custom.toolInfo.tool}"
+          "struct": {
+            "tick": "now(1000)",
+            "tool": "{view.custom.toolInfo.tool}"
+          },
+          "waitOnAll": true
         },
         "transforms": [
           {
-            "code": "\tprovider\u003dexchange.historyMigration.Migrate.getConfigs()[\u0027provider\u0027]\n\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,value)\n\texists\u003dsystem.tag.exists(tool_path)\n\treturn {\"name\": value, \"setupStatus\": exists, \"path\": tool_path}",
+            "code": "\treturn exchange.historyMigration.jobs.getState(value[\u0027tool\u0027], \u0027none\u0027)",
             "type": "script"
           }
         ],
-        "type": "expr"
-      }
-    },
-    "custom.toolInfo.udtValues": {
-      "binding": {
-        "config": {
-          "fallbackDelay": 2.5,
-          "mode": "indirect",
-          "references": {
-            "path": "{view.custom.toolInfo.data.path}"
-          },
-          "tagPath": "{path}"
-        },
-        "type": "tag"
+        "type": "expr-struct"
       }
     },
     "custom.usedTagIdLists": {
@@ -281,7 +273,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\ttableData\u003d[]\n\ttry:\n\t\tfor x in value[\u0027map\u0027]:\n\t#\t\treturn x\n\t\t\ttableData.append(\n\t\t\t\t{\"Source\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027histProvider\u0027][\u0027source\u0027].lower(), value[\u0027gateways\u0027][\u0027source\u0027], value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027], x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": \u0027histprov:{}:/drv:{}:{}:/tag:{}\u0027.format(value[\u0027histProvider\u0027][\u0027target\u0027].lower(), value[\u0027gateways\u0027][\u0027target\u0027], value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027], x[\u0027newId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t}\n\t\t\t)\n\t\treturn tableData\n\texcept:\n\t\treturn []",
+                      "code": "\tgc \u003d exchange.historyMigration.gatewayConfig\n\ttableData \u003d []\n\ttry:\n\t\tsourceDb \u003d value[\u0027histProvider\u0027][\u0027source\u0027]\n\t\ttargetDb \u003d value[\u0027histProvider\u0027][\u0027target\u0027]\n\t\tfor x in value[\u0027map\u0027]:\n\t\t\ttableData.append({\n\t\t\t\t\"Source\": gc.historyPathForDatabase(sourceDb, value[\u0027gateways\u0027][\u0027source\u0027], value[\u0027providers\u0027][\u0027source\u0027][\u0027provider\u0027], x[\u0027oldId\u0027][\u0027tagpath\u0027]),\n\t\t\t\t\"Target\": gc.historyPathForDatabase(targetDb, value[\u0027gateways\u0027][\u0027target\u0027], value[\u0027providers\u0027][\u0027target\u0027][\u0027provider\u0027], x[\u0027newId\u0027][\u0027tagpath\u0027]),\n\t\t\t})\n\texcept:\n\t\tpass\n\treturn tableData",
                       "type": "script"
                     }
                   ],
@@ -570,7 +562,7 @@
                         "viewParams": {
                           "historyMap": "{/root/MappingControl/Table.props.data}"
                         },
-                        "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
+                        "viewPath": "Exchange/HistoryMigration/Templates/HistoryCompare",
                         "viewportBound": false
                       },
                       "scope": "C",
@@ -609,6 +601,24 @@
                     "marginTop": "32px"
                   },
                   "text": "Retire Source Tags"
+                },
+                "type": "ia.input.checkbox"
+              },
+              {
+                "meta": {
+                  "name": "PrepareTimescale"
+                },
+                "position": {
+                  "basis": "34px",
+                  "shrink": 0
+                },
+                "props": {
+                  "selected": false,
+                  "style": {
+                    "margin": "4px",
+                    "marginTop": "32px"
+                  },
+                  "text": "Convert target to TimescaleDB hypertable (PostgreSQL, partitioning disabled)"
                 },
                 "type": "ia.input.checkbox"
               },
@@ -780,7 +790,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\n\tlogger \u003d system.util.getLogger(\"exchange.historymigration.migrateInternalUI\")\n\t\n\t# 1. Disable button immediately to prevent double-clicks\n\tself.custom.running \u003d True\n\t\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\t# CAPTURE THE SESSION ID\n\t# Must grab this on the main thread before going async!\n\t# \u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\u003d\n\tmy_session_id \u003d self.session.props.id\n\t\n\ttry:\n\t\t# Define the UDT Base Path\n\t\tbase_tag \u003d \"{}/\".format(self.view.custom.toolInfo.data.path)\n\t\t\n\t\t# Read the current index and the exact pause state from the UDT\n\t\tcurrent_index \u003d self.view.custom.toolInfo.udtValues.CurrentTagIndex or 0\n\t\tis_paused \u003d self.view.custom.toolInfo.udtValues.Pause\n\t\t\n\t\t# --- UDT CONFIG LOGIC ---\n\t\t# If we are past tag 0, OR if the system is currently Paused, it is a RESUME action!\n\t\tif current_index \u003e 0 or is_paused:\n\t\t\tlogger.info(\"Resuming Cross-DB Migration from saved UDT configuration...\")\n\t\t\tconfig_val \u003d self.view.custom.toolInfo.udtValues.Config\n\t\t\tconfig \u003d dict(config_val) if config_val else {}\n\t\t\t\n\t\t\tsrcDb \u003d config.get(\"srcDb\")\n\t\t\ttgtDb \u003d config.get(\"tgtDb\")\n\t\t\tsrcMap \u003d config.get(\"srcMap\", {})\n\t\t\ttgtMap \u003d config.get(\"tgtMap\", {})\n\t\t\tretire_tags \u003d config.get(\"retire\", False)\n\t\t\tBATCH_SIZE\u003dconfig.get(\"BATCH_SIZE\", 10000)\n\t\t\tCHUNK_SIZE\u003dconfig.get(\"CHUNK_SIZE\", 24)\n\t\t\ttagMapList \u003d config.get(\"tagMapList\", [])\n\t\t\t\n\t\telse:\n\t\t\t# B. BRAND NEW JOB: Pull from UI and save to UDT\n\t\t\tlogger.info(\"Starting NEW Cross-DB Migration from UI parameters...\")\n\t\t\t\n\t\t\t# (Note: If you get a \u0027NoneType\u0027 error here later, use the Property Picker to fix these paths!)\n\t\t\tsrcDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.selectedHistProvider\n\t\t\ttgtDb \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.selectedHistProvider\n\t\t\traw_srcMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveFrom\").props.params.map\n\t\t\traw_tgtMap \u003d self.parent.parent.parent.getChild(\"TagMapping\").getChild(\"MoveTo\").props.params.map\n\t\t\tretire_tags \u003d self.getSibling(\"RetireSource\").props.selected\n\t\t\trawchunk\u003dself.parent.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.value\n\t\t\tBATCH_SIZE\u003dself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\n\t\t\tCHUNK_SIZE\u003drawchunk*3600000\n\t\t\traw_tagMapList \u003d self.view.custom.tagMapList\n\t\t\t\n\t\t\t# Validation check to ensure nothing is blank\n\t\t\tif not (srcDb and tgtDb and raw_srcMap and raw_tgtMap and raw_tagMapList):\n\t\t\t\tlogger.error(\"Missing database selection or matched tags.\")\n\t\t\t\tself.custom.running \u003d False\n\t\t\t\treturn \n\n\t\t\t# Validation check to ensure it\u0027s actually a Cross-DB move\n\t\t\tif srcDb \u003d\u003d tgtDb:\n\t\t\t\tlogger.error(\"Source and Target databases are the same. Use the Internal Migration tool.\")\n\t\t\t\tself.custom.running \u003d False\n\t\t\t\treturn\n\t\t\t\n\t\t\t# SANITIZE: Convert Perspective objects to pure Python dictionaries/lists\n\t\t\tsrcMap \u003d dict(raw_srcMap)\n\t\t\ttgtMap \u003d dict(raw_tgtMap)\n\t\t\ttagMapList \u003d [dict(t) for t in raw_tagMapList]\n\t\t\t\n\t\t\tnew_config \u003d {\n\t\t\t\t\"srcDb\": srcDb,\n\t\t\t\t\"tgtDb\": tgtDb,\n\t\t\t\t\"srcMap\": srcMap,\n\t\t\t\t\"tgtMap\": tgtMap,\n\t\t\t\t\"retire\": retire_tags,\n\t\t\t\t\"BATCH_SIZE\": BATCH_SIZE, # Added\n                \"CHUNK_SIZE\": CHUNK_SIZE, # Added\n\t\t\t\t\"tagMapList\": tagMapList\n\t\t\t}\n\t\t\t# Save the new configuration securely to the UDT\n\t\t\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])\n\t\t# -----------------------------\n\n\t\t# Open Status Popup\n\t\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\t\t\n\t\t# UNPAUSE BEFORE STARTING\n\t\tsystem.tag.writeBlocking([base_tag + \"Pause\"], [False])\n\t\t\n\t\t# 3. ASYNCHRONOUS EXECUTION\n\t\tdef execute_migration():\n\t\t\timport exchange.historyMigration.Migrate as MigrationLib\n\t\t\ttry:\n\t\t\t\tjob \u003d MigrationLib.CrossDBMigrator(\n\t\t\t\t\tsource_db\u003dsrcDb,\n\t\t\t\t\ttarget_db\u003dtgtDb,\n\t\t\t\t\tsourceMap\u003dsrcMap, \n\t\t\t\t\ttargetMap\u003dtgtMap,\n\t\t\t\t\tretire_source_tags\u003dretire_tags,\n\t\t\t\t\tBATCH_SIZE\u003dBATCH_SIZE, # Passed to backend\n                \tCHUNK_SIZE\u003dCHUNK_SIZE, # Passed to backend\n\t\t\t\t\tsession_id\u003dmy_session_id # Pass the Session ID!\n\t\t\t\t)\n\t\t\t\t\n\t\t\t\trows_moved \u003d job.migrate(tagMapList)\n\t\t\t\t\n\t\t\t\t# ONLY wipe metrics on absolute success!\n\t\t\t\tMigrationLib.reset_tool_metrics(\"CrossDBMigrator\")\n\t\t\t\tlogger.info(\"Cross-DB migration finished. Moved %d rows.\" % rows_moved)\n\t\t\t\t\n\t\t\t\t# Tell the UI to clean up Custom Properties!\n\t\t\t\tsystem.perspective.sendMessage(\"CrossDBMigrationSuccess\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\t\n\t\t\texcept ValueError as ve:\n\t\t\t\tif str(ve) not in (\"PAUSED_BY_USER\", \"CANCELLED_BY_USER\"):\n\t\t\t\t\tlogger.error(\"Error during Cross-DB Migration: {}\".format(str(ve)))\n\t\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(ve))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\t\telse:\n\t\t\t\t\tlogger.info(\"Thread safely stopped: {}\".format(str(ve)))\n\t\t\texcept Exception as e:\n\t\t\t\tlogger.error(\"Migration crashed: %s\" % str(e))\n\t\t\t\tsystem.perspective.sendMessage(\"MigrationUpdate\", payload\u003d{\"status\": \"Error\", \"message\": \"Crash: {}\".format(str(e))}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\t\t\tfinally:\n\t\t\t\t# Guarantee the button turns back on\n\t\t\t\tsystem.perspective.sendMessage(\"CrossDBMigrationFinished\", payload\u003d{}, scope\u003d\"session\", sessionId\u003dmy_session_id)\n\n\t\t# Toss to the background thread so the UI doesn\u0027t freeze!\n\t\texecute_migration()\n#\t\tsystem.util.invokeAsynchronous(execute_migration)\n\n\texcept Exception as e:\n\t\tlogger.error(\"Error during Cross-DB Migration Setup: {}\".format(str(e)))\n\t\t# Re-enable the button if setup fails before the thread starts\n\t\tself.custom.running \u003d False"
+                        "script": "\ttool \u003d self.view.custom.toolInfo.tool\n\tconfig \u003d None\n\t# A paused, interrupted or failed job is resumed with its saved inputs; Reset discards it\n\tif not self.view.custom.toolInfo.job.canResume:\n\t\tmapping \u003d self.parent.parent.parent.getChild(\"TagMapping\")\n\t\tmoveFrom \u003d mapping.getChild(\"MoveFrom\").props.params\n\t\tmoveTo \u003d mapping.getChild(\"MoveTo\").props.params\n\t\tchunkHours \u003d self.parent.getChild(\"Chunk\").getChild(\"NumericEntryField\").props.value or 24\n\t\tconfig \u003d {\n\t\t\t\"sourceDatabase\": moveFrom.selectedHistProvider,\n\t\t\t\"targetDatabase\": moveTo.selectedHistProvider,\n\t\t\t\"sourceMap\": moveFrom.map,\n\t\t\t\"targetMap\": moveTo.map,\n\t\t\t\"tagMapList\": self.view.custom.tagMapList,\n\t\t\t\"retireSourceTags\": self.getSibling(\"RetireSource\").props.selected,\n\t\t\t\"prepareTimescale\": self.getSibling(\"PrepareTimescale\").props.selected,\n\t\t\t\"batchSize\": self.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value,\n\t\t\t\"chunkSizeMs\": int(float(chunkHours) * 3600000),\n\t\t}\n\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\texchange.historyMigration.migrate.startFromUi(tool, config, self.session.props.id)\n\tself.view.refreshBinding(\"custom.toolInfo.job\")"
                       },
                       "scope": "G",
                       "type": "script"
@@ -798,7 +808,7 @@
                   "props.enabled": {
                     "binding": {
                       "config": {
-                        "expression": "(len({view.custom.tagMapDict})\u003e0\u0026\u0026!{this.custom.running})||{view.custom.toolInfo.udtValues.Pause}"
+                        "expression": "(len({view.custom.tagMapDict})\u003e0 \u0026\u0026 !{view.custom.toolInfo.job.isRunning}) || {view.custom.toolInfo.job.canResume}"
                       },
                       "type": "expr"
                     }
@@ -806,7 +816,7 @@
                   "props.text": {
                     "binding": {
                       "config": {
-                        "path": "view.custom.toolInfo.udtValues.Pause"
+                        "path": "view.custom.toolInfo.job.canResume"
                       },
                       "transforms": [
                         {
@@ -912,9 +922,9 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "CrossDBMigrationFinished",
-          "pageScope": true,
-          "script": "\tself.getChild(\"MappingControl\").getChild(\"FlexContainer\").getChild(\"Migrate Map\").custom.running\u003dFalse",
+          "messageType": "exchange.historyMigration.jobFinished",
+          "pageScope": false,
+          "script": "\tif payload.get(\u0027tool\u0027) !\u003d self.view.custom.toolInfo.tool:\n\t\treturn\n\tif payload.get(\u0027status\u0027) \u003d\u003d \u0027Complete\u0027:\n\t\tself.view.custom.tagMapDict \u003d []\n\t\tself.view.custom.tagMapList \u003d []\n\tself.view.refreshBinding(\"custom.toolInfo.job\")\n\t# Tag lists are page-scoped; re-broadcast from this page so they reload\n\tsystem.perspective.sendMessage(\"refreshRadios\", payload\u003d{}, scope\u003d\"page\")",
           "sessionScope": true,
           "viewScope": false
         }
