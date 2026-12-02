@@ -1,13 +1,11 @@
-## **Preparing for Your Data Migration**
+## **Before You Migrate**
 
-Migrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.
+**Requirements:** Ignition **8.3.8 or newer**. The SQL tools (Internal, Cross-DB, SQL to Historian) have been tested against MSSQL, PostgreSQL, TimescaleDB, MySQL, MariaDB and SQLite. **Oracle is not supported** by the SQL tools.
 
-**This tool DOES NOT SUPPORT ORACLE, but has been officially tested against MSSQL, MySQL, Postgres, SQLite, MariaDB, and TimescaleDB.**
-
-**Please complete the following checklist before initiating a migration:**
-
-* **The Golden Rule (❗<u>Take a Database Backup</u>):** Before doing anything, take a full backup of both your Source and Target databases. Because some of the tools directly alters SQL tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.
-* **Initialize the Target Tags:** This tool does not create new tags during migration; it only moves data into pre-existing tags. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs and URNs required for the data mapping.
-* **Verify Database Permissions:** The database user configured in your Ignition Gateway Connection must have both **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and **DDL** (`CREATE TABLE`) privileges. The tool will need to dynamically create new partition tables on the fly.
-* **Check for Overlapping Data:** Ensure the "Old Tag" and "New Tag" were not logging data at the exact same time. Ignition strictly enforces a rule that a tag cannot have two values at the exact same millisecond. Overlapping timestamps will cause the database engine to reject the migration batch.
-* **Plan for Post-Migration Cleanup:** If your target database already contains pre-processed (rollup) partitions, be aware that migrating raw data into the past will not automatically update those rollups. You may need to drop the target's pre-processed tables after the migration so Ignition can accurately rebuild them.
+* **Take a backup.** Back up the source and target databases first. The SQL tools write directly to historian tables.
+* **Test on a copy first.** Run the migration against a copy of production on a test gateway, check the trends, then run it on production.
+* **Create the target tags first.** The SQL tools map onto tags that already exist in the target historian. Point the tags at the target historian provider and let each log at least one value. (The Tag History Configuration tool can switch a tag's history provider.)
+* **Database permissions.** The database user needs `SELECT`, `INSERT`, `UPDATE` and `DELETE`, plus `CREATE TABLE` / `CREATE INDEX`, because missing partition tables are created on the target.
+* **Overlapping timestamps.** A tag can only have one value per millisecond. Rows the target already has are skipped, not overwritten. With *Delete source rows*, a source tag that had skipped rows is kept so nothing is lost.
+* **Pre-processed partitions on the target.** Ignition never builds pre-processed (rollup) data for history written into the past, and aggregated trends read pre-processed tables wherever they exist. History migrated into a time range that already has pre-processed tables is stored, but aggregated trends over that range will not show it (raw queries will). Best: migrate before enabling pre-processed partitions on the target. Otherwise, after migrating, delete the target's pre-processed tables (and their `sqlth_partitions` rows, `blocksize > 0`) for the affected range and restart the historian. Those ranges are then read from raw data (correct, but slower). Ignition only regenerates pre-processed data for the current month.
+* **TimescaleDB targets.** Disable partitioning on the TimescaleDB historian provider (TimescaleDB does its own chunking), then use *Convert target to TimescaleDB hypertable* in the Cross-DB tool.

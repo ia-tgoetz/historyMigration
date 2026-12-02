@@ -1,59 +1,71 @@
 ### **Internal Migrator (`InternalMigrator`)**
-**The "High-Speed SQL Native" Tool**
-* **What it does:** Operates entirely *inside* your database engine using lightning-fast database-native `INSERT INTO ... SELECT` SQL commands to merge millions of rows in seconds.
-* **When to use it:** Any time the Source and Target exist within the **exact same database connection** in Ignition. Perfect for tag refactoring, UDT upgrades, healing broken trends, or Provider consolidations.
-* **How it works (Behind the Scenes):** Data never leaves the database server to travel to the Ignition Gateway. It merges the tables internally and cleanly transfers annotations alongside the data.
-* **Pro-Tips & Guardrails:** * **Requires Existing Tags:** This tool does *not* create new tags; your target tags must already be actively logging to generate a valid destination ID.
-  * **No Oracle Support:** Oracle databases are strictly unsupported for this tool.
+**Same database: merge or re-point tag history**
+
+* **What it does:** Copies a tag's history to another tag inside **one database connection**, using `INSERT ... SELECT` that runs entirely on the database server.
+* **When to use it:** Renamed or moved tags, UDT restructures, provider or gateway consolidation: anything where source and target live in the same SQL Historian database.
+* **How it works:** For each tag it reads only the time span that actually holds data, copies it in windows (default 30 days), and registers partition windows on the target system so the history trends. Annotations are copied too.
+* **Options:**
+  * **Delete source rows after copying** (off by default). The delete runs in the same transaction as the copy. If any source row shares a timestamp with an existing target row, that row is not copied, so the source is **kept** (not deleted or retired) and the job reports a warning.
+  * **Retire source tags** marks the old tag retired when it is done.
+* **Guardrails:**
+  * The target tag must already exist in the historian (let it log at least one value), so it has an id to map to.
+  * Re-running is safe: rows the target already has are skipped.
+  * Oracle is not supported.
+
+---
+
+### **Core Historian Virtual Migrator (`VirtualMigrator`)**
+**Rename Core Historian paths without moving data**
+
+* **What it does:** Points existing Core Historian history at a new path with `system.historian.updateRegisteredNodePath`. No data is copied.
+* **When to use it:** A tag was renamed or moved and its Core Historian history should follow it.
+* **How it works:** The history keeps its node and gets a new path. The new path returns all of the history. The old path still answers for the time before the rename.
+* **Guardrails:** Source and target must be exact, fully qualified historical paths (`histprov:...:/sys:...:/prov:...:/tag:...`). Core Historian providers only.
 
 ---
 
 ### **Cross-DB Migrator (`CrossDBMigrator`)**
-**The "Universal Bridge" Tool**
+**SQL Historian to SQL Historian, across databases or platforms**
 
-* **What it does:** An ETL (Extract, Transform, Load) tool that safely moves historical data across different databases or completely different SQL platforms. 
-* **When to use it:** Platform upgrades (e.g., Rip-and-replace from MySQL to PostgreSQL), Edge-to-Enterprise stranded data synchronization, or migrating standard tables into a TimescaleDB Hypertable.
-* **How it works (Behind the Scenes):** Uses a safe "Pump and Dump" strategy. It pulls 24-hour time chunks of data into the Gateway's memory, translates the database dialects, and dynamically generates new Target tables on the fly before bulk-inserting the data.
-* **Pro-Tips & Guardrails:**
-  * **Pre-Processed Partitions:** Ensure your partition queries filter out pre-processed rollup tables (e.g., `sqlt_data_1_2026_02_60`), or the tool will fail due to column mismatches.
-  * **Overlapping Data:** Ignition strictly enforces that a tag cannot have two values at the exact same millisecond. If you migrate into a timeframe where the target already has data, the database will reject the batch.
+* **What it does:** Copies tag history from one SQL Historian database to another, for example MSSQL to PostgreSQL or TimescaleDB. Rows go straight from database to database; they do not pass through store and forward.
+* **When to use it:** Platform moves, edge-to-enterprise consolidation, moving onto TimescaleDB.
+* **How it works:** Reads each tag in time windows (default 1 day), creates any missing partition tables (with Ignition's schema and timestamp index) on the target, and inserts with multi-row statements sized to each database's parameter limit. Measured on a local test gateway: 100,000 rows PostgreSQL to MSSQL in 3 s.
+* **Options:**
+  * **Convert target to TimescaleDB hypertable:** for a PostgreSQL target with the timescaledb extension and **partitioning disabled** on the target historian provider. Turns the target's single data table into a hypertable before copying.
+  * **Retire source tags** when done.
+* **Guardrails:**
+  * Re-running is safe: rows the target already has are skipped, and the result counts only rows actually inserted.
+  * Only raw partitions are read; pre-processed (rollup) tables on the source are ignored.
+  * Source data is never deleted by this tool. Oracle is not supported.
+
+---
+
+### **SQL to Historian Migrator (`SqlToNative`)**
+**SQL Historian tables into any historian provider**
+
+* **What it does:** Reads SQL Historian rows directly and stores them through `system.historian.storeDataPoints`, so any historian provider can be the target, including the Core Historian.
+* **When to use it:** Restoring an offline SQL Historian database, or moving SQL Historian data into the Core Historian.
+* **How it works:** Reads each tag in time windows that adapt to the data: sparse history is read in larger windows, dense history in smaller ones, so each store call carries a useful batch. Legacy data-quality values are converted to 8.3 quality codes.
+* **Options:** **Delete source rows** after the historian has accepted them; **Retire source tags**.
+* **Guardrails:** A rejected store is retried, then the job stops with an error and can be resumed; source rows are only deleted after the historian accepted them.
+
+---
+
+### **Native-to-Anywhere Migrator (`NativeMigrator`)**
+**Any historian provider to any historian provider**
+
+* **What it does:** Reads history with `system.historian.queryRawPoints` and stores it with `system.historian.storeDataPoints`. No direct database access is needed.
+* **When to use it:** Between provider types (SQL Historian and Core Historian), across the gateway network, or when you have no SQL access to the source.
+* **How it works:** Copies each tag between the start and end dates in adaptive time windows. A point on a window boundary is copied once.
+* **Guardrails:** Slower than the SQL tools for large volumes, because every point goes through the historian on both sides.
 
 ---
 
 ### **CSV to Historian Migrator (`CsvMigrator`)**
-**The "Offline Ingestion" Tool**
+**Load a CSV export into one historical tag**
 
-* **What it does:** Ingests raw CSV files containing historical data and routes them directly into the active Ignition Historian engine.
-* **When to use it:** Importing legacy machine data, third-party historian backups, or recovering offline data logging where direct SQL injection isn't possible.
-* **How it works (Behind the Scenes):** To protect Gateway memory, the script splits massive CSV files into bite-sized temporary chunks (defaulting to 50,000 rows per file). It then parses the timestamps and pushes them through Ignition's Store & Forward engine.
-* **Pro-Tips & Guardrails:** * **Cleanup:** If the "Delete Source File" flag is enabled, the script will automatically wipe the temporary chunks and the original CSV off the disk upon completion to save space.
-
----
-
-### **SQL to Native Historian Migrator (`SqlToHistorianMigrator`)**
-**The "Engine Routing" Tool**
-
-* **What it does:** Extracts raw SQL Tag History data and pushes it back into the active Ignition Historian engine using native API calls, rather than direct database queries.
-* **When to use it:** Restoring offline database archives or migrating data where a direct SQL-to-SQL transfer isn't viable, forcing the data to be officially processed by the Gateway engine.
-* **How it works (Behind the Scenes):** Extracts chunks of data (defaulting to 7-day windows) from the SQL database. It then uses a bulletproof Date Normalizer to convert raw integers into strict Java Date objects (required for Ignition 8.3) and pushes batches of 10,000 rows into the Historian API.
-* **Pro-Tips & Guardrails:** * **Store & Forward Bottlenecks:** If you push data faster than your disk can write it, the Store & Forward buffer will fill up. The script will automatically pause for 2 seconds to let the engine flush, but you may need to reduce your Batch Size if this happens frequently.
-
----
-
-### **Native-to-Anywhere Migrator (`NativeToAnywhereMigrator`)**
-**The "Gateway Network" Tool**
-
-* **What it does:** Extracts data from *any* active Ignition History Provider and pushes it into *any* other History Provider using pure Ignition APIs.
-* **When to use it:** Moving data across the Gateway Network, shifting from an internal database to a remote one, or when you lack direct SQL access to the underlying tables.
-* **How it works (Behind the Scenes):** Queries 4-hour chunks of data from the source system, strictly normalizes the timestamps to satisfy Ignition 8.3 API constraints, and sends it to the target in safe batches of 2,500 rows. 
-* **Pro-Tips & Guardrails:** * **Memory Intensive:** Because this tool uses APIs for both extraction and insertion, it relies heavily on Gateway memory. Large date ranges will take time; rely on the UI progress updates to monitor the extraction chunks.
-
----
-
-### **Core Historian Virtual Migrator (`CoreHistorianVirtualMigrator`)**
-**The "Metadata Stitching" Tool**
-
-* **What it does:** Instantly stitches broken history together by updating the internal metadata, without actually moving any physical data rows.
-* **When to use it:** Re-organizing folders, renaming tags, or migrating to Ignition 8.3's new URN pathing structure.
-* **How it works (Behind the Scenes):** Bypasses the database entirely and maps the `Source` URN directly to the `Target` URN using the native `system.historian.updateRegisteredNodePath` API.
-* **Pro-Tips & Guardrails:** * **Speed & Accuracy:** This is the fastest tool in the suite because no data is moved, but it requires *exact* absolute path matching. It processes pure strings and updates the SQL metadata tables in milliseconds.
+* **What it does:** Loads a CSV file with `DATE`, `TIME` and a value column into a historian provider through `system.historian.storeDataPoints`.
+* **When to use it:** Legacy or third-party historian exports, offline data loggers.
+* **How it works:** Splits the file into temporary chunk files (default 50,000 rows) next to the source file, stores each chunk, and deletes a chunk only after all of its points were accepted. Rows that cannot be parsed are counted as rejected and skipped.
+* **Options:** **Delete source file** when every chunk has been stored.
+* **Guardrails:** Timestamps are read as `M/d/yyyy H:mm:ss.SSS` plus the selected time zone offset. All points are stored with Good quality.
