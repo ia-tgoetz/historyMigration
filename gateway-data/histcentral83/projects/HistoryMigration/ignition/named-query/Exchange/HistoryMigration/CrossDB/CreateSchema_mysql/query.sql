@@ -7,4 +7,4 @@ CREATE TABLE {tableName} (
     dataintegrity int,
     t_stamp bigint,
     PRIMARY KEY (tagid, t_stamp)
-);
+)

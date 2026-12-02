@@ -18,17 +18,12 @@
     "cacheEnabled": false,
     "database": "{}",
     "fallbackEnabled": false,
-    "lastModificationSignature": "040032d349f9c207740e7823356adcf8f6d192524aec9b90d64bcb0942fbc8b6",
     "permissions": [
       {
         "zone": "",
         "role": ""
       }
     ],
-    "lastModification": {
-      "actor": "admin",
-      "timestamp": "2026-02-20T17:41:48Z"
-    },
     "parameters": [
       {
         "type": "Database",
@@ -54,6 +49,16 @@
         "type": "Parameter",
         "identifier": "oldTagId",
         "sqlType": 2
+      },
+      {
+        "type": "Parameter",
+        "identifier": "startTime",
+        "sqlType": 3
+      },
+      {
+        "type": "Parameter",
+        "identifier": "endTime",
+        "sqlType": 3
       }
     ]
   }
