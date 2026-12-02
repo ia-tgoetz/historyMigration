@@ -1,18 +1,21 @@
 #!/bin/bash
+# Wipes and recreates the test database containers and their data volumes.
+# The Ignition gateway (histcentral83) is left untouched.
 
-# 1. Define your variables
 SERVICES="pgHist tsHist mySqlHist mssqlHist mssql-init mariaHist oracleHist oracle-init"
-VOLUMES="historymigrator_pgHist historymigrator_tsData historymigrator_mssqlncData historymigrator_mysqlData historymigrator_mariaData historymigrator_oracleData"
+VOLUME_KEYS="pgHist tsData mssqlncData mysqlData mariaData oracleData"
 
-# 2. Stop and remove the containers
+# Compose prefixes named volumes with the project name (defaults to the folder name, lowercased).
+PROJECT="${COMPOSE_PROJECT_NAME:-$(basename "$(cd "$(dirname "$0")" && pwd)" | tr '[:upper:]' '[:lower:]')}"
+VOLUMES=""
+for key in $VOLUME_KEYS; do VOLUMES="$VOLUMES ${PROJECT}_${key}"; done
+
 echo "Stopping and removing services..."
 docker compose rm -s -f -v $SERVICES
 
-# 3. Remove the named volumes
-echo "Deleting named volumes..."
+echo "Deleting named volumes:$VOLUMES"
 docker volume rm $VOLUMES
 
-# 4. Bring the services back up
 echo "Restarting services..."
 docker compose up -d $SERVICES
 

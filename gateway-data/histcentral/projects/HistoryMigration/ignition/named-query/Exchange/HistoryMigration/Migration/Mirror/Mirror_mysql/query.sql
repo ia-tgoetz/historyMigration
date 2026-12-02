@@ -1,1 +1,0 @@
-CREATE TABLE {targetTable} LIKE {sourceTable}

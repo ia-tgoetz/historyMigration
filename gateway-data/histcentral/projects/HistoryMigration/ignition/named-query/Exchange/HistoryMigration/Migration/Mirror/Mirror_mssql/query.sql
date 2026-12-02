@@ -1,1 +1,0 @@
-SELECT * INTO {targetTable} FROM {sourceTable} WHERE 1=0
