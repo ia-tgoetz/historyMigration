@@ -4,3 +4,4 @@ resource.json text eol=lf
 *.py text eol=lf
 *.json text eol=lf
 resource.json filter=ignition-clean
+*.sh text eol=lf
