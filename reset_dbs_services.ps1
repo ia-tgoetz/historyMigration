@@ -1,16 +1,19 @@
-# 1. Define your variables as arrays
-$SERVICES = "pgHist", "tsHist", "mySqlHist", "mssqlHist", "mssql-init", "mariaHist", "oracleHist", "oracle-init"
-$VOLUMES = "historymigrator_pgHist", "historymigrator_tsData", "historymigrator_mssqlncData", "historymigrator_mysqlData", "historymigrator_mariaData", "historymigrator_oracleData"
+# Wipes and recreates the test database containers and their data volumes.
+# The Ignition gateway (histcentral83) is left untouched.
 
-# 2. Stop and remove the containers
+$SERVICES = "pgHist", "tsHist", "mySqlHist", "mssqlHist", "mssql-init", "mariaHist", "oracleHist", "oracle-init"
+$VOLUME_KEYS = "pgHist", "tsData", "mssqlncData", "mysqlData", "mariaData", "oracleData"
+
+# Compose prefixes named volumes with the project name (defaults to the folder name, lowercased).
+$PROJECT = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { (Split-Path -Leaf $PSScriptRoot).ToLower() }
+$VOLUMES = $VOLUME_KEYS | ForEach-Object { "${PROJECT}_$_" }
+
 Write-Host "Stopping and removing services..." -ForegroundColor Cyan
 docker compose rm -s -f -v $SERVICES
 
-# 3. Remove the named volumes
-Write-Host "Deleting named volumes..." -ForegroundColor Cyan
+Write-Host "Deleting named volumes: $($VOLUMES -join ', ')" -ForegroundColor Cyan
 docker volume rm $VOLUMES
 
-# 4. Bring the services back up
 Write-Host "Restarting services..." -ForegroundColor Cyan
 docker compose up -d $SERVICES
 

@@ -1,1 +1,0 @@
-SELECT pname FROM sqlth_partitions

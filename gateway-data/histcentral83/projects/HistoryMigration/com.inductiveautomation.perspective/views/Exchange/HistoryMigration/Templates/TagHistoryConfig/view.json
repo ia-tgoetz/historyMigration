@@ -1,14 +1,18 @@
 {
   "custom": {},
   "params": {},
-  "props": {},
+  "props": {
+    "defaultSize": {
+      "width": 850
+    }
+  },
   "root": {
     "children": [
       {
         "children": [
           {
             "meta": {
-              "name": "Dropdown"
+              "name": "TagProviderDropdown"
             },
             "position": {
               "basis": "36px"
@@ -21,7 +25,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\treturn exchange.historyMigration.FileSystem.getTagProviders()",
+                      "code": "\treturn exchange.historyMigration.gatewayConfig.getTagProviders()",
                       "type": "script"
                     }
                   ],
@@ -35,7 +39,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\toptions\u003d[]\n\tfor prov in value:\n\t\toptions.append({\n\t\t  \"value\": prov,\n\t\t  \"label\": prov\n\t\t})\n\treturn options",
+                      "code": "\treturn [{\"value\": provider, \"label\": provider} for provider in value]",
                       "type": "script"
                     }
                   ],
@@ -68,7 +72,7 @@
                   "props.root.path": {
                     "binding": {
                       "config": {
-                        "path": ".../Dropdown.props.value"
+                        "path": ".../TagProviderDropdown.props.value"
                       },
                       "type": "property"
                     }
@@ -82,48 +86,14 @@
                   "selection": {
                     "mode": "single",
                     "values": [
-                      "[default]RandomDouble0"
+                      "[default]RandomDouble2"
                     ]
+                  },
+                  "style": {
+                    "classes": "exchange/history-migration/tag-history-config/tag-tree"
                   }
                 },
                 "type": "ia.display.tag-browse-tree"
-              },
-              {
-                "custom": {
-                  "style": "\u003cstyle\u003e\n.ia_treeComponent__node{\n    font-size: 0.75rem;\n    line-height: 1rem;\n    color: blue;\n}\n.ia_treeComponent__node--selected {\n    background-color: var(--neutral-50);\n    color: var(--success);\n    font-weight: 700;\n}\n\u003c/style\u003e"
-                },
-                "meta": {
-                  "name": "Markdown",
-                  "visible": false
-                },
-                "position": {
-                  "basis": "200px",
-                  "display": false
-                },
-                "propConfig": {
-                  "props.source": {
-                    "binding": {
-                      "config": {
-                        "path": ""
-                      },
-                      "enabled": false,
-                      "transforms": [
-                        {
-                          "code": "#\t# Logic to determine colors\n#\tselected_color \u003d \"#00FF00\" if value \u003e 50 else \"#FFA500\"\n#\tnormal_color \u003d \"red\"\n#\t\n#\t# Return a raw \u003cstyle\u003e block\n\treturn \"\"\"\n\t\u003cstyle\u003e\n\t    .ia_treeComponent__node { color: BLUE !important; }\n\t    .ia_treeComponent__node--selected { color: RED !important; }\n\t\u003c/style\u003e\n\t\"\"\"",
-                          "type": "script"
-                        }
-                      ],
-                      "type": "property"
-                    }
-                  }
-                },
-                "props": {
-                  "markdown": {
-                    "escapeHtml": false
-                  },
-                  "source": ""
-                },
-                "type": "ia.display.markdown"
               }
             ],
             "meta": {
@@ -157,7 +127,7 @@
         "children": [
           {
             "meta": {
-              "name": "Label_0"
+              "name": "SelectedTagLabel"
             },
             "position": {
               "basis": "32px"
@@ -170,7 +140,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\treturn \u0027Selected Tag: {}\u0027.format(value)",
+                      "code": "\treturn \"Selected Tag: %s\" % value if value else \"Select a tag in the tree.\"",
                       "type": "script"
                     }
                   ],
@@ -189,7 +159,7 @@
             "children": [
               {
                 "meta": {
-                  "name": "Label"
+                  "name": "HeaderLabel"
                 },
                 "position": {
                   "basis": "32px",
@@ -212,7 +182,7 @@
                   "dom": {
                     "onClick": {
                       "config": {
-                        "script": "\tself.parent.parent.parent.getChild(\"TagConfig\").refreshTagBinding()"
+                        "script": "\tself.parent.parent.reloadConfiguration()"
                       },
                       "scope": "G",
                       "type": "script"
@@ -220,7 +190,11 @@
                   }
                 },
                 "meta": {
-                  "name": "Icon"
+                  "name": "RefreshIcon",
+                  "tooltip": {
+                    "enabled": true,
+                    "text": "Reload tag configuration"
+                  }
                 },
                 "position": {
                   "basis": "30px",
@@ -236,7 +210,7 @@
               }
             ],
             "meta": {
-              "name": "FlexContainer"
+              "name": "HeaderRow"
             },
             "position": {
               "basis": "32px",
@@ -252,20 +226,6 @@
               "shrink": 0
             },
             "propConfig": {
-              "custom.HistoryProviders": {
-                "binding": {
-                  "config": {
-                    "expression": ""
-                  },
-                  "transforms": [
-                    {
-                      "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(False,True)",
-                      "type": "script"
-                    }
-                  ],
-                  "type": "expr"
-                }
-              },
               "position.display": {
                 "binding": {
                   "config": {
@@ -273,7 +233,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tif value is None:\n\t\treturn False\n\telif value[\u0027tagType\u0027]\u003d\u003d\"AtomicTag\":\n\t\treturn True\n\telse:\n\t\treturn False",
+                      "code": "\treturn value is not None and value[\"tagType\"] \u003d\u003d \"AtomicTag\"",
                       "type": "script"
                     }
                   ],
@@ -294,7 +254,7 @@
                   "overlayOptOut": true,
                   "transforms": [
                     {
-                      "code": "\tinstances\u003d[]\n\tfor prop in value[\u0027commonProps\u0027]:\n\t\tproperties\u003dsystem.util.jsonDecode(system.util.jsonEncode(value[\u0027genConfigs\u0027][prop]))\n\t\tif properties[\u0027propertyName\u0027]\u003d\u003d\u0027historyProvider\u0027:\n\t\t\tproperties[\u0027customOptions\u0027]\u003dvalue[\u0027historyProviders\u0027]\n\t\tinstanceParams\u003d{\n\t\t  \"selectionVal\":system.tag.readBlocking([\u0027{}.{}\u0027.format(value[\"tagPath\"],properties[\u0027propertyName\u0027])])[0].value,\n\t\t  \"properties\": properties,\n\t\t  \"labelSize\": \"200px\",\n\t\t  \"tagPath\": value[\"tagPath\"]\n\t\t}\n\t\tinstances.append(instanceParams)\n\treturn instances",
+                      "code": "\tinstances \u003d []\n\tfor prop in value[\"commonProps\"]:\n\t\tproperties \u003d system.util.jsonDecode(system.util.jsonEncode(value[\"genConfigs\"][prop]))\n\t\tif properties[\"propertyName\"] \u003d\u003d \"historyProvider\":\n\t\t\tproperties[\"customOptions\"] \u003d value[\"historyProviders\"]\n\t\tinstances.append({\n\t\t\t\"selectedValue\": system.tag.readBlocking([\"%s.%s\" % (value[\"tagPath\"], properties[\"propertyName\"])])[0].value,\n\t\t\t\"properties\": properties,\n\t\t\t\"labelSize\": \"250px\",\n\t\t\t\"tagPath\": value[\"tagPath\"],\n\t\t})\n\treturn instances",
                       "type": "script"
                     }
                   ],
@@ -309,6 +269,7 @@
                 "grow": 0,
                 "shrink": 0
               },
+              "params": {},
               "path": "Exchange/HistoryMigration/Templates/DropdownSelection",
               "useDefaultViewHeight": false,
               "useDefaultViewWidth": false
@@ -330,7 +291,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tif value is None:\n\t\treturn False\n\telif value[\u0027tagType\u0027]\u003d\u003d\"AtomicTag\":\n\t\treturn True\n\telse:\n\t\treturn False",
+                      "code": "\treturn value is not None and value[\"tagType\"] \u003d\u003d \"AtomicTag\"",
                       "type": "script"
                     }
                   ],
@@ -342,7 +303,7 @@
                   "config": {
                     "struct": {
                       "genConfigs": "{parent.custom.settings.ignitionTagHistoryConfiguration}",
-                      "sampleModes": "{parent.custom.SampleMode}",
+                      "sampleModes": "{parent.custom.sampleModes}",
                       "selectedMode": "{parent.custom.selectedMode}",
                       "tagPath": "{parent.custom.tagPath}"
                     },
@@ -351,7 +312,7 @@
                   "overlayOptOut": true,
                   "transforms": [
                     {
-                      "code": "\tinstances\u003d[]\n\tsampleModes\u003dsystem.util.jsonDecode(system.util.jsonEncode(value[\u0027sampleModes\u0027]))\n\tsamplingProps\u003dsampleModes[value[\u0027selectedMode\u0027]]\n\tfor prop in samplingProps:\n\t\tproperties\u003dsystem.util.jsonDecode(system.util.jsonEncode(value[\u0027genConfigs\u0027][prop]))\n\t\tinstanceParams\u003d{\n\t\t  \"selectionVal\":system.tag.readBlocking([\u0027{}.{}\u0027.format(value[\"tagPath\"],properties[\u0027propertyName\u0027])])[0].value,\n\t\t  \"properties\": value[\u0027genConfigs\u0027][prop],\n\t\t  \"labelSize\": \"200px\",\n\t\t  \"tagPath\": value[\"tagPath\"]\n\t\t}\n\t\tinstances.append(instanceParams)\n\treturn instances",
+                      "code": "\tinstances \u003d []\n\tsampleModes \u003d system.util.jsonDecode(system.util.jsonEncode(value[\"sampleModes\"]))\n\tfor prop in sampleModes[value[\"selectedMode\"]]:\n\t\tproperties \u003d value[\"genConfigs\"][prop]\n\t\tinstances.append({\n\t\t\t\"selectedValue\": system.tag.readBlocking([\"%s.%s\" % (value[\"tagPath\"], properties[\"propertyName\"])])[0].value,\n\t\t\t\"properties\": properties,\n\t\t\t\"labelSize\": \"250px\",\n\t\t\t\"tagPath\": value[\"tagPath\"],\n\t\t})\n\treturn instances",
                       "type": "script"
                     }
                   ],
@@ -377,7 +338,7 @@
               "component": {
                 "onActionPerformed": {
                   "config": {
-                    "script": "\tinstancesC\u003dsystem.util.jsonDecode(system.util.jsonEncode(self.getSibling(\"CommonProps\").props.instances))\n\tinstancesS\u003dsystem.util.jsonDecode(system.util.jsonEncode(self.getSibling(\"SamplingProps\").props.instances))\n\ttagPath\u003dself.parent.custom.tagPath\n#\ttagName\u003dvalue[\u0027tagConfig\u0027][\u0027name\u0027]\n#\tpath\u003dvalue[\u0027tagConfig\u0027][\u0027path\u0027]\n#\tbaseTagPath \u003d \"[default]MyFolder\"\n#\ttagProps\u003d{\"name\": tagName}\n\tinstances\u003dinstancesC+instancesS\n\tpaths\u003d[]\n\tvalues\u003d[]\n\tfor instance in instances:\n\t\tpropertyName\u003dinstance[\u0027properties\u0027][\u0027propertyName\u0027]\n\t\tpath\u003d\u0027{}.{}\u0027.format(tagPath,propertyName)\n\t\tif \"selectionVal\" in instance.keys():\n\t\t\tpropertyValue\u003dinstance[\u0027selectionVal\u0027]\n\t\t\tpaths.append(path)\n\t\t\tvalues.append(propertyValue)\n\n\tsystem.tag.writeBlocking(paths, values)\n\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+                    "script": "\tcommonInstances \u003d system.util.jsonDecode(system.util.jsonEncode(self.getSibling(\"CommonProps\").props.instances))\n\tsamplingInstances \u003d system.util.jsonDecode(system.util.jsonEncode(self.getSibling(\"SamplingProps\").props.instances))\n\tvalues \u003d {}\n\tfor instance in commonInstances + samplingInstances:\n\t\tif \"selectedValue\" in instance:\n\t\t\tvalues[instance[\"properties\"][\"propertyName\"]] \u003d instance[\"selectedValue\"]\n\tfailed \u003d exchange.historyMigration.gatewayConfig.writeTagProperties(self.parent.custom.tagPath, values)\n\tsystem.perspective.sendMessage(\"exchange.historyMigration.tagHistoryConfig.refreshTagConfig\")\n\tif failed:\n\t\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.setupResult\", view\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\",\n\t\t\tparams\u003d{\"markdown\": \"These properties could not be written: **%s**\" % \", \".join(failed)}, title\u003d\"Tag History Configuration\",\n\t\t\tmodal\u003dTrue, overlayDismiss\u003dTrue)"
                   },
                   "scope": "G",
                   "type": "script"
@@ -385,7 +346,7 @@
               }
             },
             "meta": {
-              "name": "Button"
+              "name": "ApplyButton"
             },
             "position": {
               "basis": "34px"
@@ -398,7 +359,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tif value is None:\n\t\treturn False\n\telif value[\u0027tagType\u0027]\u003d\u003d\"AtomicTag\":\n\t\treturn True\n\telse:\n\t\treturn False",
+                      "code": "\treturn value is not None and value[\"tagType\"] \u003d\u003d \"AtomicTag\"",
                       "type": "script"
                     }
                   ],
@@ -416,7 +377,23 @@
           }
         ],
         "custom": {
-          "SampleMode": {
+          "ignoreList": [
+            "dataType",
+            "path",
+            "opcItemPath",
+            "tagType",
+            "name",
+            "opcServer",
+            "valueSource",
+            "historyTimeDeadband",
+            "historyTimeDeadbandUnits",
+            "historyMaxAge",
+            "historyMaxAgeUnits",
+            "historySampleRate",
+            "historySampleRateUnits",
+            "historyTagGroup"
+          ],
+          "sampleModes": {
             "OnChange": [
               "historyTimeDeadband",
               "historyTimeDeadbandUnits",
@@ -435,22 +412,6 @@
               "historyTagGroup"
             ]
           },
-          "ignoreList": [
-            "dataType",
-            "path",
-            "opcItemPath",
-            "tagType",
-            "name",
-            "opcServer",
-            "valueSource",
-            "historyTimeDeadband",
-            "historyTimeDeadbandUnits",
-            "historyMaxAge",
-            "historyMaxAgeUnits",
-            "historySampleRate",
-            "historySampleRateUnits",
-            "historyTagGroup"
-          ],
           "settings": {
             "ignitionTagHistoryConfiguration": {
               "historicalDeadband": {
@@ -619,7 +580,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn exchange.historyMigration.FileSystem.getHistoryProviders(enabled\u003dFalse, asDict\u003dTrue, isCore\u003dTrue, isSQL\u003dTrue, addEmpty\u003dTrue)",
+                  "code": "\treturn exchange.historyMigration.gatewayConfig.getHistoryProviderOptions(True, (\u0027SQL\u0027, \u0027CORE\u0027), True)",
                   "type": "script"
                 }
               ],
@@ -638,7 +599,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn self.listReturn(value[\u0027tagConfig\u0027], value[\u0027ignoreList\u0027], value[\u0027sortList\u0027])",
+                  "code": "\treturn self.sortPropertyNames(value[\"tagConfig\"], value[\"ignoreList\"], value[\"sortList\"])",
                   "type": "script"
                 }
               ],
@@ -652,7 +613,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tif len(value)\u003d\u003d0 is None:\n\t\treturn \"OnChange\"\n\tfor x in value:\n\t\tif x[\u0027properties\u0027][\u0027propertyName\u0027]\u003d\u003d\"sampleMode\":\n\t\t\tif x[\"selectionVal\"] is None:\n\t\t\t\treturn \"OnChange\"\n\t\t\treturn x[\"selectionVal\"]\n\treturn \"OnChange\"",
+                  "code": "\t# The sampling properties shown depend on the sample mode chosen in the common properties\n\tif not value:\n\t\treturn \"OnChange\"\n\tfor instance in value:\n\t\tif instance[\"properties\"][\"propertyName\"] \u003d\u003d \"sampleMode\":\n\t\t\treturn instance[\"selectedValue\"] or \"OnChange\"\n\treturn \"OnChange\"",
                   "type": "script"
                 }
               ],
@@ -666,7 +627,7 @@
               },
               "transforms": [
                 {
-                  "code": "#\thistConfigs\u003d[]\n\tif len(value)\u003e0:\n\t\tconfig\u003dsystem.tag.getConfiguration(value[0])[0]\n\t\treturn config\n#\t\tfor x in config.keys():\n#\t\t\tif x in self.custom.propList:\n#\t\t\t\thistConfigs.append(x)\n\treturn histConfigs",
+                  "code": "\tif value and len(value) \u003e 0:\n\t\treturn system.tag.getConfiguration(value[0])[0]\n\treturn None",
                   "type": "script"
                 }
               ],
@@ -691,26 +652,26 @@
         "scripts": {
           "customMethods": [
             {
-              "name": "listReturn",
+              "name": "sortPropertyNames",
               "params": [
                 "tagConfig",
                 "ignoreList",
                 "sortList"
               ],
-              "script": "\tpropList\u003d[]\n\tfor item in tagConfig:\n\t\tif tagConfig[item][\u0027propertyName\u0027] not in ignoreList:\n\t\t\tpropList.append(tagConfig[item][\u0027propertyName\u0027])\n\tif sortList\u003d\u003d[]:\n\t\treturn propList\n\telse:\n\t\tsortedList\u003d[]\n\t\tnotListed\u003d[]\n\t\tfor item in sortList:\n\t\t\tif item in propList:\n\t\t\t\tsortedList.append(item)\n\t\t\telse:\n\t\t\t\tnotListed.append(item)\n\t\treturn {\"sortedList\":sortedList, \"notListed\":notListed}"
+              "script": "\t\"\"\"Return the configurable property names in display order.\n\n\tArgs:\n\t\ttagConfig (dict): Property settings keyed by property name.\n\t\tignoreList (list): Property names that are not shown in the common list.\n\t\tsortList (list): Display order.\n\n\tReturns:\n\t\tdict: {\"sortedList\": names in display order, \"notListed\": sortList names the tag does not have}.\n\t\"\"\"\n\tpropList \u003d [tagConfig[item][\"propertyName\"] for item in tagConfig if tagConfig[item][\"propertyName\"] not in ignoreList]\n\tif not sortList:\n\t\treturn {\"sortedList\": propList, \"notListed\": []}\n\tsortedList \u003d [item for item in sortList if item in propList]\n\tnotListed \u003d [item for item in sortList if item not in propList]\n\treturn {\"sortedList\": sortedList, \"notListed\": notListed}"
             },
             {
-              "name": "refreshTagBinding",
+              "name": "reloadConfiguration",
               "params": [],
-              "script": "\tself.refreshBinding(\"custom.tagConfiguration\")\n\tself.refreshBinding(\"custom.historyProviders\")\n\tself.refreshBinding(\"custom.propList\")\n\tself.refreshBinding(\"custom.selectedMode\")"
+              "script": "\t\"\"\"Re-read the selected tag\u0027s configuration and the historian provider list.\"\"\"\n\tself.refreshBinding(\"custom.tagConfiguration\")\n\tself.refreshBinding(\"custom.historyProviders\")\n\tself.refreshBinding(\"custom.propList\")\n\tself.refreshBinding(\"custom.selectedMode\")"
             }
           ],
           "extensionFunctions": null,
           "messageHandlers": [
             {
-              "messageType": "refreshTagBinding",
+              "messageType": "exchange.historyMigration.tagHistoryConfig.refreshTagConfig",
               "pageScope": true,
-              "script": "\tself.refreshTagBinding()",
+              "script": "\tself.reloadConfiguration()",
               "sessionScope": false,
               "viewScope": false
             }

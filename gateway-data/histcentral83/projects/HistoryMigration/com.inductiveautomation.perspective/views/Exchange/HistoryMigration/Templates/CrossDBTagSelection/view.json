@@ -11,8 +11,8 @@
     "selectedGateway": null,
     "selectedHistProvider": null,
     "showAlreadyMapped": false,
+    "showFilters": true,
     "showRetired": false,
-    "showTools": true,
     "tagId": ""
   },
   "propConfig": {
@@ -20,9 +20,9 @@
       "binding": {
         "config": {
           "parameters": {
-            "database": "{/root/DropdownDatabase.props.value}"
+            "database": "{/root/DatabaseDropdown.props.value}"
           },
-          "queryPath": "Exchange/HistoryMigration/UI/Get_Unique_Gateways",
+          "queryPath": "Exchange/HistoryMigration/UI/GetHistorianSystems",
           "returnFormat": "json"
         },
         "type": "query"
@@ -48,7 +48,7 @@
     "params.map": {
       "binding": {
         "config": {
-          "path": "/root/tagProviderDropdown.props.value"
+          "path": "/root/TagProviderDropdown.props.value"
         },
         "type": "property"
       },
@@ -58,7 +58,7 @@
     "params.selectedGateway": {
       "binding": {
         "config": {
-          "path": "/root/gatewayDropdown.props.value"
+          "path": "/root/GatewayDropdown.props.value"
         },
         "type": "property"
       },
@@ -68,7 +68,7 @@
     "params.selectedHistProvider": {
       "binding": {
         "config": {
-          "path": "/root/DropdownDatabase.props.value"
+          "path": "/root/DatabaseDropdown.props.value"
         },
         "type": "property"
       },
@@ -79,18 +79,18 @@
       "paramDirection": "input",
       "persistent": true
     },
-    "params.showRetired": {
+    "params.showFilters": {
       "paramDirection": "input",
       "persistent": true
     },
-    "params.showTools": {
+    "params.showRetired": {
       "paramDirection": "input",
       "persistent": true
     },
     "params.tagId": {
       "binding": {
         "config": {
-          "path": "/root/Radio/RadioGroup.props.value"
+          "path": "/root/TagList/TagRadioGroup.props.value"
         },
         "type": "property"
       },
@@ -108,7 +108,7 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "HeaderLabel"
         },
         "position": {
           "shrink": 0
@@ -135,7 +135,7 @@
       },
       {
         "meta": {
-          "name": "DropdownDatabase"
+          "name": "DatabaseDropdown"
         },
         "position": {
           "basis": "30px",
@@ -157,7 +157,7 @@
               },
               "transforms": [
                 {
-                  "code": "\t# Convert raw dataset to PyDataSet for easy looping\n\tdata \u003d system.dataset.toPyDataSet(system.db.getConnections())\n\toptions \u003d []\n\tfor row in data:\n\t    # Only include \u0027Valid\u0027 connections if desired\n#\t    if row[\"Status\"] \u003d\u003d \"Valid\":\n#\t        options.append({\n#\t            \"value\": row[\"Name\"],\n#\t            \"label\": row[\"Name\"]\n#\t        })\n\t\tisDisabled\u003dTrue\n\t\tif row[\"Status\"] \u003d\u003d \"Valid\":\n\t\t\tisDisabled\u003dFalse\n\t\toptions.append({\n\t\t    \"value\": row[\"Name\"],\n\t\t    \"label\": row[\"Name\"],\n\t\t    \"isDisabled\": isDisabled\n\t\t})\n\treturn options",
+                  "code": "\treturn exchange.historyMigration.gatewayConfig.getDatabaseOptions(False, True)",
                   "type": "script"
                 }
               ],
@@ -167,7 +167,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": " \"Select Database Connection  (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select Database Connection (\" + len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -185,24 +185,13 @@
       },
       {
         "meta": {
-          "name": "gatewayDropdown",
-          "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
-          }
+          "name": "GatewayDropdown"
         },
         "position": {
           "basis": "30px",
           "shrink": 0
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.params.enableDropdowns}"
-              },
-              "type": "expr"
-            }
-          },
           "props.enabled": {
             "binding": {
               "config": {
@@ -218,7 +207,7 @@
               },
               "transforms": [
                 {
-                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn options\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x[\u0027name\u0027],\n\t\t\t  \"label\": x[\u0027name\u0027]\n\t\t\t} )\n\treturn options",
+                  "code": "\toptions \u003d []\n\tfor row in value or []:\n\t\toptions.append({\"value\": row[\u0027name\u0027], \"label\": row[\u0027name\u0027]})\n\treturn options",
                   "type": "script"
                 }
               ],
@@ -228,7 +217,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": " \"Select Mapped Gateway (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select System (\" + len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -246,24 +235,13 @@
       },
       {
         "meta": {
-          "name": "tagProviderDropdown",
-          "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
-          }
+          "name": "TagProviderDropdown"
         },
         "position": {
           "basis": "30px",
           "shrink": 0
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.params.enableDropdowns}"
-              },
-              "type": "expr"
-            }
-          },
           "props.enabled": {
             "binding": {
               "config": {
@@ -276,15 +254,15 @@
             "binding": {
               "config": {
                 "parameters": {
-                  "database": "{../DropdownDatabase.props.value}",
-                  "gatewayName": "{../gatewayDropdown.props.value}"
+                  "database": "{../DatabaseDropdown.props.value}",
+                  "gatewayName": "{../GatewayDropdown.props.value}"
                 },
                 "queryPath": "Exchange/HistoryMigration/UI/GetProviderMapByGateway",
                 "returnFormat": "json"
               },
               "transforms": [
                 {
-                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn []\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x,\n\t\t\t  \"label\": x[\u0027provider\u0027]\n\t\t\t} )\n\treturn options\n\t",
+                  "code": "\toptions \u003d []\n\tfor row in value or []:\n\t\toptions.append({\"value\": row, \"label\": row[\u0027provider\u0027]})\n\treturn options",
                   "type": "script"
                 }
               ],
@@ -298,7 +276,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": "\"Select Tag Provider (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select Tag Provider (\" + len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -316,7 +294,7 @@
       },
       {
         "meta": {
-          "name": "Search"
+          "name": "SearchField"
         },
         "position": {
           "basis": "30px",
@@ -334,7 +312,7 @@
         },
         "props": {
           "deferUpdates": false,
-          "placeholder": "Like Tag Path Search...",
+          "placeholder": "Filter by tag path...",
           "spellcheck": false,
           "style": {
             "margin": "2px"
@@ -348,7 +326,7 @@
             "children": [
               {
                 "meta": {
-                  "name": "NumericEntryField"
+                  "name": "MatchDepthField"
                 },
                 "position": {
                   "basis": "40px",
@@ -368,13 +346,13 @@
               },
               {
                 "meta": {
-                  "name": "Label"
+                  "name": "MatchDepthLabel"
                 },
                 "position": {
                   "shrink": 0
                 },
                 "props": {
-                  "text": "Match Parent Folder Levels",
+                  "text": "parent folder levels to match",
                   "textStyle": {
                     "marginLeft": "2px",
                     "marginRight": "2px",
@@ -385,7 +363,7 @@
               }
             ],
             "meta": {
-              "name": "Like",
+              "name": "MatchDepth",
               "tooltip": {}
             },
             "position": {
@@ -396,7 +374,7 @@
               "meta.tooltip.enabled": {
                 "binding": {
                   "config": {
-                    "path": ".../Search.props.text"
+                    "path": ".../SearchField.props.text"
                   },
                   "transforms": [
                     {
@@ -411,8 +389,8 @@
                 "binding": {
                   "config": {
                     "struct": {
-                      "depth": "{./NumericEntryField.props.value}",
-                      "likeTagName": "{.../Search.props.text}"
+                      "depth": "{./MatchDepthField.props.value}",
+                      "likeTagName": "{.../SearchField.props.text}"
                     },
                     "waitOnAll": true
                   },
@@ -428,7 +406,7 @@
               "position.display": {
                 "binding": {
                   "config": {
-                    "expression": "{.../Search.props.text}!\u003d\"\" \u0026\u0026 {.../Search.props.text}!\u003dNull"
+                    "expression": "{.../SearchField.props.text}!\u003d\"\" \u0026\u0026 {.../SearchField.props.text}!\u003dNull"
                   },
                   "type": "expr"
                 }
@@ -515,7 +493,7 @@
           }
         ],
         "meta": {
-          "name": "CheckBoxes"
+          "name": "Filters"
         },
         "position": {
           "basis": "30px",
@@ -525,7 +503,7 @@
           "position.display": {
             "binding": {
               "config": {
-                "path": "view.params.showTools"
+                "path": "view.params.showFilters"
               },
               "type": "property"
             }
@@ -544,7 +522,7 @@
         "children": [
           {
             "meta": {
-              "name": "RadioGroup"
+              "name": "TagRadioGroup"
             },
             "position": {
               "shrink": 0
@@ -554,9 +532,9 @@
                 "binding": {
                   "config": {
                     "parameters": {
-                      "database": "{.../DropdownDatabase.props.value}",
-                      "logicalId": "{.../tagProviderDropdown.props.value.logicalid}",
-                      "retired": "{.../CheckBoxes/ShowRetired.props.selected}"
+                      "database": "{.../DatabaseDropdown.props.value}",
+                      "logicalId": "{.../TagProviderDropdown.props.value.logicalid}",
+                      "retired": "{.../Filters/ShowRetired.props.selected}"
                     },
                     "queryPath": "Exchange/HistoryMigration/UI/GetTagsByLogicalId",
                     "returnFormat": "json"
@@ -568,17 +546,17 @@
                 "binding": {
                   "config": {
                     "struct": {
-                      "depth": "{.../CheckBoxes/Like/NumericEntryField.props.value}",
+                      "depth": "{.../Filters/MatchDepth/MatchDepthField.props.value}",
                       "filterList": "{view.params.filterList}",
-                      "likeTagName": "{.../Search.props.text}",
-                      "mapFilter": "{.../CheckBoxes/ShowAlreadyMapped.props.selected}",
+                      "likeTagName": "{.../SearchField.props.text}",
+                      "mapFilter": "{.../Filters/ShowAlreadyMapped.props.selected}",
                       "queryResults": "{this.custom.query}"
                     },
                     "waitOnAll": true
                   },
                   "transforms": [
                     {
-                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None:\n\t\treturn []\n\tfor x in queryResults:\n\t\t\n\t\t\n\t\t\n\t\tif value[\u0027mapFilter\u0027] or (x[\u0027id\u0027] not in value[\u0027filterList\u0027] and not value[\u0027mapFilter\u0027]):\n\t\t\ttext\u003d\u0027{}: (tagid:{})\u0027.format(x[\u0027tagpath\u0027],x[\u0027id\u0027])\n\t\t\tif x[\u0027retired\u0027] is not None:\n\t\t\t\ttext+\u003d\u0027 (RETIRED TAG)\u0027\n\t\t\t\n\t\t\tif value[\u0027likeTagName\u0027] is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and \"/\".join(value[\u0027likeTagName\u0027].split(\"/\")[-(value[\u0027depth\u0027]+1):]).lower() in str(x[\u0027tagpath\u0027].lower())):\n\t\t\t\n\t\t\t\tradios.append({\n\t\t\t\t  \"text\": text,\n\t\t\t\t  \"selected\": False,\n\t\t\t\t  \"value\": {\"tagid\":x[\u0027id\u0027], \"tagpath\": x[\u0027tagpath\u0027]}\n\t\t\t\t})\n\t\t\n\treturn radios",
+                      "code": "\tqueryResults \u003d value[\u0027queryResults\u0027]\n\tradios \u003d []\n\tif queryResults is None:\n\t\treturn []\n\tsearch \u003d value[\u0027likeTagName\u0027]\n\tif search:\n\t\tsearch \u003d \"/\".join(search.split(\"/\")[-(value[\u0027depth\u0027] + 1):]).lower()\n\tfor row in queryResults:\n\t\tif not value[\u0027mapFilter\u0027] and row[\u0027id\u0027] in (value[\u0027filterList\u0027] or []):\n\t\t\tcontinue\n\t\tif search and search not in str(row[\u0027tagpath\u0027]).lower():\n\t\t\tcontinue\n\t\ttext \u003d \u0027{} (id {})\u0027.format(row[\u0027tagpath\u0027], row[\u0027id\u0027])\n\t\tif row[\u0027retired\u0027] is not None:\n\t\t\ttext +\u003d \u0027 (retired)\u0027\n\t\tradios.append({\"text\": text, \"selected\": False, \"value\": {\"tagid\": row[\u0027id\u0027], \"tagpath\": row[\u0027tagpath\u0027]}})\n\treturn radios",
                       "type": "script"
                     }
                   ],
@@ -591,7 +569,6 @@
               "index": null,
               "orientation": "column",
               "radioStyle": {
-                "fontSize": "12px",
                 "marginBottom": "1px",
                 "marginTop": "1px",
                 "paddingBottom": "1px",
@@ -619,7 +596,7 @@
               "extensionFunctions": null,
               "messageHandlers": [
                 {
-                  "messageType": "refreshRadios",
+                  "messageType": "exchange.historyMigration.refreshTagList",
                   "pageScope": true,
                   "script": "\tself.refreshBinding(\"custom.query\")",
                   "sessionScope": false,
@@ -631,7 +608,7 @@
           }
         ],
         "meta": {
-          "name": "Radio"
+          "name": "TagList"
         },
         "position": {
           "basis": "200px",
@@ -650,7 +627,6 @@
       "direction": "column",
       "style": {
         "backgroundColor": "--neutral-30",
-        "fontSize": "12px",
         "margin": "4px",
         "padding": "4px"
       }
@@ -660,9 +636,9 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "refreshTagBinding",
+          "messageType": "exchange.historyMigration.refreshProviders",
           "pageScope": true,
-          "script": "\t#system.perspective.sendMessage(\"refreshTagBinding\")\n\tself.getChild(\"DropdownDatabase\").refreshBinding(\"props.options\")",
+          "script": "\tself.getChild(\"DatabaseDropdown\").refreshBinding(\"props.options\")",
           "sessionScope": false,
           "viewScope": false
         }

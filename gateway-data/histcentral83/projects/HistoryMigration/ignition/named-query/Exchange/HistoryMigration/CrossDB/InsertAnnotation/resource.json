@@ -57,12 +57,12 @@
       },
       {
         "type": "Parameter",
-        "identifier": "dataVal",
+        "identifier": "dataValue",
         "sqlType": 7
       },
       {
         "type": "Parameter",
-        "identifier": "annoId",
+        "identifier": "annotationId",
         "sqlType": 7
       }
     ]

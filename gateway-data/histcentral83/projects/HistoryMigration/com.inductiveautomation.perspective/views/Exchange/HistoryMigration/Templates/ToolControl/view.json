@@ -1,0 +1,197 @@
+{
+  "custom": {
+    "job": {}
+  },
+  "params": {
+    "tool": ""
+  },
+  "propConfig": {
+    "custom.job": {
+      "binding": {
+        "config": {
+          "struct": {
+            "tick": "now(1000)",
+            "tool": "{view.params.tool}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\treturn exchange.historyMigration.jobs.getState(value[\u0027tool\u0027], \u0027none\u0027)",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      }
+    },
+    "params.tool": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 48,
+      "width": 480
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\texchange.historyMigration.jobs.requestPause(self.view.params.tool)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "PauseButton",
+          "tooltip": {
+            "enabled": true,
+            "text": "Stops at the next checkpoint and keeps the progress. Click Resume to continue."
+          }
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.job.isRunning}"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/pause_circle_outline"
+            }
+          },
+          "style": {
+            "margin": "2px"
+          },
+          "text": "Pause"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tlabel \u003d exchange.historyMigration.jobs.getToolLabel(self.view.params.tool)\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\",\n\t\tparams\u003d{\"message\": \"Cancel the **%s** job?\\n\\nIt stops at the next checkpoint and its saved progress is discarded. Rows already copied stay in the target.\" % label, \"confirmText\": \"Cancel Job\", \"isDestructive\": True,\n\t\t\t\"messageType\": \"exchange.historyMigration.toolControl.confirmAction\",\n\t\t\t\"payload\": {\"tool\": self.view.params.tool, \"action\": \"cancel\"}, \"popupId\": \"exchange.historyMigration.confirm\"},\n\t\ttitle\u003d\"Cancel \" + label, modal\u003dTrue, overlayDismiss\u003dTrue)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "CancelButton",
+          "tooltip": {
+            "enabled": true,
+            "text": "Stops the job at the next checkpoint and discards its saved progress."
+          }
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.job.isRunning} || {view.custom.job.canResume}"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/cancel"
+            }
+          },
+          "style": {
+            "margin": "2px"
+          },
+          "text": "Cancel"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "component": {
+            "onActionPerformed": {
+              "config": {
+                "script": "\tlabel \u003d exchange.historyMigration.jobs.getToolLabel(self.view.params.tool)\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\",\n\t\tparams\u003d{\"message\": \"Reset the **%s**?\\n\\nIts saved progress is discarded, so a paused or failed job can no longer be resumed. Rows already copied stay in the target.\" % label, \"confirmText\": \"Reset Tool\", \"isDestructive\": True,\n\t\t\t\"messageType\": \"exchange.historyMigration.toolControl.confirmAction\",\n\t\t\t\"payload\": {\"tool\": self.view.params.tool, \"action\": \"reset\"}, \"popupId\": \"exchange.historyMigration.confirm\"},\n\t\ttitle\u003d\"Reset \" + label, modal\u003dTrue, overlayDismiss\u003dTrue)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "ResetButton",
+          "tooltip": {
+            "enabled": true,
+            "text": "Discard the saved progress so the next run starts from the beginning."
+          }
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!{view.custom.job.isRunning} \u0026\u0026 !isNull({view.custom.job.jobId})"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/refresh"
+            }
+          },
+          "style": {
+            "margin": "2px"
+          },
+          "text": "Reset"
+        },
+        "type": "ia.input.button"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "exchange.historyMigration.toolControl.confirmAction",
+          "pageScope": true,
+          "script": "\t# Every ToolControl on the page receives the confirmation; only the one for this tool acts\n\tif payload.get(\"tool\") !\u003d self.view.params.tool:\n\t\treturn\n\tif payload.get(\"action\") \u003d\u003d \"cancel\":\n\t\texchange.historyMigration.jobs.requestCancel(self.view.params.tool)\n\telif payload.get(\"action\") \u003d\u003d \"reset\":\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.resetJob(self.view.params.tool)\n\t\texcept ValueError:\n\t\t\tpass\n\tself.view.refreshBinding(\"custom.job\")",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
+    },
+    "type": "ia.container.flex"
+  }
+}

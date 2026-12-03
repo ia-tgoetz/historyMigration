@@ -1,1 +1,0 @@
-SELECT COUNT(*) FROM {tableName} WHERE tagid = :tagId

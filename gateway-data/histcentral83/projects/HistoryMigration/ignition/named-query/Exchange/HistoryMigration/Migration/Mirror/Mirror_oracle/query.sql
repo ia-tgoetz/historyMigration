@@ -1,1 +1,0 @@
-CREATE TABLE {targetTable} AS SELECT * FROM {sourceTable} WHERE 1=0

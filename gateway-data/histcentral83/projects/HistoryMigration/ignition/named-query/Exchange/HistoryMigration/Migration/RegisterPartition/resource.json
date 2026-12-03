@@ -37,12 +37,12 @@
       },
       {
         "type": "Parameter",
-        "identifier": "pName",
+        "identifier": "partitionName",
         "sqlType": 7
       },
       {
         "type": "Parameter",
-        "identifier": "drvId",
+        "identifier": "driverId",
         "sqlType": 2
       },
       {

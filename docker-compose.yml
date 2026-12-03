@@ -1,37 +1,4 @@
 services:
-  histcentral:
-    image: inductiveautomation/ignition:${IGN_VERSION}
-    container_name: ${IGN_CONTAINER}
-    hostname: ${IGN_HOSTNAME}
-    user: 0:0
-    volumes:
-      # Ignition data
-      - ignhist81data:/usr/local/bin/ignition/data
-      - histcentral81-projects:/usr/local/bin/ignition/data/projects
-      - ./extraData:/usr/local/bin/ignition/data/extraData
-    labels:
-      - traefik.enable=true
-      - traefik.hostname=${IGN_HOSTNAME}
-    environment:
-      ACCEPT_IGNITION_EULA: 'Y'
-      GATEWAY_ADMIN_USERNAME: ${IGN_USERNAME}
-      GATEWAY_ADMIN_PASSWORD: ${IGN_PASSWORD}
-      IGNITION_EDITION: ${IGN_EDITION}
-      TZ: ${IGN_TZ:-America/New_York}
-      DISABLE_QUICKSTART: ${IGN_SKIP_QUICKSTART}
-    command: >
-      -n ${IGN_GATEWAY_NAME}
-      -h 80
-      -s 443
-      -a ${IGN_HOSTNAME}
-      --
-      wrapper.java.maxmemory=4096
-      wrapper.java.initmemory=4096
-      -Dignition.projects.scanFrequency=10
-    networks:
-      - default
-    profiles: ["ignition81"]
-
   histcentral83:
     image: inductiveautomation/ignition:${IGN83_VERSION}
     container_name: ${IGN83_CONTAINER}
@@ -71,36 +38,6 @@ services:
       - default
     profiles: ["ignition83"]
 
-  histedge:
-    image: inductiveautomation/ignition:${IGN_VERSION}
-    container_name: ${IGN_CONTAINER2}
-    hostname: ${IGN_HOSTNAME2}
-    user: 0:0
-    volumes:
-      # Ignition data
-      - ./gateway-data/histedge/projects:/usr/local/bin/ignition/data/projects
-      - ignhistedge:/usr/local/bin/ignition/data
-    labels:
-      - traefik.enable=true
-      - traefik.hostname=${IGN_HOSTNAME2}
-    environment:
-      ACCEPT_IGNITION_EULA: 'Y'
-      GATEWAY_ADMIN_USERNAME: ${IGN_USERNAME}
-      GATEWAY_ADMIN_PASSWORD: ${IGN_PASSWORD}
-      IGNITION_EDITION: edge
-      TZ: ${IGN_TZ:-America/New_York}
-      DISABLE_QUICKSTART: ${IGN_SKIP_QUICKSTART}
-    command: >
-      -n ${IGN_GATEWAY_NAME2}
-      -h 80
-      -s 443
-      -a ${IGN_HOSTNAME2}
-      --
-      -Dignition.projects.scanFrequency=10
-    networks:
-      - default
-    profiles: ["ignitionedge81"]
-
   pgHist:
     image: postgres
     hostname: ${POSTG_HOSTNAME}
@@ -114,7 +51,7 @@ services:
       POSTGRES_DB: ${POSTG_DB}
       POSTGRES_USER: ${POSTG_USER}
       POSTGRES_PASSWORD: ${POSTG_PASSWORD}
-      TZ: ${IGN_TZ:-America/New_York}
+      TZ: ${IGN83_TZ:-America/New_York}
     networks:
       - default
     profiles: ["postgres"]
@@ -132,7 +69,7 @@ services:
       POSTGRES_DB: ${TIMESCALEDB_DB}
       POSTGRES_USER: ${TIMESCALEDB_USER}
       POSTGRES_PASSWORD: ${TIMESCALEDB_PASSWORD}
-      TZ: ${IGN_TZ:-America/New_York}
+      TZ: ${IGN83_TZ:-America/New_York}
     networks:
       - default
     profiles: ["timescaledb"]
@@ -151,7 +88,7 @@ services:
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD} # MySQL requires a root password
-      TZ: ${IGN_TZ:-America/New_York}
+      TZ: ${IGN83_TZ:-America/New_York}
     networks:
       - default
     profiles: ["mysql"]
@@ -168,7 +105,7 @@ services:
       ACCEPT_EULA: 'Y'
       MSSQL_PID: ${MSSQLNC_VERSION:-Express}
       MSSQL_SA_PASSWORD: ${MSSQLNC_SA_PASSWORD:-MSSQLRoot1!}
-      TZ: ${IGN_TZ:-America/New_York}   
+      TZ: ${IGN83_TZ:-America/New_York}   
     ports:
       - ${MSSQLNC_PORT:-1435}:1433
     volumes:
@@ -209,7 +146,7 @@ services:
       MARIADB_USER: ${MARIA_USER}
       MARIADB_PASSWORD: ${MARIA_PASSWORD}
       MARIADB_ROOT_PASSWORD: ${MARIA_ROOT_PASSWORD}
-      TZ: ${IGN_TZ:-America/New_York}
+      TZ: ${IGN83_TZ:-America/New_York}
     networks:
       - default
     profiles: ["mariadb"]
@@ -223,7 +160,7 @@ services:
       - traefik.hostname=${ORACLE_HOSTNAME}
     environment:
       ORACLE_PASSWORD: ${ORACLE_PASSWORD}
-      TZ: ${IGN_TZ:-America/New_York}
+      TZ: ${IGN83_TZ:-America/New_York}
     ports:
       - ${ORACLE_PORT}:1521
     volumes:
@@ -252,8 +189,6 @@ networks:
     name: proxy
     driver: bridge
 volumes:
-  ignhist81data:
-  ignhistedge:
   histcentral83data:
   pgHist:
   mysqlData:
@@ -266,12 +201,6 @@ volumes:
     driver_opts:
       type: none
       device: gateway-data/histcentral83/projects
-      o: bind
-  histcentral81-projects:
-    driver: local
-    driver_opts:
-      type: none
-      device: gateway-data/histcentral81/projects
       o: bind
   histcentral83-configs:
     driver: local

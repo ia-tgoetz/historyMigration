@@ -1,31 +1,15 @@
 {
   "custom": {
-    "key": "SEC"
+    "currentValue": null
   },
   "params": {
     "labelSize": "",
-    "properties": {
-      "backendOptions": [
-        "MS",
-        "SEC",
-        "MIN",
-        "HOUR",
-        "DAY",
-        "WEEK",
-        "YEAR"
-      ],
-      "dataType": "String",
-      "defaultSelection": "SEC",
-      "description": "The time unit applied to the historyTimeDeadband value.",
-      "guiName": "Min Time Units",
-      "propertyName": "historyTimeDeadbandUnits"
-    },
-    "sampleModes": [],
-    "selectionVal": "SEC",
-    "tagPath": "[default]RandomDouble0"
+    "properties": {},
+    "selectedValue": null,
+    "tagPath": ""
   },
   "propConfig": {
-    "custom.key": {
+    "custom.currentValue": {
       "binding": {
         "config": {
           "fallbackDelay": 2.5,
@@ -48,14 +32,10 @@
       "paramDirection": "input",
       "persistent": true
     },
-    "params.sampleModes": {
-      "paramDirection": "input",
-      "persistent": true
-    },
-    "params.selectionVal": {
+    "params.selectedValue": {
       "binding": {
         "config": {
-          "expression": "if({/root/Dropdown.props.options}\u003dfalse,{/root/NumericEntryField.props.value},{/root/Dropdown.props.value})"
+          "expression": "if({/root/ValueDropdown.props.options}\u003dfalse,{/root/ValueField.props.value},{/root/ValueDropdown.props.value})"
         },
         "type": "expr"
       },
@@ -76,9 +56,20 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "PropertyLabel",
+          "tooltip": {
+            "enabled": true
+          }
         },
         "propConfig": {
+          "meta.tooltip.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.properties.description"
+              },
+              "type": "property"
+            }
+          },
           "position.basis": {
             "binding": {
               "config": {
@@ -92,13 +83,21 @@
               "config": {
                 "path": "view.params.properties.guiName"
               },
+              "transforms": [
+                {
+                  "code": "\treturn \"%s:\" % value",
+                  "type": "script"
+                }
+              ],
               "type": "property"
             }
           }
         },
         "props": {
+          "style": {
+            "marginRight": "6px"
+          },
           "textStyle": {
-            "fontSize": "12px",
             "textAlign": "right"
           }
         },
@@ -106,23 +105,7 @@
       },
       {
         "meta": {
-          "name": "colon"
-        },
-        "position": {
-          "shrink": 0
-        },
-        "props": {
-          "style": {
-            "marginLeft": "2px",
-            "marginRight": "4px"
-          },
-          "text": ":"
-        },
-        "type": "ia.display.label"
-      },
-      {
-        "meta": {
-          "name": "Dropdown"
+          "name": "ValueDropdown"
         },
         "position": {
           "basis": "36px",
@@ -144,7 +127,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tkeys\u003dvalue.keys()\n\t\n\tif \u0027unitsOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027unitsOptions\u0027]\n\telif \u0027backendOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027backendOptions\u0027]\n\telif \u0027customOptions\u0027 in keys:\n\t\toptions\u003dvalue[\u0027customOptions\u0027]\n\telif \u0027dataType\u0027 in keys and value[\u0027dataType\u0027]\u003d\u003d\"Boolean\":\n\t\toptions\u003d[True,False]\n\telse:\n\t\toptions\u003dFalse\n\t\n\tif not options:\n\t\treturn False\n\telse:\n\t\tif hasattr(options, \u0027__iter__\u0027) and not isinstance(options, basestring):\n\t\t# 2. Check if it has items, and if ALL items have a \u0027.keys()\u0027 method (like a dict/Map)\n\t\t\tif len(options) \u003e 0 and all(hasattr(item, \u0027keys\u0027) for item in options):\n\t\t\t\treturn options\n\t\t\t\t\n\t\t\telse:\n\t\t\t\t# It\u0027s a flat list of primitives. Wrap them in label/value pairs!\n\t\t\t\treturn [{\"label\": str(v), \"value\": v} for v in options]\n\t\t\t\n\treturn []\n\t\n#\treturn [{\"label\": str(v), \"value\":v} for v in options]",
+                  "code": "\t# Options come from the property settings; False means \"no list\" and shows the numeric field instead\n\tkeys \u003d value.keys()\n\tif \"unitsOptions\" in keys:\n\t\toptions \u003d value[\"unitsOptions\"]\n\telif \"backendOptions\" in keys:\n\t\toptions \u003d value[\"backendOptions\"]\n\telif \"customOptions\" in keys:\n\t\toptions \u003d value[\"customOptions\"]\n\telif value.get(\"dataType\") \u003d\u003d \"Boolean\":\n\t\toptions \u003d [True, False]\n\telse:\n\t\treturn False\n\tif not options:\n\t\treturn False\n\t# Options that are already label/value pairs are used as they are; plain values are wrapped\n\tif all(hasattr(item, \"keys\") for item in options):\n\t\treturn options\n\treturn [{\"label\": str(item), \"value\": item} for item in options]",
                   "type": "script"
                 }
               ],
@@ -168,7 +151,7 @@
           "props.style.color": {
             "binding": {
               "config": {
-                "expression": "if({view.params.properties.dataType}\u003d\"Boolean\"\u0026\u0026{this.props.value},\"Green\",\"\")"
+                "expression": "if({view.params.properties.dataType}\u003d\"Boolean\"\u0026\u0026{this.props.value},\"var(--success)\",\"\")"
               },
               "type": "expr"
             }
@@ -210,7 +193,7 @@
       },
       {
         "meta": {
-          "name": "NumericEntryField"
+          "name": "ValueField"
         },
         "position": {
           "basis": "150px",
@@ -220,7 +203,7 @@
           "position.display": {
             "binding": {
               "config": {
-                "expression": "({../Dropdown.props.options}\u003dFalse)"
+                "expression": "({../ValueDropdown.props.options}\u003dFalse)"
               },
               "type": "expr"
             }
@@ -264,7 +247,7 @@
           "dom": {
             "onClick": {
               "config": {
-                "script": "\tif not self.custom.match:\n\t\ttagPath\u003dself.view.params.tagPath\n\t\tpropertyPath\u003dself.view.params.properties.propertyName\n\t\tpaths\u003d[\u0027{}.{}\u0027.format(tagPath,propertyPath)]\n\t\tvalues\u003d[self.view.params.selectionVal]\n\t\tsystem.tag.writeBlocking(paths, values)\n\t\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+                "script": "\tif not self.custom.match:\n\t\tpropertyName \u003d self.view.params.properties.propertyName\n\t\texchange.historyMigration.gatewayConfig.writeTagProperties(self.view.params.tagPath, {propertyName: self.view.params.selectedValue})\n\t\tsystem.perspective.sendMessage(\"exchange.historyMigration.tagHistoryConfig.refreshTagConfig\")"
               },
               "scope": "G",
               "type": "script"
@@ -272,7 +255,10 @@
           }
         },
         "meta": {
-          "name": "Icon"
+          "name": "WriteValueIcon",
+          "tooltip": {
+            "enabled": true
+          }
         },
         "position": {
           "basis": "30px"
@@ -281,7 +267,15 @@
           "custom.match": {
             "binding": {
               "config": {
-                "expression": "{view.params.selectionVal}\u003d{view.custom.key}"
+                "expression": "{view.params.selectedValue}\u003d{view.custom.currentValue}"
+              },
+              "type": "expr"
+            }
+          },
+          "meta.tooltip.text": {
+            "binding": {
+              "config": {
+                "expression": "if({this.custom.match}, \"The tag already has this value\", \"Write this value to the tag\")"
               },
               "type": "expr"
             }
@@ -298,11 +292,11 @@
                   "mappings": [
                     {
                       "input": true,
-                      "output": "green"
+                      "output": "var(--success)"
                     },
                     {
                       "input": false,
-                      "output": "blue"
+                      "output": "var(--callToAction)"
                     }
                   ],
                   "outputType": "scalar",

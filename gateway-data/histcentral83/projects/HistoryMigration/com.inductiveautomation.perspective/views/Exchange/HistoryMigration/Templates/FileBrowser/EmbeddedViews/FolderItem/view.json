@@ -1,0 +1,82 @@
+{
+  "custom": {},
+  "params": {
+    "fullPath": "",
+    "name": ""
+  },
+  "propConfig": {
+    "params.fullPath": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.name": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 49
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "FolderIcon"
+        },
+        "position": {
+          "basis": "20px"
+        },
+        "props": {
+          "path": "material/folder_open",
+          "style": {
+            "margin": "4px"
+          }
+        },
+        "type": "ia.display.icon"
+      },
+      {
+        "meta": {
+          "name": "NameLabel"
+        },
+        "position": {
+          "basis": "50px",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.name"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {},
+        "type": "ia.display.label"
+      }
+    ],
+    "events": {
+      "dom": {
+        "onDoubleClick": {
+          "config": {
+            "script": "\tsystem.perspective.sendMessage(\"exchange.historyMigration.fileBrowser.openFolder\", {\"root\":self.view.params.fullPath})"
+          },
+          "scope": "G",
+          "type": "script"
+        }
+      }
+    },
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "style": {
+        "margin": "1px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

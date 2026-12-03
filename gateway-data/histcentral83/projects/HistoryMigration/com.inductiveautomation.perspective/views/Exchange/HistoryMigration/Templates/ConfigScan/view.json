@@ -1,0 +1,234 @@
+{
+  "custom": {
+    "isScanning": false,
+    "result": {
+      "finishedAt": "",
+      "message": "",
+      "ok": true
+    },
+    "scanConfig": true,
+    "scanProjects": true
+  },
+  "params": {},
+  "props": {
+    "defaultSize": {
+      "height": 440,
+      "width": 460
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "DescriptionMarkdown"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "props": {
+          "source": "Makes the gateway re-read its files from disk, without a restart.\n\n**Use it** after editing files under `data/config` or `data/projects` directly, for example in a bind-mounted Docker volume or after a `git pull`.\n\n**Not needed** for changes made in the Designer, on the gateway web pages, or by this suite\u0027s tools.\n\nA project scan can reload this page. Open **Tools \u003e Configuration Scan** again to see the result."
+        },
+        "type": "ia.display.markdown"
+      },
+      {
+        "meta": {
+          "name": "ScanConfigCheckbox"
+        },
+        "position": {
+          "basis": "32px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.selected": {
+            "binding": {
+              "config": {
+                "bidirectional": true,
+                "path": "view.custom.scanConfig"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "selected": true,
+          "text": "Gateway configuration (data/config)"
+        },
+        "type": "ia.input.checkbox"
+      },
+      {
+        "meta": {
+          "name": "ScanProjectsCheckbox"
+        },
+        "position": {
+          "basis": "32px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.selected": {
+            "binding": {
+              "config": {
+                "bidirectional": true,
+                "path": "view.custom.scanProjects"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "selected": true,
+          "text": "Projects (data/projects)"
+        },
+        "type": "ia.input.checkbox"
+      },
+      {
+        "meta": {
+          "name": "ResultLabel"
+        },
+        "position": {
+          "basis": "auto",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.style.color": {
+            "binding": {
+              "config": {
+                "expression": "if({view.custom.isScanning} || {view.custom.result.ok}, \"var(--neutral-90)\", \"var(--error)\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "expression": "if({view.custom.isScanning}, \"Scanning... this can take several seconds.\", if(len({view.custom.result.finishedAt}) \u003e 0, \"Last scan \" + {view.custom.result.finishedAt} + \":\\n\" + {view.custom.result.message}, \"\"))"
+              },
+              "type": "expr"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "whiteSpace": "pre-line"
+          },
+          "text": "",
+          "textStyle": {
+            "whiteSpace": "pre-line"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "children": [
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\tsystem.perspective.closePopup(\"exchange.historyMigration.configScan\")"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "CloseButton"
+            },
+            "position": {
+              "basis": "110px",
+              "shrink": 0
+            },
+            "props": {
+              "primary": false,
+              "text": "Close"
+            },
+            "type": "ia.input.button"
+          },
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\t# A configuration scan can take several seconds, so run it off the session\u0027s event thread\n\tview \u003d self.view\n\tscanConfig \u003d view.custom.scanConfig\n\tscanProjects \u003d view.custom.scanProjects\n\tview.custom.isScanning \u003d True\n\tview.custom.result \u003d {\"ok\": True, \"message\": \"\", \"finishedAt\": \"\"}\n\n\tdef work():\n\t\t\"\"\"Run the scan and show its result in the popup.\"\"\"\n\t\ttry:\n\t\t\tresult \u003d exchange.historyMigration.gatewayConfig.scanGatewayFiles(scanConfig, scanProjects)\n\t\texcept:\n\t\t\timport sys\n\t\t\tresult \u003d {\"ok\": False, \"message\": \"Scan failed: %s\" % sys.exc_info()[1]}\n\t\tlastScan \u003d exchange.historyMigration.gatewayConfig.getLastScan() or {}\n\t\tview.custom.result \u003d {\"ok\": result[\"ok\"], \"message\": result[\"message\"], \"finishedAt\": lastScan.get(\"finishedAt\", \"\")}\n\t\tview.custom.isScanning \u003d False\n\n\tsystem.util.invokeAsynchronous(work, description\u003d\"exchange.historyMigration.configScan\")"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "ScanButton"
+            },
+            "position": {
+              "basis": "auto",
+              "shrink": 0
+            },
+            "propConfig": {
+              "props.enabled": {
+                "binding": {
+                  "config": {
+                    "expression": "!{view.custom.isScanning} \u0026\u0026 ({view.custom.scanConfig} || {view.custom.scanProjects})"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "expression": "if({view.custom.isScanning}, \"Scanning...\", \"Scan Now\")"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "paddingLeft": "16px",
+                "paddingRight": "16px"
+              },
+              "text": "Scan Now"
+            },
+            "type": "ia.input.button"
+          }
+        ],
+        "meta": {
+          "name": "ButtonRow"
+        },
+        "position": {
+          "basis": "36px",
+          "shrink": 0
+        },
+        "props": {
+          "justify": "flex-end",
+          "style": {
+            "gap": "8px"
+          }
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "events": {
+      "system": {
+        "onStartup": {
+          "config": {
+            "script": "\t# The last result survives a page reload caused by a project scan\n\tlastScan \u003d exchange.historyMigration.gatewayConfig.getLastScan()\n\tif lastScan:\n\t\tself.view.custom.result \u003d lastScan"
+          },
+          "scope": "G",
+          "type": "script"
+        }
+      }
+    },
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "gap": "12px",
+        "padding": "16px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

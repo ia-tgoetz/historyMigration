@@ -4,7 +4,7 @@
     "system": {
       "onStartup": {
         "config": {
-          "script": "\tif self.params.originPath\u003d\u003d\"\" or self.params.originPath is None and self.params.originPath[-3:].lower()\u003d\u003d\"csv\":\n\t\timport os\n\t\t# os.sep automatically uses the correct slash for your operating system (\u0027\\\u0027 for Windows, \u0027/\u0027 for Linux)\n\t\troot_path \u003d os.path.abspath(os.sep)\n\t\tself.params.originPath\u003droot_path\n\t"
+          "script": "\t# Start at the file system root when the caller has no folder yet\n\tif not self.params.originPath:\n\t\timport os\n\t\trootPath \u003d os.path.abspath(os.sep)\n\t\tself.params.originPath \u003d rootPath"
         },
         "scope": "G",
         "type": "script"
@@ -28,13 +28,30 @@
   "root": {
     "children": [
       {
+        "meta": {
+          "name": "HintLabel"
+        },
+        "position": {
+          "basis": "24px",
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "color": "var(--neutral-70)",
+            "margin": "2px 4px"
+          },
+          "text": "Double-click a folder to open it, or a CSV file to select it."
+        },
+        "type": "ia.display.label"
+      },
+      {
         "children": [
           {
             "events": {
               "dom": {
                 "onClick": {
                   "config": {
-                    "script": "\trawText\u003dstr(self.parent.parent.getChild(\"rootFolder\").props.text)\n\tbase, sep, last \u003d rawText.rpartition(\u0027/\u0027)\n\tself.parent.parent.getChild(\"rootFolder\").props.text\u003dbase"
+                    "script": "\tfield \u003d self.parent.parent.getChild(\"CurrentFolderField\")\n\tbase, sep, last \u003d str(field.props.text).rstrip(\"/\").rpartition(\"/\")\n\tfield.props.text \u003d base or \"/\""
                   },
                   "scope": "G",
                   "type": "script"
@@ -42,7 +59,11 @@
               }
             },
             "meta": {
-              "name": "Icon"
+              "name": "ParentFolderIcon",
+              "tooltip": {
+                "enabled": true,
+                "text": "Up one folder"
+              }
             },
             "position": {
               "basis": "30px"
@@ -54,7 +75,7 @@
           },
           {
             "meta": {
-              "name": "TextField"
+              "name": "ExtensionFilterField"
             },
             "position": {
               "basis": "401px",
@@ -66,7 +87,7 @@
                 "binding": {
                   "config": {
                     "bidirectional": true,
-                    "path": ".../rootFolder.custom.fileFilter"
+                    "path": ".../CurrentFolderField.custom.fileFilter"
                   },
                   "type": "property"
                 }
@@ -74,13 +95,13 @@
             },
             "props": {
               "deferUpdates": false,
-              "placeholder": "File Extension"
+              "placeholder": "File extension"
             },
             "type": "ia.input.text-field"
           }
         ],
         "meta": {
-          "name": "Nav"
+          "name": "NavBar"
         },
         "position": {
           "shrink": 0
@@ -92,7 +113,7 @@
           "fileFilter": ".csv"
         },
         "meta": {
-          "name": "rootFolder"
+          "name": "CurrentFolderField"
         },
         "position": {
           "basis": "32px",
@@ -110,7 +131,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn exchange.historyMigration.FileSystem.listAllFiles(folder\u003dvalue[\u0027path\u0027],fileFilter\u003dvalue[\u0027ext\u0027])",
+                  "code": "\treturn exchange.historyMigration.fileSystem.listAllFiles(folder\u003dvalue[\u0027path\u0027],fileFilter\u003dvalue[\u0027ext\u0027])",
                   "type": "script"
                 }
               ],
@@ -124,7 +145,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn sorted(exchange.historyMigration.FileSystem.listAllFolders(folder\u003dvalue))",
+                  "code": "\treturn sorted(exchange.historyMigration.fileSystem.listAllFolders(folder\u003dvalue))",
                   "type": "script"
                 }
               ],
@@ -141,7 +162,7 @@
           }
         },
         "props": {
-          "placeholder": "BaseFolder...."
+          "placeholder": "Folder path..."
         },
         "type": "ia.input.text-field"
       },
@@ -157,14 +178,14 @@
             "binding": {
               "config": {
                 "struct": {
-                  "folders": "{../rootFolder.custom.folders}",
-                  "root": "{../rootFolder.props.text}"
+                  "folders": "{../CurrentFolderField.custom.folders}",
+                  "root": "{../CurrentFolderField.props.text}"
                 },
                 "waitOnAll": true
               },
               "transforms": [
                 {
-                  "code": "\tinstances\u003d[]\n\troot\u003dstr(value[\u0027root\u0027])\n\tfolders\u003dvalue[\u0027folders\u0027]\n\tfor x in folders:\n\t\tinstances.append({\n\t\t\t  \"fullPath\": \"{}/{}\".format(root,x).replace(\"//\",\"/\"),\n\t\t\t  \"name\": x\n\t\t\t}\n\t\t)\n\treturn instances",
+                  "code": "\tinstances \u003d []\n\troot \u003d str(value[\u0027root\u0027])\n\tfor name in value[\u0027folders\u0027] or []:\n\t\tinstances.append({\"fullPath\": \"{}/{}\".format(root, name).replace(\"//\", \"/\"), \"name\": name})\n\treturn instances",
                   "type": "script"
                 }
               ],
@@ -179,7 +200,7 @@
             "grow": 0,
             "shrink": 0
           },
-          "path": "Exchange/HistoryMigration/Templates/FileBrowser/embeddedViews/Folder",
+          "path": "Exchange/HistoryMigration/Templates/FileBrowser/EmbeddedViews/FolderItem",
           "useDefaultViewHeight": false,
           "useDefaultViewWidth": false
         },
@@ -197,14 +218,14 @@
             "binding": {
               "config": {
                 "struct": {
-                  "folders": "{../rootFolder.custom.files}",
-                  "root": "{../rootFolder.props.text}"
+                  "folders": "{../CurrentFolderField.custom.files}",
+                  "root": "{../CurrentFolderField.props.text}"
                 },
                 "waitOnAll": true
               },
               "transforms": [
                 {
-                  "code": "\tinstances\u003d[]\n\troot\u003dvalue[\u0027root\u0027]\n\tfolders\u003dvalue[\u0027folders\u0027]\n\tfor x in folders:\n\t\tinstances.append({\n\t\t\t  \"fullPath\": \"{}/{}\".format(root,x),\n\t\t\t  \"name\": x\n\t\t\t}\n\t\t)\n\treturn instances",
+                  "code": "\tinstances \u003d []\n\troot \u003d str(value[\u0027root\u0027])\n\tfor name in value[\u0027folders\u0027] or []:\n\t\tinstances.append({\"fullPath\": \"{}/{}\".format(root, name).replace(\"//\", \"/\"), \"name\": name})\n\treturn instances",
                   "type": "script"
                 }
               ],
@@ -219,7 +240,7 @@
             "grow": 0,
             "shrink": 0
           },
-          "path": "Exchange/HistoryMigration/Templates/FileBrowser/embeddedViews/Files",
+          "path": "Exchange/HistoryMigration/Templates/FileBrowser/EmbeddedViews/FileItem",
           "useDefaultViewHeight": false,
           "useDefaultViewWidth": false
         },
@@ -240,16 +261,9 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "rootFolder",
+          "messageType": "exchange.historyMigration.fileBrowser.openFolder",
           "pageScope": true,
-          "script": "\t#system.perspective.sendMessage(\"rootFolder\", {\"root\":self.view.params.fullPath})\n\tself.getChild(\"rootFolder\").props.text\u003dpayload[\u0027root\u0027]",
-          "sessionScope": false,
-          "viewScope": false
-        },
-        {
-          "messageType": "fileOpen",
-          "pageScope": true,
-          "script": "\t#system.perspective.sendMessage(\"fileOpen\", {\"path\":self.view.params.fullPath})\n\tfilePath\u003dpayload[\u0027path\u0027]\n",
+          "script": "\tself.getChild(\"CurrentFolderField\").props.text \u003d payload[\u0027root\u0027]",
           "sessionScope": false,
           "viewScope": false
         }

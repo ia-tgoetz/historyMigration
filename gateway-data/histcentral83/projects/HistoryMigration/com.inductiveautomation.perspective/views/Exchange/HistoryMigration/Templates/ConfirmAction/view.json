@@ -1,0 +1,178 @@
+{
+  "custom": {},
+  "params": {
+    "confirmText": "Continue",
+    "isDestructive": true,
+    "message": "",
+    "messageType": "",
+    "payload": {},
+    "popupId": "exchange.historyMigration.confirm"
+  },
+  "propConfig": {
+    "params.confirmText": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.isDestructive": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.message": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.messageType": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.payload": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.popupId": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 200,
+      "width": 440
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "MessageMarkdown"
+        },
+        "position": {
+          "basis": "auto",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.source": {
+            "binding": {
+              "config": {
+                "path": "view.params.message"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "source": ""
+        },
+        "type": "ia.display.markdown"
+      },
+      {
+        "children": [
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\tsystem.perspective.closePopup(self.view.params.popupId)"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "CancelButton"
+            },
+            "position": {
+              "basis": "110px",
+              "shrink": 0
+            },
+            "props": {
+              "primary": false,
+              "text": "Cancel"
+            },
+            "type": "ia.input.button"
+          },
+          {
+            "events": {
+              "component": {
+                "onActionPerformed": {
+                  "config": {
+                    "script": "\t# The caller handles the message; the payload tells it what was confirmed\n\tsystem.perspective.sendMessage(self.view.params.messageType, payload\u003dself.view.params.payload, scope\u003d\"page\")\n\tsystem.perspective.closePopup(self.view.params.popupId)"
+                  },
+                  "scope": "G",
+                  "type": "script"
+                }
+              }
+            },
+            "meta": {
+              "name": "ConfirmButton"
+            },
+            "position": {
+              "basis": "auto",
+              "shrink": 0
+            },
+            "propConfig": {
+              "props.style.backgroundColor": {
+                "binding": {
+                  "config": {
+                    "expression": "if({view.params.isDestructive}, \"var(--error)\", \"var(--callToAction)\")"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.style.borderColor": {
+                "binding": {
+                  "config": {
+                    "expression": "if({view.params.isDestructive}, \"var(--error)\", \"var(--callToAction)\")"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "path": "view.params.confirmText"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "paddingLeft": "16px",
+                "paddingRight": "16px"
+              },
+              "text": "Continue"
+            },
+            "type": "ia.input.button"
+          }
+        ],
+        "meta": {
+          "name": "ButtonRow"
+        },
+        "position": {
+          "basis": "36px",
+          "shrink": 0
+        },
+        "props": {
+          "justify": "flex-end",
+          "style": {
+            "gap": "8px"
+          }
+        },
+        "type": "ia.container.flex"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "gap": "16px",
+        "padding": "16px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

@@ -49,6 +49,10 @@
             ],
             "description": "Represents the roles that a user has.",
             "name": "Roles"
+          },
+          {
+            "children": [],
+            "name": "API"
           }
         ],
         "description": "Represents a user who has been authenticated by the system.",
@@ -73,6 +77,10 @@
             ],
             "description": "Represents the roles that a user has.",
             "name": "Roles"
+          },
+          {
+            "children": [],
+            "name": "API"
           }
         ],
         "description": "Represents a user who has been authenticated by the system.",

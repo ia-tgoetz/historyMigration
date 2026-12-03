@@ -1,7 +1,7 @@
 {
   "custom": {
     "chunkSize": 1,
-    "isHistorizing": null,
+    "isDeleting": false,
     "selectedDatabase": null,
     "selectedTagId": null,
     "tagPath": null
@@ -11,44 +11,19 @@
     "custom.chunkSize": {
       "binding": {
         "config": {
-          "path": "/root/Chunk/NumericEntryField.props.value"
+          "path": "/root/ChunkSize/ChunkSizeField.props.value"
         },
         "type": "property"
       },
       "persistent": true
     },
-    "custom.isHistorizing": {
-      "binding": {
-        "config": {
-          "fallbackDelay": 2.5,
-          "mode": "indirect",
-          "references": {
-            "key": "{view.custom.tagPath}"
-          },
-          "tagPath": "{key}.HistoryEnabled"
-        },
-        "type": "tag"
-      },
+    "custom.isDeleting": {
       "persistent": true
-    },
-    "custom.isHistorizing.path": {
-      "binding": {
-        "config": {
-          "path": "/root/DeletePrep.props.params"
-        },
-        "transforms": [
-          {
-            "code": "\ttry:\n\t\treturn \u0027[{}]{}\u0027.format(value[\u0027map\u0027][\u0027provider\u0027],value[\u0027tagId\u0027][\u0027tagpath\u0027])\n\texcept:\n\t\treturn None",
-            "type": "script"
-          }
-        ],
-        "type": "property"
-      }
     },
     "custom.selectedDatabase": {
       "binding": {
         "config": {
-          "path": "/root/DeletePrep.props.params.selectedHistProvider"
+          "path": "/root/TagToDelete.props.params.selectedHistProvider"
         },
         "type": "property"
       },
@@ -57,12 +32,12 @@
     "custom.selectedTagId": {
       "binding": {
         "config": {
-          "path": "/root/DeletePrep.props.params.tagId"
+          "path": "/root/TagToDelete.props.params.tagId"
         },
         "overlayOptOut": true,
         "transforms": [
           {
-            "code": "\t\n\tif value !\u003d \"\" and \"tagid\" in value.keys():\n\t\treturn value[\u0027tagid\u0027]\n\treturn None",
+            "code": "\tif value and \"tagid\" in value.keys():\n\t\treturn value[\u0027tagid\u0027]\n\treturn None",
             "type": "script"
           }
         ],
@@ -73,11 +48,11 @@
     "custom.tagPath": {
       "binding": {
         "config": {
-          "path": "/root/DeletePrep.props.params"
+          "path": "/root/TagToDelete.props.params"
         },
         "transforms": [
           {
-            "code": "\ttry:\n\t\treturn \u0027[{}]{}\u0027.format(value[\u0027map\u0027][\u0027provider\u0027],value[\u0027tagId\u0027][\u0027tagpath\u0027])\n\texcept:\n\t\treturn None",
+            "code": "\ttry:\n\t\t# Only a tag on THIS gateway can have its history switched off from here\n\t\tif value[\u0027selectedGateway\u0027] !\u003d exchange.historyMigration.gatewayConfig.getSystemName():\n\t\t\treturn None\n\t\treturn \u0027[{}]{}\u0027.format(value[\u0027map\u0027][\u0027provider\u0027], value[\u0027tagId\u0027][\u0027tagpath\u0027])\n\texcept:\n\t\treturn None",
             "type": "script"
           }
         ],
@@ -88,48 +63,54 @@
   },
   "props": {
     "defaultSize": {
-      "height": 834
+      "height": 760,
+      "width": 800
     }
   },
   "root": {
     "children": [
       {
         "meta": {
-          "name": "Markdown"
+          "name": "DisclaimerMarkdown"
         },
         "position": {
+          "basis": "240px",
           "shrink": 0
         },
         "props": {
           "sectionSpacing": 12,
-          "source": "### 🛑 SQL HISTORICAL DATA WIPER - USAGE DISCLAIMER\n---\n\n#### 1. Irreversible Data Loss\nThis utility executes hard `DELETE` statements against the Ignition SQL Historian partition tables, annotation tables, and tag entity (`sqlth_te`) tables. **This action is permanent and cannot be undone.** There is no \"recycle bin\" or \"undo\" feature. \n\n#### 2. Database Impact\nWhile this tool utilizes time-chunking to protect database transaction logs, running bulk deletions on high-frequency tags may still temporarily impact Database Server CPU and Disk I/O. It is highly recommended to perform massive data wipes during scheduled maintenance windows or off-peak hours.\n\n#### 3. Backup Recommendation\nAlways ensure your DBA has a recent, verified snapshot or backup of the target SQL database before executing bulk deletions.\n\n#### 4. Liability\nThis script is provided as-is. The creator/administrator of this tool assumes no liability for accidental data loss, misconfiguration of target parameters, or database lockups resulting from its use. **Verify your inputs before execution.**",
+          "source": "### Delete SQL History: read before you continue\n\n\n#### 1. Irreversible Data Loss\nThis utility executes hard `DELETE` statements against the Ignition SQL Historian partition tables, annotation tables, and tag entity (`sqlth_te`) tables. **This action is permanent and cannot be undone.** There is no \"recycle bin\" or \"undo\" feature. \n\n#### 2. Database Impact\nWhile this tool utilizes time-chunking to protect database transaction logs, running bulk deletions on high-frequency tags may still temporarily impact Database Server CPU and Disk I/O. It is highly recommended to perform massive data wipes during scheduled maintenance windows or off-peak hours.\n\n#### 3. Backup Recommendation\nAlways ensure your DBA has a recent, verified snapshot or backup of the target SQL database before executing bulk deletions.\n\n#### 4. Liability\nThis script is provided as-is. The authors and administrators of this tool assume no liability for accidental data loss, misconfiguration of target parameters, or database lockups resulting from its use. **Verify your inputs before execution.**\n",
           "style": {
-            "backgroundColor": "#FFCCCC",
-            "fontSize": 11,
+            "backgroundColor": "var(--neutral-10)",
+            "borderLeft": "4px solid var(--error)",
             "margin": "4px",
-            "padding": "4px"
+            "overflowY": "auto",
+            "padding": "8px"
           }
         },
         "type": "ia.display.markdown"
       },
       {
         "meta": {
-          "name": "DeletePrep"
+          "name": "TagToDelete"
         },
         "position": {
-          "basis": "295px"
+          "basis": "340px",
+          "grow": 1,
+          "shrink": 0
         },
+        "propConfig": {},
         "props": {
           "params": {
             "enableDropdowns": true,
             "filterList": [],
-            "headerText": "Delete History Mapping",
+            "headerText": "Tag to delete",
             "map": null,
             "selectedGateway": null,
             "selectedHistProvider": null,
             "showAlreadyMapped": true,
+            "showFilters": false,
             "showRetired": true,
-            "showTools": false,
             "tagId": ""
           },
           "path": "Exchange/HistoryMigration/Templates/CrossDBTagSelection"
@@ -140,17 +121,17 @@
         "children": [
           {
             "meta": {
-              "name": "Label"
+              "name": "ChunkSizeLabel"
             },
             "position": {
-              "basis": "95px",
+              "basis": "130px",
               "shrink": 0
             },
             "props": {
               "style": {
                 "marginRight": "4px"
               },
-              "text": "Chunk Size:",
+              "text": "Days per delete:",
               "textStyle": {
                 "textAlign": "right"
               }
@@ -159,7 +140,7 @@
           },
           {
             "meta": {
-              "name": "NumericEntryField"
+              "name": "ChunkSizeField"
             },
             "position": {
               "basis": "100px",
@@ -179,7 +160,7 @@
           },
           {
             "meta": {
-              "name": "Label_0"
+              "name": "ChunkSizeUnit"
             },
             "position": {
               "shrink": 0
@@ -197,13 +178,13 @@
           }
         ],
         "meta": {
-          "name": "Chunk",
+          "name": "ChunkSize",
           "tooltip": {
             "enabled": true,
             "style": {
               "whiteSpace": "pre"
             },
-            "text": "Days per deletion chunk. Increase for faster deletion of slow-logging tags. Leave at 1 for high-frequency tags to maintain database stability."
+            "text": "Days of history removed per DELETE statement.\nKeep 1 for fast-logging tags so each statement stays small; raise it for slow-logging tags."
           }
         },
         "position": {
@@ -222,7 +203,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "    logger \u003d system.util.getLogger(\"exchange.historyMigration.WiperUI\")\n    \n    # 1. Disable the button instantly to prevent impatient double-clicks\n    self.props.enabled \u003d False\n    \n    # 2. Grab your parameters from the UI\n    # (Adjust these paths to match wherever your view stores the selected ID and DB!)\n    try:\n        tag_id \u003d self.view.custom.selectedTagId  # Example: Stored in a view custom property\n        db_name \u003d self.view.custom.selectedDatabase\n        \n        # Grab chunk days from a numeric input, default to 1 if empty\n        raw_chunk \u003d self.view.custom.chunkSize\n        chunk_days \u003d int(raw_chunk) if raw_chunk is not None else 1\n        system.tag.writeBlocking([\u0027{}.historyEnabled\u0027.format(self.view.custom.tagPath)], [False])\n    except Exception as e:\n        logger.error(\"Failed to read UI properties: \" + str(e))\n        self.props.enabled \u003d True\n        return\n\n    # Validate we actually have an ID before sending it to the database\n    if tag_id is None or not db_name:\n        logger.warn(\"Missing Tag ID or Database Name. Aborting.\")\n        self.props.enabled \u003d True\n        return\n        \n    my_page_id \u003d self.page.props.pageId\n    my_session_id \u003d self.session.props.id\n    # 3. Define the background task\n    def execute_single_wipe():\n        # Change \u0027DataWiper\u0027 to the actual name of your script library!\n        from exchange.historyMigration.Migrate import delete_single_tag_by_id as DataWiper\n        \n        try:\n            logger.info(\"Starting background deletion for Tag ID: {}\".format(tag_id))\n            \n            # Feed the exact ID to our refined backend function\n            rows_wiped \u003d DataWiper(\n                tag_id\u003dtag_id, \n                db_name\u003ddb_name, \n                chunk_days\u003dchunk_days\n            )\n            \n            # Send a success message back to the page so you can show a popup or refresh a table\n            system.perspective.sendMessage(\n                messageType\u003d\"WipeComplete\", \n                payload\u003d{\"rows\": rows_wiped, \"tagId\": tag_id}, \n                scope\u003d\"page\",\n                sessionId\u003dmy_session_id,\n                pageId\u003dmy_page_id\n            )\n            system.perspective.sendMessage(\n                messageType\u003d\"refreshRadios\", \n                payload\u003d{}, \n                scope\u003d\"page\",\n                sessionId\u003dmy_session_id,\n                pageId\u003dmy_page_id\n            )            \n            \n        except Exception as e:\n            logger.error(\"Error during single tag wipe: {}\".format(str(e)))\n            \n        finally:\n            # ALWAYS fire this message to re-enable the button, even if the script fails!\n            system.perspective.sendMessage(\n                messageType\u003d\"WipeFinished_EnableButton\", \n                payload\u003d{}, \n                scope\u003d\"page\", \n                sessionId\u003dmy_session_id,\n                pageId\u003dmy_page_id\n            )\n            \n    # 4. Toss the heavy lifting to the background thread\n    system.util.invokeAsynchronous(execute_single_wipe)"
+                "script": "\tcustom \u003d self.view.custom\n\tparams \u003d self.getSibling(\"TagToDelete\").props.params\n\ttagPath \u003d None\n\ttry:\n\t\ttagPath \u003d params.tagId.tagpath\n\texcept:\n\t\tpass\n\tmessage \u003d (\"Permanently delete **all stored history** of `%s` (tag id %s) from database **%s**?\\n\\n\"\n\t\t\"History logging for the tag is turned off first. **This cannot be undone.**\") % (tagPath, custom.selectedTagId, custom.selectedDatabase)\n\tpopupParams \u003d {\n\t\t\"message\": message,\n\t\t\"confirmText\": \"Delete History\",\n\t\t\"isDestructive\": True,\n\t\t\"messageType\": \"exchange.historyMigration.deleteSqlHistory.confirmDelete\",\n\t\t\"payload\": {},\n\t\t\"popupId\": \"exchange.historyMigration.confirm\",\n\t}\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\", title\u003d\"Delete SQL History\",\n\t\tparams\u003dpopupParams, modal\u003dTrue, showCloseIcon\u003dTrue, draggable\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -230,76 +211,70 @@
           }
         },
         "meta": {
-          "name": "Delete"
+          "name": "DeleteButton"
         },
         "position": {
-          "basis": "42px"
+          "basis": "42px",
+          "shrink": 0
         },
         "propConfig": {
           "props.enabled": {
             "binding": {
               "config": {
-                "expression": "{view.custom.selectedTagId}!\u003dnull \u0026\u0026{view.custom.selectedDatabase}!\u003dnull \u0026\u0026{view.custom.chunkSize}!\u003dnull \u0026\u0026{view.custom.chunkSize}\u003e0"
+                "expression": "!isNull({view.custom.selectedTagId}) \u0026\u0026 !isNull({view.custom.selectedDatabase}) \u0026\u0026 {view.custom.chunkSize} \u003e 0 \u0026\u0026 !{view.custom.isDeleting}"
               },
               "type": "expr"
             }
           },
-          "props.writingState.text": {
+          "props.style.backgroundColor": {
             "binding": {
               "config": {
-                "path": "../DeletePrep.props.params"
+                "expression": "if({this.props.enabled}, \"var(--error)\", \"var(--neutral-50)\")"
               },
-              "transforms": [
-                {
-                  "code": "\ttry:\n\t\tdatabase\u003dself.getSibling(\"DeletePrep\").props.params.selectedHistProvider\n\t\tprov\u003dself.getSibling(\"DeletePrep\").props.params.map.provider\n\t\ttagPath\u003dself.getSibling(\"DeletePrep\").props.params.tagId.tagpath\n\t\treturn \"Deleting tag history at \u0027[{}]{}\u0027 from DB \u0027{}\u0027\".format(prov,tagPath,database)\n\texcept:\n\t\treturn \"Invalid Selection\"",
-                  "type": "script"
-                }
-              ],
-              "type": "property"
+              "type": "expr"
+            }
+          },
+          "props.style.borderColor": {
+            "binding": {
+              "config": {
+                "expression": "if({this.props.enabled}, \"var(--error)\", \"var(--neutral-50)\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "expression": "if({view.custom.isDeleting}, \"Deleting...\", \"Delete Selected Tag History\")"
+              },
+              "type": "expr"
             }
           }
         },
         "props": {
-          "confirm": {
-            "enabled": true,
-            "style": {
-              "whitespace": "pre"
-            },
-            "text": "Are you sure you want to delete all historical data for this tag? This cannot be undone."
-          },
-          "readyState": {
-            "icon": {
-              "style": {
-                "height": "24px",
-                "width": "2rem"
-              }
-            },
-            "style": {
-              "margin": "4px"
-            },
-            "text": "Delete Selected Tag History"
-          },
           "style": {
-            "whiteSpace": "pre"
+            "margin": "4px"
           },
-          "writingState": {
-            "icon": {
-              "path": "material/hourglass_empty",
-              "style": {
-                "height": "24px",
-                "width": "2rem"
-              }
-            },
-            "style": {
-              "margin": "4px"
-            }
-          }
+          "text": "Delete Selected Tag History"
         },
-        "type": "ia.input.oneshotbutton"
+        "scripts": {
+          "customMethods": [],
+          "extensionFunctions": null,
+          "messageHandlers": [
+            {
+              "messageType": "exchange.historyMigration.deleteSqlHistory.confirmDelete",
+              "pageScope": true,
+              "script": "\tcustom \u003d self.view.custom\n\tresult \u003d exchange.historyMigration.migrate.deleteTagHistoryFromUi(custom.selectedTagId, custom.selectedDatabase,\n\t\tcustom.chunkSize, custom.tagPath, self.session.props.id, self.page.props.pageId)\n\tif result[\"ok\"]:\n\t\tcustom.isDeleting \u003d True\n\t\tself.getSibling(\"ResultLabel\").props.text \u003d \"Deleting history...\"\n\telse:\n\t\tself.getSibling(\"ResultLabel\").props.text \u003d result[\"message\"]",
+              "sessionScope": false,
+              "viewScope": false
+            }
+          ]
+        },
+        "type": "ia.input.button"
       },
       {
         "meta": {
-          "name": "Label"
+          "name": "ResultLabel"
         },
         "position": {
           "shrink": 0
@@ -308,19 +283,26 @@
           "props.text": {
             "binding": {
               "config": {
-                "path": "view.custom.tagPath"
+                "struct": {
+                  "tagId": "{view.custom.selectedTagId}",
+                  "tagPath": "{view.custom.tagPath}"
+                },
+                "waitOnAll": true
               },
               "transforms": [
                 {
-                  "code": "\treturn \"Tag History Will Be Disabled on \u0027{}\u0027\\n If history is desired, you will have to reenable after process is complete\\nRestarting Tag History Provider Associated with This Database Is Required!!\".format(value)",
+                  "code": "\tif value[\u0027tagId\u0027] is None:\n\t\treturn \"Select a tag to delete its history.\"\n\tnote \u003d \"Restart the historian provider for this database when the delete is done.\"\n\tif value[\u0027tagPath\u0027]:\n\t\treturn \"History logging for \u0027%s\u0027 will be turned off. Turn it back on afterwards if needed.\\n%s\" % (value[\u0027tagPath\u0027], note)\n\treturn note",
                   "type": "script"
                 }
               ],
-              "type": "property"
+              "type": "expr-struct"
             }
           }
         },
         "props": {
+          "style": {
+            "margin": "4px"
+          },
           "textStyle": {
             "textAlign": "center",
             "whiteSpace": "pre"
@@ -333,23 +315,26 @@
       "name": "root"
     },
     "props": {
-      "direction": "column"
+      "direction": "column",
+      "style": {
+        "overflowY": "auto"
+      }
     },
     "scripts": {
       "customMethods": [],
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "WipeComplete",
+          "messageType": "exchange.historyMigration.deleteSqlHistory.deleteComplete",
           "pageScope": true,
-          "script": "\trows\u003dpayload[\u0027rows\u0027]\n\tmsg\u003d\"{} rows were deleted from \u0027{}\u0027\\nRestarting Tag History Provider Associated with This Database Is Required!!\".format(rows,self.getChild(\"DeletePrep\").props.params.selectedHistProvider)\n\tself.getChild(\"Label\").props.text\u003dmsg",
+          "script": "\tif payload.get(\u0027error\u0027):\n\t\ttext \u003d \"The delete failed: %s\" % payload[\u0027error\u0027]\n\telse:\n\t\ttext \u003d \"Deleted {:,} rows from \u0027{}\u0027.\\nRestart the historian provider for this database.\".format(payload.get(\u0027rows\u0027) or 0, payload.get(\u0027database\u0027))\n\tself.getChild(\"ResultLabel\").props.text \u003d text",
           "sessionScope": false,
           "viewScope": false
         },
         {
-          "messageType": "WipeFinished_EnableButton",
+          "messageType": "exchange.historyMigration.deleteSqlHistory.deleteFinished",
           "pageScope": true,
-          "script": "\tself.getChild(\"Delete\").props.value\u003d0",
+          "script": "\tself.view.custom.isDeleting \u003d False",
           "sessionScope": false,
           "viewScope": false
         }

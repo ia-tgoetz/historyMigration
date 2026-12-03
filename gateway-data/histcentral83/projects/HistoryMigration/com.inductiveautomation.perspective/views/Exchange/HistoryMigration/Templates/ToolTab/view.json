@@ -1,0 +1,183 @@
+{
+  "custom": {},
+  "params": {
+    "currentTabIndex": 0,
+    "icon": "material/info",
+    "popupParams": {},
+    "popupTitle": "",
+    "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+    "tabIndex": 1,
+    "text": "",
+    "toolName": ""
+  },
+  "propConfig": {
+    "params.currentTabIndex": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.icon": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.popupParams": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.popupTitle": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.popupViewPath": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.tabIndex": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.text": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.toolName": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 48,
+      "width": 193
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "TabLabel"
+        },
+        "position": {
+          "basis": "50px",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.text"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "textStyle": {
+            "textAlign": "center",
+            "whiteSpace": "pre"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "script": "\tparams \u003d system.util.jsonDecode(system.util.jsonEncode(self.view.params.popupParams))\n\tsystem.perspective.openPopup(id\u003d\"toolDesc\", view\u003dself.view.params.popupViewPath, params\u003dparams,\n\t\ttitle\u003dself.view.params.popupTitle or \"How to Use\", modal\u003dTrue, viewportBound\u003dTrue, overlayDismiss\u003dTrue)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        },
+        "meta": {
+          "name": "InfoIcon",
+          "tooltip": {
+            "enabled": true,
+            "text": "How to use this tool"
+          }
+        },
+        "position": {
+          "basis": "30px"
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.params.currentTabIndex}\u003d{view.params.tabIndex}"
+              },
+              "enabled": false,
+              "type": "expr"
+            }
+          },
+          "props.color": {
+            "binding": {
+              "config": {
+                "expression": "{view.params.currentTabIndex}\u003d{view.params.tabIndex}"
+              },
+              "transforms": [
+                {
+                  "fallback": null,
+                  "inputType": "scalar",
+                  "mappings": [
+                    {
+                      "input": false,
+                      "output": "var(--neutral-50)"
+                    },
+                    {
+                      "input": true,
+                      "output": ""
+                    }
+                  ],
+                  "outputType": "scalar",
+                  "type": "map"
+                }
+              ],
+              "type": "expr"
+            }
+          },
+          "props.path": {
+            "binding": {
+              "config": {
+                "path": "view.params.icon"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "cursor": "pointer",
+            "marginRight": "8px"
+          }
+        },
+        "type": "ia.display.icon"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "propConfig": {
+      "props.style.borderBottomWidth": {
+        "binding": {
+          "config": {
+            "expression": "if({view.params.currentTabIndex}\u003d{view.params.tabIndex},\"4px\",\"1px\")"
+          },
+          "type": "expr"
+        }
+      }
+    },
+    "props": {
+      "style": {
+        "borderBottomColor": "var(--neutral-50)",
+        "borderBottomStyle": "solid",
+        "marginLeft": "4px",
+        "marginRight": "4px",
+        "outlineStyle": "none",
+        "overflow": "hidden",
+        "padding": "2px 4px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}

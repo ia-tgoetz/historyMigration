@@ -1,1 +1,0 @@
-SELECT created FROM sqlth_te WHERE id = :tagId

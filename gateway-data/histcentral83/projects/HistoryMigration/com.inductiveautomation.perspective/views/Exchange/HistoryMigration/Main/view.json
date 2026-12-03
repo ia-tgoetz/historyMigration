@@ -1,57 +1,28 @@
 {
   "custom": {
-    "TabDescriptions": [
-      null,
-      "### **Internal Migrator (`InternalMigrator`)**\n**The \"High-Speed SQL Native\" Tool**\n\n* **What it does:** Operates entirely *inside* your database engine using lightning-fast database-native `INSERT INTO ... SELECT` SQL commands to merge millions of rows in seconds.\n* **When to use it:** Any time the Source and Target exist within the **exact same database connection** in Ignition. Perfect for tag refactoring, UDT upgrades, healing broken trends, or Provider consolidations.\n* **How it works (Behind the Scenes):** Data never leaves the database server to travel to the Ignition Gateway. It merges the tables internally and cleanly transfers annotations alongside the data.\n* **Pro-Tips \u0026 Guardrails:** * **Requires Existing Tags:** This tool does *not* create new tags; your target tags must already be actively logging to generate a valid destination ID.\n  * **No Oracle Support:** Oracle databases are strictly unsupported for this tool.",
-      "### **Core Historian Virtual Migrator (`VirtualMigrator`)**\n**The \"Metadata Stitching\" Tool**\n\n* **What it does:** Instantly stitches broken history together by updating the internal metadata, without actually moving any physical data rows.\n* **When to use it:** Re-organizing folders, renaming tags, or migrating to Ignition 8.3\u0027s new URN pathing structure.\n* **How it works (Behind the Scenes):** Bypasses the database entirely and maps the `Source` URN directly to the `Target` URN using the native `system.historian.updateRegisteredNodePath` API.\n* **Pro-Tips \u0026 Guardrails:** * **Speed \u0026 Accuracy:** This is the fastest tool in the suite because no data is moved, but it requires *exact* absolute path matching. It processes pure strings and updates the SQL metadata tables in milliseconds.",
-      "### **Cross-DB Migrator (`CrossDBMigrator`)**\n**The \"Universal Bridge\" Tool**\n\n* **What it does:** An ETL (Extract, Transform, Load) tool that safely moves historical data across different databases or completely different SQL platforms. \n* **When to use it:** Platform upgrades (e.g., Rip-and-replace from MySQL to PostgreSQL), Edge-to-Enterprise stranded data synchronization, or migrating standard tables into a TimescaleDB Hypertable.\n* **How it works (Behind the Scenes):** Uses a safe \"Pump and Dump\" strategy. It pulls 24-hour time chunks of data into the Gateway\u0027s memory, translates the database dialects, and dynamically generates new Target tables on the fly before bulk-inserting the data.\n* **Pro-Tips \u0026 Guardrails:**\n  * **Pre-Processed Partitions:** Ensure your partition queries filter out pre-processed rollup tables (e.g., `sqlt_data_1_2026_02_60`), or the tool will fail due to column mismatches.\n  * **Overlapping Data:** Ignition strictly enforces that a tag cannot have two values at the exact same millisecond. If you migrate into a timeframe where the target already has data, the database will reject the batch.",
-      "### **SQL to Native Historian Migrator (`SqlToNative`)**\n**The \"Engine Routing\" Tool**\n\n* **What it does:** Extracts raw SQL Tag History data and pushes it back into the active Ignition Historian engine using native API calls, rather than direct database queries.\n* **When to use it:** Restoring offline database archives or migrating data where a direct SQL-to-SQL transfer isn\u0027t viable, forcing the data to be officially processed by the Gateway engine.\n* **How it works (Behind the Scenes):** Extracts chunks of data (defaulting to 7-day windows) from the SQL database. It then uses a bulletproof Date Normalizer to convert raw integers into strict Java Date objects (required for Ignition 8.3) and pushes batches of 10,000 rows into the Historian API.\n* **Pro-Tips \u0026 Guardrails:** * **Store \u0026 Forward Bottlenecks:** If you push data faster than your disk can write it, the Store \u0026 Forward buffer will fill up. The script will automatically pause for 2 seconds to let the engine flush, but you may need to reduce your Batch Size if this happens frequently.",
-      "### **Native-to-Anywhere Migrator (`NativeMigrator`)**\n**The \"Gateway Network\" Tool**\n\n* **What it does:** Extracts data from *any* active Ignition History Provider and pushes it into *any* other History Provider using pure Ignition APIs.\n* **When to use it:** Moving data across the Gateway Network, shifting from an internal database to a remote one, or when you lack direct SQL access to the underlying tables.\n* **How it works (Behind the Scenes):** Queries 4-hour chunks of data from the source system, strictly normalizes the timestamps to satisfy Ignition 8.3 API constraints, and sends it to the target in safe batches of 2,500 rows. \n* **Pro-Tips \u0026 Guardrails:** * **Memory Intensive:** Because this tool uses APIs for both extraction and insertion, it relies heavily on Gateway memory. Large date ranges will take time; rely on the UI progress updates to monitor the extraction chunks.",
-      "### **CSV to Historian Migrator (`CsvMigrator`)**\n**The \"Offline Ingestion\" Tool**\n\n* **What it does:** Ingests raw CSV files containing historical data and routes them directly into the active Ignition Historian engine.\n* **When to use it:** Importing legacy machine data, third-party historian backups, or recovering offline data logging where direct SQL injection isn\u0027t possible.\n* **How it works (Behind the Scenes):** To protect Gateway memory, the script splits massive CSV files into bite-sized temporary chunks (defaulting to 50,000 rows per file). It then parses the timestamps and pushes them through Ignition\u0027s Store \u0026 Forward engine.\n* **Pro-Tips \u0026 Guardrails:** * **Cleanup:** If the \"Delete Source File\" flag is enabled, the script will automatically wipe the temporary chunks and the original CSV off the disk upon completion to save space.\n\n### Expected CSV Format\nTo ensure a successful migration, your CSV file must contain separate columns for the Date, Time, and the Tag Value.\n\n* **DATE:** Formatted as `M/d/yyyy` (e.g., `1/1/2010`).\n* **TIME:** Formatted as `HH:mm:ss.SSS` (e.g., `00:00:00.000`).\n* **[TAG_NAME]:** The column containing your historical data points (e.g., `VALUES`).\n\n#### Example File Structure:\n```csv\nDATE,TIME,VALUES\n1/1/2010,00:00:00.000,51.94\n1/1/2010,00:00:05.000,52.01\n1/1/2010,00:00:10.000,51.88"
-    ],
-    "aboutMessage": "## **Enterprise History Migration Suite**\n\nThe Enterprise History Migration Suite is a robust, object-oriented utility designed to safely and efficiently transfer Ignition Tag History data and annotations. Whether you are fixing broken tag lineages, consolidating historical providers, ingesting offline CSVs, or completely upgrading your database architecture, this suite provides a reliable ETL (Extract, Transform, Load) pipeline directly within the Ignition Gateway.\n\nThe suite is powered by six specialized migration engines:\n\n* **Internal Migrator:** High-speed, database-native transfer within the exact same database connection.\n* **Core Historian Virtual Migrator(8.3 only):** Instantly stitches broken URN paths together by modifying metadata without moving physical data.\n* **Cross-DB Migrator:** Universal bridge for moving data between different database connections or platforms (e.g., MySQL to PostgreSQL).\n* **SQL to Native Migrator:** Pulls raw database rows and officially routes them back through the active Ignition Historian API.\n* **Native-to-Anywhere Migrator:** Uses Ignition\u0027s Gateway Network APIs to move data from any provider to any provider.\n* **CSV to Historian Migrator:** Ingests offline CSV data and safely chunks it through the Gateway\u0027s Store \u0026 Forward engine.",
-    "runningVersion": "8.3",
-    "startupMessage": "## **Preparing for Your Data Migration**\n\nMigrating historical data is a major operation. Because this tool performs high-speed, direct SQL inserts behind the scenes, you must prepare your environment to ensure a safe and seamless transfer.\n\n**The SQL tools DO NOT SUPPORT ORACLE, but has been officially tested against MSSQL, MySQL, Postgres, SQLite, MariaDB, and TimescaleDB.**\n\n* **If ORACLE migration is required, use one of the Native Migration Tools.**\n\n**Please complete the following checklist before initiating a migration:**\n\n* **The Golden Rule (\u003cu\u003e❗Take a Database Backup\u003c/u\u003e):** Before doing anything, take a full backup of both your Source and Target databases. Because this tool directly alters tables and data, you must have a restore point in case of network failures, mapping errors, or unintended overwrites. Proceeding without a backup is done at your own risk.\n* **Initialize the Target Tags:** This tool does not create new tags; it only moves data into existing ones. Ensure your tags are already configured to log to the new Target History Provider so Ignition can generate the new Tag IDs and URNs required for the data mapping.\n* **Verify Database Permissions:** The database user configured in your Ignition Gateway Connection must have both **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and **DDL** (`CREATE TABLE`) privileges. The tool will need to dynamically create new partition tables on the fly.\n* **Check for Overlapping Data:** Ensure the \"Old Tag\" and \"New Tag\" were not logging data at the exact same time. Ignition strictly enforces a rule that a tag cannot have two values at the exact same millisecond. Overlapping timestamps will cause the database engine to reject the migration batch.\n* **Plan for Post-Migration Cleanup:** If your target database already contains pre-processed (rollup) partitions, be aware that migrating raw data into the past will not automatically update those rollups. You may need to drop the target\u0027s pre-processed tables after the migration so Ignition can accurately rebuild them.",
-    "tagSetup": {
-      "errors": "Setup Valid",
+    "aboutMessage": "## **History Migration Suite**\n\nMoves Ignition tag history (and annotations) between tags, historian providers and databases, from inside the gateway. Requires **Ignition 8.3.8 or newer**.\n\n| Tool | Use it to |\n|---|---|\n| **SQL Internal Migrator** | Copy history between tags in the **same** SQL Historian database (renamed tags, UDT changes, consolidations). |\n| **Core Historian Rename** | Move Core Historian history to a new tag path without copying data. |\n| **SQL Cross-DB Migrator** | Copy SQL Historian history to **another database** or platform, for example SQL Server to TimescaleDB. |\n| **SQL to Historian Migrator** | Load SQL Historian tables into **any historian provider**, including the Core Historian. |\n| **Historian to Historian Migrator** | Copy history between **any two historian providers**, using only historian functions. |\n| **CSV Import** | Load a CSV export into one historical tag. |\n\nEach tab\u0027s **(i)** button explains its tool step by step.\n\n**Jobs.** Every tool runs as a background job on the gateway, so you can close the browser while it runs. Progress is saved as it goes. Each tool shows its job in a status line at the bottom, with **Pause**, **Cancel** and **Reset** buttons; the **Status** panel (the handle on the left edge) shows every tool\u0027s job in detail. You can:\n* **Pause** a running job and **resume** it later.\n* **Resume** a job that failed or was interrupted by a gateway restart, from where it stopped.\n* **Cancel** a job, or **reset** a tool to discard its saved progress and start again. Both ask you to confirm first.\n\n**Tools menu** (top right):\n* **History Charts.** A Power Chart: browse any historian and trend tags, for example to check a migration. Each tool\u0027s **Compare History** button opens the same chart with that tool\u0027s tag map; select a pair to trend its source and target together.\n* **Tag History Configuration.** Edit one tag\u0027s history settings: history on or off, history provider, deadband and sample mode.\n* **Unretire Tags.** Make a retired SQL Historian tag current again.\n* **Configuration Scan.** Make the gateway re-read its configuration and project files after you edit them on disk.\n* **Set Up Audit Database.** Create the SQLite audit database that saves job progress, if it is missing.\n* **Delete SQL History.** Delete one tag\u0027s history from a SQL Historian database.",
+    "setupStatus": {
+      "auditReady": true,
+      "errors": "",
       "status": true,
-      "tools": [
-        {
-          "name": "udtDef",
-          "setupStatus": true
-        },
-        {
-          "name": "InternalMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "CrossDBMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "CsvMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "SqlToNative",
-          "setupStatus": true
-        },
-        {
-          "name": "NativeMigrator",
-          "setupStatus": true
-        },
-        {
-          "name": "VirtualMigrator",
-          "setupStatus": true
-        }
-      ]
-    }
+      "version": ""
+    },
+    "startupMessage": "## **Before You Migrate**\n\n**Requirements:** Ignition **8.3.8 or newer**. The SQL tools (SQL Internal, SQL Cross-DB and SQL to Historian Migrators) have been tested against MSSQL, PostgreSQL, TimescaleDB, MySQL, MariaDB and SQLite. **Oracle is not supported** by the SQL tools.\n\n* **Take a backup.** Back up the source and target databases first. The SQL tools write directly to historian tables.\n* **Test on a copy first.** Run the migration against a copy of production on a test gateway, check the trends, then run it on production.\n* **Create the target tags first.** The SQL tools map onto tags that already exist in the target historian. Point the tags at the target historian provider and let each log at least one value. (**Tools \u003e Tag History Configuration** can switch a tag\u0027s history provider.)\n* **Database permissions.** The database user needs `SELECT`, `INSERT`, `UPDATE` and `DELETE`, plus `CREATE TABLE` / `CREATE INDEX`, because missing partition tables are created on the target.\n* **Overlapping timestamps.** A tag can only have one value per millisecond. Rows the target already has are skipped, not overwritten. With *Delete source rows*, a source tag that had skipped rows is kept so nothing is lost.\n* **Pre-processed partitions on the target.** Ignition never builds pre-processed (rollup) data for history written into the past, and aggregated trends read pre-processed tables wherever they exist. History migrated into a time range that already has pre-processed tables is stored, but aggregated trends over that range will not show it (raw queries will). Best: migrate before enabling pre-processed partitions on the target. Otherwise, after migrating, delete the target\u0027s pre-processed tables (and their `sqlth_partitions` rows, `blocksize \u003e 0`) for the affected range and restart the historian. Those ranges are then read from raw data (correct, but slower). Ignition only regenerates pre-processed data for the current month.\n* **TimescaleDB targets.** Disable partitioning on the TimescaleDB historian provider (TimescaleDB does its own chunking), then use *Convert target to TimescaleDB hypertable* in the SQL Cross-DB Migrator.",
+    "tabDescriptions": [
+      null,
+      "### **SQL Internal Migrator**\n**Copy history between tags in the same SQL Historian database**\n\n**How to use**\n1. **Database:** choose the SQL Historian database.\n2. **Source:** choose the system (gateway) and tag provider, then select the tag whose history you want to move.\n3. **Target:** choose the system and tag provider, then select the tag that receives the history. The search box fills in the source tag\u0027s name to help you find its match.\n4. Click **Add Pair to Tag Map**. Repeat steps 2 to 4 for more tags.\n5. Choose the options and click **Migrate**. Check the summary and click **Start Migration**. Progress appears in the status line at the bottom of the tool and in the Status panel (left edge).\n\n**What happens**\n* Each tag\u0027s history is copied on the database server (`INSERT ... SELECT`), so nothing passes through the gateway. Only the time span that actually holds data is read.\n* Partition windows are registered on the target system so the copied history shows on trends. Annotations are copied too.\n\n**Options**\n* **Retire source tags when done:** marks each source tag retired, so it no longer appears in tag browsing.\n* **Delete source rows after copying** (off by default): removes the copied rows in the same transaction. The button then reads **Migrate and Delete Source**. If a source row could not be copied because the target already has a value at that exact time, the source tag is kept (not deleted or retired) and the job warns you.\n\n**Good to know**\n* The target tag must already exist in the historian: point the tag at the provider and let it log at least one value.\n* Running it again is safe. Rows the target already has are skipped.\n* Oracle databases are listed but cannot be selected; the SQL tools do not support Oracle.",
+      "### **Core Historian Rename**\n**Move Core Historian history to a new tag path, without copying data**\n\n**How to use**\n1. **Core Historian provider:** choose the provider.\n2. **Current path:** choose the system and tag provider, then select the current (old) path.\n3. **New path:** enter or select the new path.\n4. Click **Add Pair to Tag Map**. Repeat for more tags.\n5. Click **Migrate**, check the summary and click **Start Migration**.\n\n**What happens**\n* The history keeps its storage and gets the new path (`system.historian.updateRegisteredNodePath`). No data is copied, so it is instant.\n* The new path returns all of the history. The old path still answers for the time before the rename.\n\n**Good to know**\n* Core Historian providers only. For SQL Historian tags, use the SQL Internal Migrator.",
+      "### **SQL Cross-DB Migrator**\n**Copy SQL Historian history from one database to another**\n\n**How to use**\n1. **Source:** choose the source database, system and tag provider, then select a tag.\n2. **Target:** choose the target database, system and tag provider, then select the tag that receives the history.\n3. Click **Add Pair to Tag Map**. Repeat for more tags.\n4. Choose the options and click **Migrate**, check the summary and click **Start Migration**.\n\n**What happens**\n* Rows are read from the source in time windows and inserted directly into the target database. They do not pass through store and forward.\n* Missing partition tables are created on the target with Ignition\u0027s schema and timestamp index. Inserts use multi-row statements sized for each database. Example: 100,000 rows from PostgreSQL to SQL Server took 3 seconds on a test gateway.\n\n**Options**\n* **Retire source tags when done.**\n* **Convert target to TimescaleDB hypertable:** for a PostgreSQL target with the TimescaleDB extension, whose historian provider has **partitioning disabled**. Converts the target\u0027s data table into a hypertable before copying.\n* **Batch size:** rows per INSERT statement. **Read window:** hours of history read at a time.\n\n**Good to know**\n* The database list includes connections that no historian provider uses, so you can copy from a restored historian database.\n* Source data is never deleted by this tool. Running it again is safe, and the result counts only rows actually inserted.\n* Only raw history is copied. Pre-processed (rollup) tables are ignored.\n* Oracle databases are listed but cannot be selected.",
+      "### **SQL to Historian Migrator**\n**Load SQL Historian tables into any historian provider, including the Core Historian**\n\n**How to use**\n1. **Source:** choose the source database, system and tag provider, then select a tag.\n2. **Target:** choose the target historian provider, system and tag provider, then select the target tag or type a custom tag path.\n3. Click **Add Pair to Tag Map**. Repeat for more tags.\n4. Choose the options and click **Migrate**, check the summary and click **Start Migration**.\n\n**What happens**\n* Rows are read directly from the SQL Historian tables and stored through `system.historian.storeDataPoints`, so any historian provider can be the target.\n* The read window grows while history is sparse and shrinks while it is dense, so every store call carries a useful batch. Legacy quality values are converted to 8.3 quality codes.\n\n**Options**\n* **Retire source tags when done.**\n* **Delete source rows after copying** (off by default): source rows are deleted only after the target historian has accepted them. The button then reads **Migrate and Delete Source**.\n* **Batch size:** points per store call. **Read window:** hours of history read at a time (default 24; a starting value that adapts).\n\n**Good to know**\n* Use it to restore an offline SQL Historian database, or to move SQL Historian data into the Core Historian.\n* If the historian rejects a batch, it is retried; if it still fails, the job stops with an error and can be resumed.\n* Oracle source databases are listed but cannot be selected.",
+      "### **Historian to Historian Migrator**\n**Copy history between any two historian providers**\n\n**How to use**\n1. **Source:** choose the historian provider, system and tag provider, set the **start** and **end** dates, then select a tag.\n2. **Target:** choose the historian provider, system and tag provider, then select the target tag or type a custom tag path.\n3. Click **Add Pair to Tag Map**. Repeat for more tags.\n4. Set the batch size and read window, click **Migrate**, check the summary and click **Start Migration**.\n\n**What happens**\n* History is read with `system.historian.queryRawPoints` and stored with `system.historian.storeDataPoints`, so no database access is needed on either side.\n* A point on a read-window boundary is copied once.\n\n**Good to know**\n* Works between any provider types (SQL Historian, Core Historian, Oracle-backed historians, remote historians over the gateway network).\n* It is slower than the SQL tools for large volumes, because every point goes through the historian on both sides.\n* The source is never changed.",
+      "### **CSV Import**\n**Load a CSV file into one historical tag**\n\n**How to use**\n1. **CSV file:** pick the file with the folder button. The file must be on the **gateway server**, not on your computer.\n2. **Time zone:** choose the time zone the file\u0027s timestamps were recorded in.\n3. **Target:** choose the historian provider, system and tag provider, then select the tag or type a custom tag path.\n4. **Options:** set the batch size and rows per chunk file, and choose whether to delete the file afterwards.\n5. Click **Import CSV**, check the summary and confirm.\n\n**File format**\n* A header row, then one row per value. Columns named `DATE` and `TIME`, with the value in the **third** column.\n* `DATE` as `M/d/yyyy` and `TIME` as `H:mm:ss.SSS`, for example `3/14/2025,13:05:00.000,42.7`.\n\n**What happens**\n* The file is split into temporary chunk files (default 50,000 rows) next to the source file. Each chunk is stored and deleted only after all of its points were accepted, so an interrupted import resumes where it stopped.\n* Rows that cannot be read are counted as rejected and skipped. All points are stored with Good quality.\n\n**Options**\n* **Batch size:** points per store call.\n* **Rows per chunk file:** rows in each temporary chunk file (default 50,000).\n* **Delete the CSV file when the import is complete.** The confirm button then reads **Import and Delete File**."
+    ]
   },
   "events": {
     "system": {
       "onStartup": {
         "config": {
-          "script": "\tself.custom.runningVersion\u003dstr(system.util.getVersion())[:3]\n\tmd\u003dself.custom.startupMessage\n\tid\u003d\"toolDesc\"\n\tview\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\"\n\tparams\u003d{\"md\": md}\n\t\n\tsystem.perspective.openPopup(id\u003did, view\u003dview, params\u003dparams, title\u003d\"Tool Description\" , modal\u003dTrue, viewportBound\u003d True, overlayDismiss\u003dTrue)"
+          "script": "\t# Explain the preparation steps once per session, before any tool is used\n\tsystem.perspective.openPopup(id\u003d\"toolDesc\", view\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\",\n\t\tparams\u003d{\"markdown\": self.custom.startupMessage}, title\u003d\"Before You Migrate\", modal\u003dTrue, viewportBound\u003dTrue,\n\t\toverlayDismiss\u003dTrue)"
         },
         "scope": "G",
         "type": "script"
@@ -60,40 +31,37 @@
   },
   "params": {},
   "propConfig": {
-    "custom.TabDescriptions": {
-      "persistent": true
-    },
-    "custom.TabDescriptions[0]": {
-      "binding": {
-        "config": {
-          "path": "view.custom.startupMessage"
-        },
-        "type": "property"
-      }
-    },
     "custom.aboutMessage": {
       "persistent": true
     },
-    "custom.runningVersion": {
-      "persistent": true
-    },
-    "custom.startupMessage": {
-      "persistent": true
-    },
-    "custom.tagSetup": {
+    "custom.setupStatus": {
       "binding": {
         "config": {
-          "expression": "now(5000)"
+          "expression": "now(30000)"
         },
         "transforms": [
           {
-            "code": "\t#Check if UDT Definition Exists\n\tconfigs\u003dexchange.historyMigration.Migrate.getConfigs()\n\tprovider\u003dconfigs[\u0027provider\u0027]\n\ttools\u003dconfigs[\u0027tools\u0027]\n\tudt_base_path \u003d\"[{}]_types_/Exchange/HistoryMigration\".format(provider)\n\tudtExists\u003d{\"name\": \"udtDef\", \"setupStatus\": system.tag.exists(udt_base_path)}\n\ttagsExist\u003d[udtExists]\n\tstatus\u003dTrue\n\ttoolErrors\u003d[]\n\tfor tool in tools:\n\t\ttool_path\u003d \"[{}]Exchange/HistoryMigration/ToolControls/{}\".format(provider,tool)\n\t\texists\u003dsystem.tag.exists(tool_path)\n\t\tif exists\u003d\u003dFalse:\n\t\t\ttoolErrors.append(tool)\n\t\tstatus\u003dstatus and exists\n\t\ttagsExist.append({\"name\": tool, \"setupStatus\": exists})\n\t\t\n\terrorString\u003d \"\\n - -\".join(toolErrors)\n\treturn {\n\t\t\"status\": status,\n\t\t\"tools\": tagsExist,\n\t\t\"errors\": \u0027Tool Tags Not Setup: \\n - -{}\\nPress \"Setup Contol Tags\" Button\u0027.format(errorString) if not status  else \"Setup Valid\"\n\t\t}",
+            "code": "\tversion \u003d exchange.historyMigration.gatewayConfig.checkVersion()\n\treturn {\n\t\t\"status\": version[\u0027ok\u0027],\n\t\t\"version\": version[\u0027version\u0027],\n\t\t\"auditReady\": exchange.historyMigration.jobs.isAuditDatabaseReady(),\n\t\t\"errors\": \"Setup Valid\" if version[\u0027ok\u0027] else version[\u0027message\u0027],\n\t}",
             "type": "script"
           }
         ],
         "type": "expr"
       },
       "persistent": true
+    },
+    "custom.startupMessage": {
+      "persistent": true
+    },
+    "custom.tabDescriptions": {
+      "persistent": true
+    },
+    "custom.tabDescriptions[0]": {
+      "binding": {
+        "config": {
+          "path": "view.custom.startupMessage"
+        },
+        "type": "property"
+      }
     }
   },
   "props": {
@@ -132,10 +100,10 @@
           },
           {
             "meta": {
-              "name": "ToolDefinition"
+              "name": "AboutPanel"
             },
             "propConfig": {
-              "props.params.md": {
+              "props.params.markdown": {
                 "binding": {
                   "config": {
                     "expression": "{view.custom.aboutMessage}+\"\u003cbr\u003e\u003cbr\u003e\\n***\\n\"+{view.custom.startupMessage}"
@@ -145,13 +113,14 @@
               }
             },
             "props": {
+              "params": {},
               "path": "Exchange/HistoryMigration/Templates/ToolDefinition"
             },
             "type": "ia.display.view"
           },
           {
             "meta": {
-              "name": "ImportCSS"
+              "name": "ImportCSV"
             },
             "position": {
               "tabIndex": 6
@@ -199,7 +168,7 @@
           }
         ],
         "meta": {
-          "name": "TabContainer"
+          "name": "ToolTabs"
         },
         "position": {
           "basis": "300px",
@@ -209,7 +178,7 @@
           "props.currentTabIndex": {
             "onChange": {
               "enabled": null,
-              "script": "\ttabIndex\u003dcurrentValue.value\n\ttabs\u003dself.props.tabs\n\tif tabIndex\u003e0:\n\t\ttoolName\u003dself.props.tabs[tabIndex][\u0027viewParams\u0027][\u0027toolName\u0027]\n\t\tsystem.perspective.sendMessage(\"MigrationUpdate\",{\u0027tool\u0027:toolName})\n\t\t"
+              "script": "\t# Show the selected tool\u0027s job in the Status panel (tab 0 is About)\n\ttabIndex \u003d currentValue.value\n\tif tabIndex \u003e 0:\n\t\tsystem.perspective.sendMessage(\"exchange.historyMigration.selectTool\", {\"tool\": self.props.tabs[tabIndex][\"viewParams\"][\"toolName\"]})"
             }
           },
           "props.tabs[0].viewParams.currentTabIndex": {
@@ -220,18 +189,18 @@
               "type": "property"
             }
           },
-          "props.tabs[0].viewParams.targetPopupParams.md": {
+          "props.tabs[0].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "\"\\n***\\n\"+{view.custom.startupMessage}"
+                "path": "view.custom.startupMessage"
               },
-              "type": "expr"
+              "type": "property"
             }
           },
           "props.tabs[1].disabled": {
             "binding": {
               "config": {
-                "expression": "!{view.custom.tagSetup.status}"
+                "expression": "!{view.custom.setupStatus.status}"
               },
               "type": "expr"
             }
@@ -244,10 +213,10 @@
               "type": "property"
             }
           },
-          "props.tabs[1].viewParams.targetPopupParams.md": {
+          "props.tabs[1].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "{view.custom.TabDescriptions}[1]"
+                "expression": "{view.custom.tabDescriptions}[1]"
               },
               "type": "expr"
             }
@@ -255,7 +224,7 @@
           "props.tabs[2].disabled": {
             "binding": {
               "config": {
-                "expression": "{view.custom.runningVersion}!\u003d\"8.3\" || !{view.custom.tagSetup.status}"
+                "expression": "!{view.custom.setupStatus.status}"
               },
               "type": "expr"
             }
@@ -268,10 +237,10 @@
               "type": "property"
             }
           },
-          "props.tabs[2].viewParams.targetPopupParams.md": {
+          "props.tabs[2].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "{view.custom.TabDescriptions}[2]"
+                "expression": "{view.custom.tabDescriptions}[2]"
               },
               "type": "expr"
             }
@@ -279,7 +248,7 @@
           "props.tabs[3].disabled": {
             "binding": {
               "config": {
-                "expression": "!{view.custom.tagSetup.status}"
+                "expression": "!{view.custom.setupStatus.status}"
               },
               "type": "expr"
             }
@@ -292,10 +261,10 @@
               "type": "property"
             }
           },
-          "props.tabs[3].viewParams.targetPopupParams.md": {
+          "props.tabs[3].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "{view.custom.TabDescriptions}[3]"
+                "expression": "{view.custom.tabDescriptions}[3]"
               },
               "type": "expr"
             }
@@ -303,7 +272,7 @@
           "props.tabs[4].disabled": {
             "binding": {
               "config": {
-                "expression": "!{view.custom.tagSetup.status}"
+                "expression": "!{view.custom.setupStatus.status}"
               },
               "type": "expr"
             }
@@ -316,10 +285,10 @@
               "type": "property"
             }
           },
-          "props.tabs[4].viewParams.targetPopupParams.md": {
+          "props.tabs[4].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "{view.custom.TabDescriptions}[4]"
+                "expression": "{view.custom.tabDescriptions}[4]"
               },
               "type": "expr"
             }
@@ -327,7 +296,7 @@
           "props.tabs[5].disabled": {
             "binding": {
               "config": {
-                "expression": "!{view.custom.tagSetup.status}"
+                "expression": "!{view.custom.setupStatus.status}"
               },
               "type": "expr"
             }
@@ -340,10 +309,10 @@
               "type": "property"
             }
           },
-          "props.tabs[5].viewParams.targetPopupParams.md": {
+          "props.tabs[5].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "{view.custom.TabDescriptions}[5]"
+                "expression": "{view.custom.tabDescriptions}[5]"
               },
               "type": "expr"
             }
@@ -351,7 +320,7 @@
           "props.tabs[6].disabled": {
             "binding": {
               "config": {
-                "expression": "!{view.custom.tagSetup.status}"
+                "expression": "!{view.custom.setupStatus.status}"
               },
               "type": "expr"
             }
@@ -364,10 +333,10 @@
               "type": "property"
             }
           },
-          "props.tabs[6].viewParams.targetPopupParams.md": {
+          "props.tabs[6].viewParams.popupParams.markdown": {
             "binding": {
               "config": {
-                "expression": "{view.custom.TabDescriptions}[6]"
+                "expression": "{view.custom.tabDescriptions}[6]"
               },
               "type": "expr"
             }
@@ -376,19 +345,17 @@
         "props": {
           "menuType": "modern",
           "tabSize": {
-            "height": 42,
+            "height": 48,
             "width": 300
           },
           "tabStyle": {
             "active": {
-              "fontSize": "13px",
               "fontWeight": "bolder"
             },
             "disabled": {
               "display": "none"
             },
             "inactive": {
-              "fontSize": "13px",
               "fontWeight": "lighter"
             }
           },
@@ -397,79 +364,86 @@
               "disabled": false,
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 0,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "About/\nPreperation",
-                "toolName": "N/A"
+                "popupParams": {},
+                "popupTitle": "Before You Migrate",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 0,
+                "text": "About /\nGetting Started",
+                "toolName": ""
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             },
             {
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 1,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL Internal\nMigration Tool",
+                "popupParams": {},
+                "popupTitle": "SQL Internal Migrator",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 1,
+                "text": "SQL Internal\nMigrator",
                 "toolName": "InternalMigrator"
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             },
             {
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 2,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Core Historian Internal\nMigration Tool",
+                "popupParams": {},
+                "popupTitle": "Core Historian Rename",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 2,
+                "text": "Core Historian\nRename",
                 "toolName": "VirtualMigrator"
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             },
             {
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 3,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL Cross DB\nMigration Tool",
+                "popupParams": {},
+                "popupTitle": "SQL Cross-DB Migrator",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 3,
+                "text": "SQL Cross-DB\nMigrator",
                 "toolName": "CrossDBMigrator"
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             },
             {
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 4,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "SQL To Native Function\nMigration Tool",
+                "popupParams": {},
+                "popupTitle": "SQL to Historian Migrator",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 4,
+                "text": "SQL to Historian\nMigrator",
                 "toolName": "SqlToNative"
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             },
             {
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 5,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "Fully Native Function\nMigration Tool",
+                "popupParams": {},
+                "popupTitle": "Historian to Historian Migrator",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 5,
+                "text": "Historian to Historian\nMigrator",
                 "toolName": "NativeMigrator"
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             },
             {
               "viewParams": {
                 "icon": "material/info",
-                "myIndex": 6,
-                "targetPopupParams": {},
-                "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-                "text": "CVS to SQL\nImport Tool",
+                "popupParams": {},
+                "popupTitle": "CSV Import",
+                "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+                "tabIndex": 6,
+                "text": "CSV\nImport",
                 "toolName": "CsvMigrator"
               },
-              "viewPath": "Exchange/HistoryMigration/Templates/tab"
+              "viewPath": "Exchange/HistoryMigration/Templates/ToolTab"
             }
           ]
         },

@@ -18,17 +18,12 @@
     "cacheEnabled": false,
     "database": "{}",
     "fallbackEnabled": false,
-    "lastModificationSignature": "9a983aad0065ae51bc2cbb492297ef61a59e8e7c785d106973a6071266b0d5e5",
     "permissions": [
       {
         "zone": "",
         "role": ""
       }
     ],
-    "lastModification": {
-      "actor": "admin",
-      "timestamp": "2026-02-24T19:21:41Z"
-    },
     "parameters": [
       {
         "type": "Database",

@@ -3,7 +3,7 @@
   "params": {},
   "props": {
     "defaultSize": {
-      "height": 317,
+      "height": 433,
       "width": 397
     }
   },
@@ -15,13 +15,14 @@
             "onClick": {
               "config": {
                 "draggable": true,
-                "id": "NIdgZTQE",
+                "id": "exchange.historyMigration.historyCharts",
                 "modal": false,
                 "overlayDismiss": false,
                 "resizable": true,
                 "showCloseIcon": true,
+                "title": "History Charts",
                 "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/HistorySwitch",
+                "viewPath": "Exchange/HistoryMigration/Templates/HistoryCompare",
                 "viewportBound": false
               },
               "scope": "C",
@@ -30,7 +31,7 @@
           }
         },
         "meta": {
-          "name": "Button"
+          "name": "HistoryChartsButton"
         },
         "position": {
           "basis": "50px"
@@ -38,13 +39,13 @@
         "props": {
           "image": {
             "icon": {
-              "path": "material/stacked_line_chart"
+              "path": "material/show_chart"
             }
           },
           "style": {
             "margin": "4px"
           },
-          "text": "Open History Charts"
+          "text": "History Charts"
         },
         "type": "ia.input.button"
       },
@@ -70,7 +71,7 @@
           }
         },
         "meta": {
-          "name": "Button_0"
+          "name": "TagHistoryConfigButton"
         },
         "position": {
           "basis": "50px"
@@ -78,7 +79,7 @@
         "props": {
           "image": {
             "icon": {
-              "path": "material/show_chart"
+              "path": "material/history"
             }
           },
           "style": {
@@ -94,14 +95,14 @@
             "onClick": {
               "config": {
                 "draggable": true,
-                "id": "ConfigScan",
+                "id": "Retire",
                 "modal": true,
-                "overlayDismiss": true,
+                "overlayDismiss": false,
                 "resizable": true,
                 "showCloseIcon": true,
-                "title": "Configuration Scan",
+                "title": "Unretire Tags",
                 "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/scanFileSystem",
+                "viewPath": "Exchange/HistoryMigration/Templates/UnRetireTags",
                 "viewportBound": false
               },
               "scope": "C",
@@ -110,7 +111,7 @@
           }
         },
         "meta": {
-          "name": "Button_1"
+          "name": "UnretireTagsButton"
         },
         "position": {
           "basis": "50px"
@@ -118,7 +119,47 @@
         "props": {
           "image": {
             "icon": {
-              "path": "material/settings"
+              "path": "material/keyboard_return"
+            }
+          },
+          "style": {
+            "margin": "4px"
+          },
+          "text": "Unretire Tags"
+        },
+        "type": "ia.input.button"
+      },
+      {
+        "events": {
+          "dom": {
+            "onClick": {
+              "config": {
+                "draggable": true,
+                "id": "exchange.historyMigration.configScan",
+                "modal": true,
+                "overlayDismiss": true,
+                "resizable": true,
+                "showCloseIcon": true,
+                "title": "Configuration Scan",
+                "type": "open",
+                "viewPath": "Exchange/HistoryMigration/Templates/ConfigScan",
+                "viewportBound": false
+              },
+              "scope": "C",
+              "type": "popup"
+            }
+          }
+        },
+        "meta": {
+          "name": "ConfigScanButton"
+        },
+        "position": {
+          "basis": "50px"
+        },
+        "props": {
+          "image": {
+            "icon": {
+              "path": "material/youtube_searched_for"
             }
           },
           "style": {
@@ -133,47 +174,7 @@
           "dom": {
             "onClick": {
               "config": {
-                "draggable": true,
-                "id": "Retire",
-                "modal": true,
-                "overlayDismiss": false,
-                "resizable": true,
-                "showCloseIcon": true,
-                "title": "Un-Retire Tags",
-                "type": "open",
-                "viewPath": "Exchange/HistoryMigration/Templates/UnRetireTags",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
-          }
-        },
-        "meta": {
-          "name": "Button_2"
-        },
-        "position": {
-          "basis": "50px"
-        },
-        "props": {
-          "image": {
-            "icon": {
-              "path": "material/keyboard_return"
-            }
-          },
-          "style": {
-            "margin": "4px"
-          },
-          "text": "Un-Retire Tags"
-        },
-        "type": "ia.input.button"
-      },
-      {
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "script": "\texchange.historyMigration.Migrate.setupAuditDB()"
+                "script": "\t# Show the result to the user; the audit database is created on the gateway\n\tresult \u003d exchange.historyMigration.jobs.setupAuditDatabase()\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.setupResult\", view\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\",\n\t\tparams\u003d{\"markdown\": result[\"message\"]}, title\u003d\"Set Up Audit Database\", modal\u003dTrue, overlayDismiss\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -181,7 +182,7 @@
           }
         },
         "meta": {
-          "name": "Button_3"
+          "name": "SetupAuditDbButton"
         },
         "position": {
           "basis": "50px"
@@ -195,7 +196,7 @@
           "style": {
             "margin": "4px"
           },
-          "text": "Setup Logging DB"
+          "text": "Set Up Audit Database"
         },
         "type": "ia.input.button"
       },
@@ -221,7 +222,7 @@
           }
         },
         "meta": {
-          "name": "Button_4"
+          "name": "DeleteSqlHistoryButton"
         },
         "position": {
           "basis": "50px"
@@ -241,7 +242,7 @@
       },
       {
         "meta": {
-          "name": "ToggleSwitch"
+          "name": "BenchmarkingToggle"
         },
         "position": {
           "shrink": 0
@@ -250,19 +251,25 @@
           "props.selected": {
             "binding": {
               "config": {
-                "bidirectional": true,
-                "fallbackDelay": 2.5,
-                "mode": "direct",
-                "publishInitial": false,
-                "tagPath": "[default]Exchange/HistoryMigration/benchmarkingEnabled"
+                "expression": "now(5000)"
               },
-              "type": "tag"
+              "transforms": [
+                {
+                  "code": "\treturn exchange.historyMigration.jobs.isBenchmarkingEnabled()",
+                  "type": "script"
+                }
+              ],
+              "type": "expr"
+            },
+            "onChange": {
+              "enabled": null,
+              "script": "\tif origin \u003d\u003d \"Browser\":\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.setBenchmarkingEnabled(currentValue.value)\n\t\texcept:\n\t\t\tself.props.selected \u003d False\n\t\t\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.setupResult\", view\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\",\n\t\t\t\tparams\u003d{\"markdown\": \"Set up the audit database first (**Set Up Audit Database**).\"}, title\u003d\"Benchmarking\", modal\u003dTrue, overlayDismiss\u003dTrue)"
             }
           }
         },
         "props": {
           "label": {
-            "text": "Turn on Benchmark Logs"
+            "text": "Write benchmarking rows to the audit log"
           },
           "style": {
             "padding": "4px"

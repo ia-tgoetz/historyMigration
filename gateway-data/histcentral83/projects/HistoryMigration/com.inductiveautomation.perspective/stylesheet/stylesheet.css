@@ -1,16 +1,22 @@
-/* Direct stylesheet authoring is an advanced feature. Knowledge of CSS required.*/
-
-/* Fix Markdown List Wrapping */
-
-.psc-markdown-fix ul {
-    list-style-position: outside !important;
-    padding-left: 25px !important;
-    margin-top: 8px !important;
-    font-size: 14px;
+/* Tool descriptions (Templates/ToolDefinition): keep wrapped list items indented */
+.psc-exchange\/history-migration\/tool-definition\/markdown ul {
+	list-style-position: outside !important;
+	padding-left: 25px !important;
+	margin-top: 8px !important;
 }
 
-.psc-markdown-fix li {
-    margin-bottom: 8px !important; /* Adds breathing room between bullets */
-    font-size: 14px;
+.psc-exchange\/history-migration\/tool-definition\/markdown li {
+	/* Breathing room between bullets */
+	margin-bottom: 8px !important;
 }
 
+/* Tag History Configuration tag tree (Templates/TagHistoryConfig) */
+.psc-exchange\/history-migration\/tag-history-config\/tag-tree .ia_treeComponent__node {
+	color: var(--neutral-90);
+}
+
+.psc-exchange\/history-migration\/tag-history-config\/tag-tree .ia_treeComponent__node--selected {
+	background-color: var(--neutral-30);
+	color: var(--callToAction);
+	font-weight: 700;
+}

@@ -1,0 +1,259 @@
+{
+  "custom": {
+    "type": "String",
+    "typeCast": {}
+  },
+  "params": {
+    "enabled": false,
+    "key": "",
+    "label": "",
+    "output": "",
+    "text": ""
+  },
+  "propConfig": {
+    "custom.type": {
+      "binding": {
+        "config": {
+          "expression": "typeOf({view.params.text})"
+        },
+        "type": "expr"
+      },
+      "persistent": true
+    },
+    "custom.typeCast": {
+      "persistent": true
+    },
+    "custom.typeCast.bool": {
+      "binding": {
+        "config": {
+          "path": "/root/BooleanInput.props.selected"
+        },
+        "type": "property"
+      }
+    },
+    "custom.typeCast.numeric": {
+      "binding": {
+        "config": {
+          "path": "/root/NumberInput.props.value"
+        },
+        "type": "property"
+      }
+    },
+    "custom.typeCast.string": {
+      "binding": {
+        "config": {
+          "path": "/root/TextInput.props.text"
+        },
+        "type": "property"
+      }
+    },
+    "params.enabled": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.key": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.label": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.output": {
+      "binding": {
+        "config": {
+          "struct": {
+            "options": "{view.custom.typeCast}",
+            "typeSel": "{view.custom.type}"
+          },
+          "waitOnAll": true
+        },
+        "transforms": [
+          {
+            "code": "\tif value[\"typeSel\"] in [\"Long\", \"Double\"]:\n\t\treturn value[\"options\"][\"numeric\"]\n\telif value[\"typeSel\"] in [\"Boolean\"]:\n\t\treturn value[\"options\"][\"bool\"]\n\treturn value[\"options\"][\"string\"]",
+            "type": "script"
+          }
+        ],
+        "type": "expr-struct"
+      },
+      "paramDirection": "output",
+      "persistent": true
+    },
+    "params.text": {
+      "paramDirection": "input",
+      "persistent": true
+    }
+  },
+  "props": {
+    "defaultSize": {
+      "height": 85
+    }
+  },
+  "root": {
+    "children": [
+      {
+        "meta": {
+          "name": "NameLabel"
+        },
+        "position": {
+          "basis": "25%",
+          "grow": 1
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.label"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn \"{}:\".format(value)",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "2px"
+          },
+          "textStyle": {
+            "fontWeight": "bolder",
+            "textAlign": "right"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "BooleanInput"
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.type}\u003d\"Boolean\""
+              },
+              "type": "expr"
+            }
+          },
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "{view.params.enabled}\u0026\u0026({view.custom.type}\u003d\"Double\"||{view.custom.type}\u003d\"Long\"||{view.custom.type}\u003d\"Boolean\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.selected": {
+            "binding": {
+              "config": {
+                "path": "view.params.text"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "text": " "
+        },
+        "type": "ia.input.checkbox"
+      },
+      {
+        "meta": {
+          "name": "NumberInput"
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.type}\u003d\"Long\" || {view.custom.type}\u003d\"Double\""
+              },
+              "type": "expr"
+            }
+          },
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "{view.params.enabled}\u0026\u0026({view.custom.type}\u003d\"Double\"||{view.custom.type}\u003d\"Long\"||{view.custom.type}\u003d\"Boolean\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.value": {
+            "binding": {
+              "config": {
+                "path": "view.params.text"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "inputBounds": {
+            "minimum": 0
+          },
+          "spinner": {
+            "enabled": false
+          }
+        },
+        "type": "ia.input.numeric-entry-field"
+      },
+      {
+        "meta": {
+          "name": "TextInput",
+          "tooltip": {
+            "enabled": true,
+            "text": "Text inputs cannot be changed; reset the tool to start with new ones."
+          }
+        },
+        "position": {
+          "basis": "50%",
+          "grow": 1
+        },
+        "propConfig": {
+          "position.display": {
+            "binding": {
+              "config": {
+                "expression": "{view.custom.type}!\u003d\"Long\" \u0026\u0026 {view.custom.type}!\u003d\"Double\"  \u0026\u0026 {view.custom.type}!\u003d\"Boolean\""
+              },
+              "type": "expr"
+            }
+          },
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.params.text"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "deferUpdates": false,
+          "enabled": false
+        },
+        "type": "ia.input.text-field"
+      }
+    ],
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "style": {
+        "margin": "2px"
+      }
+    },
+    "type": "ia.container.flex"
+  }
+}
