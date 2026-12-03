@@ -4,7 +4,7 @@
     "system": {
       "onStartup": {
         "config": {
-          "script": "\tself.getChild(\"root\").custom.updates\u003d{\"Message\": \"Please Wait: Process Initiating\"}"
+          "script": "\tself.getChild(\"root\").custom.updates \u003d {\"message\": \"Starting the job...\"}"
         },
         "scope": "G",
         "type": "script"
@@ -22,13 +22,13 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "TitleLabel"
         },
         "position": {
           "basis": "32px"
         },
         "props": {
-          "text": "Migration Status Update",
+          "text": "Job Progress",
           "textStyle": {
             "fontWeight": "bolder",
             "textAlign": "center"
@@ -38,7 +38,7 @@
       },
       {
         "meta": {
-          "name": "FlexRepeater"
+          "name": "StatusRepeater"
         },
         "position": {
           "shrink": 0
@@ -51,7 +51,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tinstances \u003d []\n\tfor key in [\"Tool\", \"Status\", \"Step\", \"Message\", \"Total Rows\", \"Failed Rows\", \"Elapse Time\"]:\n\t\tif key in value.keys():\n\t\t\tinstances.append({\"label\": key, \"text\": value[key]})\n\ttry:\n\t\telapsed \u003d float(value[\"Elapse Time\"])\n\t\tif elapsed \u003e 0:\n\t\t\tinstances.append({\"label\": \"Rate\", \"text\": \"{} rec/sec\".format(int(float(value[\"Total Rows\"]) / elapsed * 1000))})\n\texcept:\n\t\tpass\n\treturn instances",
+                  "code": "\treturn exchange.historyMigration.jobs.describeProgress(value)",
                   "type": "script"
                 }
               ],
@@ -65,16 +65,34 @@
             "basis": "auto",
             "shrink": 0
           },
-          "path": "Exchange/HistoryMigration/Templates/statusView",
+          "path": "Exchange/HistoryMigration/Templates/StatusRow",
           "useDefaultViewHeight": false,
           "useDefaultViewWidth": false
         },
         "type": "ia.display.flex-repeater"
+      },
+      {
+        "meta": {
+          "name": "HintLabel"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "color": "var(--neutral-70)",
+            "margin": "8px",
+            "whiteSpace": "pre-wrap"
+          },
+          "text": "The job keeps running on the gateway if you close this window. Follow it in the Status panel (left edge)."
+        },
+        "type": "ia.display.label"
       }
     ],
     "custom": {
       "updates": {
-        "Message": "Please Wait: Process Initiating"
+        "message": "Starting the job..."
       }
     },
     "meta": {
@@ -88,9 +106,9 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "MigrationUpdate",
+          "messageType": "exchange.historyMigration.jobProgress",
           "pageScope": false,
-          "script": "\tself.custom.updates \u003d {\n\t\t\"Tool\": payload.get(\u0027tool\u0027),\n\t\t\"Message\": payload.get(\u0027message\u0027),\n\t\t\"Step\": payload.get(\u0027step\u0027),\n\t\t\"Status\": payload.get(\u0027status\u0027),\n\t\t\"Total Rows\": payload.get(\u0027totalRows\u0027),\n\t\t\"Failed Rows\": payload.get(\u0027failedRows\u0027),\n\t\t\"Elapse Time\": payload.get(\u0027elapseTime\u0027),\n\t}",
+          "script": "\tself.custom.updates \u003d payload",
           "sessionScope": true,
           "viewScope": false
         }

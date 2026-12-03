@@ -1,8 +1,8 @@
 {
   "custom": {},
   "params": {
-    "fullPath": "value",
-    "name": "value"
+    "fullPath": "",
+    "name": ""
   },
   "propConfig": {
     "params.fullPath": {
@@ -23,13 +23,13 @@
     "children": [
       {
         "meta": {
-          "name": "Icon"
+          "name": "FileIcon"
         },
         "position": {
           "basis": "20px"
         },
         "props": {
-          "path": "material/folder_open",
+          "path": "material/insert_drive_file",
           "style": {
             "margin": "4px"
           }
@@ -38,7 +38,7 @@
       },
       {
         "meta": {
-          "name": "Label"
+          "name": "NameLabel"
         },
         "position": {
           "basis": "50px",
@@ -54,11 +54,7 @@
             }
           }
         },
-        "props": {
-          "textStyle": {
-            "fontSize": 12
-          }
-        },
+        "props": {},
         "type": "ia.display.label"
       }
     ],
@@ -66,7 +62,7 @@
       "dom": {
         "onDoubleClick": {
           "config": {
-            "script": "\tsystem.perspective.sendMessage(\"rootFolder\", {\"root\":self.view.params.fullPath})"
+            "script": "\tsystem.perspective.sendMessage(\"exchange.historyMigration.fileBrowser.fileSelected\", {\"path\":self.view.params.fullPath})\n\tsystem.perspective.closePopup(\u0027fileBrowse\u0027)"
           },
           "scope": "G",
           "type": "script"

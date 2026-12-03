@@ -1,10 +1,6 @@
 {
   "custom": {
-    "gateways": [
-      {
-        "name": "histcentral"
-      }
-    ]
+    "gateways": []
   },
   "params": {},
   "propConfig": {
@@ -12,9 +8,9 @@
       "binding": {
         "config": {
           "parameters": {
-            "database": "{/root/DropdownDatabase.props.value}"
+            "database": "{/root/DatabaseDropdown.props.value}"
           },
-          "queryPath": "Exchange/HistoryMigration/UI/Get_Unique_Gateways",
+          "queryPath": "Exchange/HistoryMigration/UI/GetHistorianSystems",
           "returnFormat": "json"
         },
         "type": "query"
@@ -32,7 +28,7 @@
     "children": [
       {
         "meta": {
-          "name": "DropdownDatabase"
+          "name": "DatabaseDropdown"
         },
         "propConfig": {
           "props.options": {
@@ -42,10 +38,18 @@
               },
               "transforms": [
                 {
-                  "code": "\toptions \u003d []\n\tfor connection in exchange.historyMigration.gatewayConfig.getDatabaseConnections():\n\t\tlabel \u003d connection[\u0027name\u0027]\n\t\tif connection[\u0027historyProviders\u0027]:\n\t\t\tlabel +\u003d \" (historian: %s)\" % \", \".join(connection[\u0027historyProviders\u0027])\n\t\toptions.append({\"value\": connection[\u0027name\u0027], \"label\": label, \"isDisabled\": not connection[\u0027enabled\u0027]})\n\treturn options",
+                  "code": "\treturn exchange.historyMigration.gatewayConfig.getDatabaseOptions(False, True)",
                   "type": "script"
                 }
               ],
+              "type": "expr"
+            }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": "\"Select Database Connection (\" + len({this.props.options}) + \" available)...\""
+              },
               "type": "expr"
             }
           }
@@ -55,26 +59,15 @@
           "style": {
             "margin": "2px"
           },
-          "value": "MariaDB"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
       {
         "meta": {
-          "name": "gatewayDropdown",
-          "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
-          }
+          "name": "GatewayDropdown"
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.params.enableDropdowns}"
-              },
-              "type": "expr"
-            }
-          },
           "props.options": {
             "binding": {
               "config": {
@@ -82,55 +75,49 @@
               },
               "transforms": [
                 {
-                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn options\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x[\u0027name\u0027],\n\t\t\t  \"label\": x[\u0027name\u0027]\n\t\t\t} )\n\treturn options",
+                  "code": "\toptions \u003d []\n\tfor row in value or []:\n\t\toptions.append({\"value\": row[\u0027name\u0027], \"label\": row[\u0027name\u0027]})\n\treturn options",
                   "type": "script"
                 }
               ],
               "type": "property"
             }
+          },
+          "props.placeholder.text": {
+            "binding": {
+              "config": {
+                "expression": "\"Select System (\" + len({this.props.options}) + \" available)...\""
+              },
+              "type": "expr"
+            }
           }
         },
         "props": {
-          "placeholder": {
-            "text": "Gateway..."
-          },
           "showClearIcon": true,
           "style": {
             "margin": "2px"
           },
-          "value": "histcentral"
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
       {
         "meta": {
-          "name": "tagProviderDropdown",
-          "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
-          }
+          "name": "TagProviderDropdown"
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.params.enableDropdowns}"
-              },
-              "type": "expr"
-            }
-          },
           "props.options": {
             "binding": {
               "config": {
                 "parameters": {
-                  "database": "{../DropdownDatabase.props.value}",
-                  "gatewayName": "{../gatewayDropdown.props.value}"
+                  "database": "{../DatabaseDropdown.props.value}",
+                  "gatewayName": "{../GatewayDropdown.props.value}"
                 },
                 "queryPath": "Exchange/HistoryMigration/UI/GetProviderMapByGateway",
                 "returnFormat": "json"
               },
               "transforms": [
                 {
-                  "code": "\toptions\u003d[]\n\tif value is None:\n\t\treturn []\n\tfor x in value:\n\t\toptions.append({\n\t\t\t  \"value\": x,\n\t\t\t  \"label\": x[\u0027provider\u0027]\n\t\t\t} )\n\treturn options\n\t",
+                  "code": "\toptions \u003d []\n\tfor row in value or []:\n\t\toptions.append({\"value\": row, \"label\": row[\u0027provider\u0027]})\n\treturn options",
                   "type": "script"
                 }
               ],
@@ -144,7 +131,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": "\"Select Provider (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select Tag Provider (\" + len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -156,17 +143,13 @@
           "style": {
             "margin": "2px"
           },
-          "value": {
-            "logicalid": 2,
-            "physicalid": 1,
-            "provider": "default"
-          }
+          "value": null
         },
         "type": "ia.input.dropdown"
       },
       {
         "meta": {
-          "name": "RadioGroup"
+          "name": "RetiredTagRadioGroup"
         },
         "position": {
           "grow": 1
@@ -176,8 +159,8 @@
             "binding": {
               "config": {
                 "parameters": {
-                  "database": "{../DropdownDatabase.props.value}",
-                  "logicalId": "{../tagProviderDropdown.props.value.logicalid}"
+                  "database": "{../DatabaseDropdown.props.value}",
+                  "logicalId": "{../TagProviderDropdown.props.value.logicalid}"
                 },
                 "queryPath": "Exchange/HistoryMigration/UI/GetRetiredTags",
                 "returnFormat": "json"
@@ -195,7 +178,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None:\n\t\treturn []\n\tfor x in queryResults:\n\t\ttext\u003d\u0027{}: (tagid:{})\u0027.format(x[\u0027tagpath\u0027],x[\u0027id\u0027])\n\t\tif x[\u0027retired\u0027] is not None:\n\t\t\ttext+\u003d\u0027 (RETIRED TAG)\u0027\n\t\tradios.append({\n\t\t  \"text\": text,\n\t\t  \"selected\": False,\n\t\t  \"value\": {\"tagid\":x[\u0027id\u0027], \"tagpath\": x[\u0027tagpath\u0027]}\n\t\t})\n\t\t\n\treturn radios",
+                  "code": "\tradios \u003d []\n\tfor row in value[\u0027queryResults\u0027] or []:\n\t\ttext \u003d \u0027{} (id {})\u0027.format(row[\u0027tagpath\u0027], row[\u0027id\u0027])\n\t\tif row[\u0027retired\u0027] is not None:\n\t\t\ttext +\u003d \u0027 (retired)\u0027\n\t\tradios.append({\"text\": text, \"selected\": False, \"value\": {\"tagid\": row[\u0027id\u0027], \"tagpath\": row[\u0027tagpath\u0027]}})\n\treturn radios",
                   "type": "script"
                 }
               ],
@@ -205,10 +188,9 @@
         },
         "props": {
           "align": "start",
-          "index": 2,
+          "index": null,
           "orientation": "column",
           "radioStyle": {
-            "fontSize": "12px",
             "marginBottom": "1px",
             "marginTop": "1px",
             "paddingBottom": "1px",
@@ -226,10 +208,7 @@
               "width": "16px"
             }
           },
-          "value": {
-            "tagid": 3,
-            "tagpath": "randomdouble0"
-          }
+          "value": null
         },
         "type": "ia.input.radio-group"
       },
@@ -238,7 +217,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tselectedTag \u003d self.getSibling(\"RadioGroup\").props.value\n\tif selectedTag is not None and selectedTag !\u003d \"\":\n\t\tparameters \u003d {\"tagid\": selectedTag.tagid, \"database\": self.getSibling(\"DropdownDatabase\").props.value}\n\t\tsystem.db.execUpdate(\"Exchange/HistoryMigration/UI/SetRetiredTagToNull\", parameters)\n\t\tself.getSibling(\"RadioGroup\").refreshBinding(\"custom.query\")\n\tself.props.value \u003d 0"
+                "script": "\tselectedTag \u003d self.getSibling(\"RetiredTagRadioGroup\").props.value\n\tif selectedTag:\n\t\tparameters \u003d {\"tagId\": selectedTag.tagid, \"database\": self.getSibling(\"DatabaseDropdown\").props.value}\n\t\tsystem.db.execUpdate(\"Exchange/HistoryMigration/UI/UnretireTag\", parameters)\n\t\tself.getSibling(\"RetiredTagRadioGroup\").refreshBinding(\"custom.query\")\n\tself.props.value \u003d 0"
               },
               "scope": "G",
               "type": "script"
@@ -246,10 +225,20 @@
           }
         },
         "meta": {
-          "name": "OneShotButton"
+          "name": "UnretireButton"
         },
         "position": {
           "basis": "34px"
+        },
+        "propConfig": {
+          "props.enabled": {
+            "binding": {
+              "config": {
+                "expression": "!isNull({../RetiredTagRadioGroup.props.value}) \u0026\u0026 {../RetiredTagRadioGroup.props.value} !\u003d \"\""
+              },
+              "type": "expr"
+            }
+          }
         },
         "props": {
           "confirm": {
@@ -262,7 +251,7 @@
                 "width": "2rem"
               }
             },
-            "text": "Bring out of Retirement"
+            "text": "Unretire Selected Tag"
           },
           "writingState": {
             "icon": {
@@ -272,7 +261,7 @@
                 "width": "2rem"
               }
             },
-            "text": "Writing..."
+            "text": "Unretiring..."
           }
         },
         "type": "ia.input.oneshotbutton"
@@ -285,7 +274,6 @@
       "direction": "column",
       "style": {
         "backgroundColor": "--neutral-20",
-        "fontSize": "12px",
         "margin": "4px",
         "padding": "4px"
       }

@@ -20,6 +20,15 @@ AUDIT_CONNECT_URL = "jdbc:sqlite:${data}/sqliteBenchMark.db"
 AUDIT_DRIVER = "SQLite"
 CHECKPOINT_INTERVAL_MS = 3000
 TOOLS = ["InternalMigrator", "CrossDBMigrator", "CsvMigrator", "SqlToNative", "NativeMigrator", "VirtualMigrator"]
+# The names users see; keep them identical in tab labels, help text and status displays
+TOOL_LABELS = {
+	"InternalMigrator": "SQL Internal Migrator",
+	"VirtualMigrator": "Core Historian Rename",
+	"CrossDBMigrator": "SQL Cross-DB Migrator",
+	"SqlToNative": "SQL to Historian Migrator",
+	"NativeMigrator": "Historian to Historian Migrator",
+	"CsvMigrator": "CSV Import",
+}
 
 STATUS_IDLE = "Idle"
 STATUS_RUNNING = "Running"
@@ -48,6 +57,7 @@ def _resourceGlobals():
 
 
 def _blankState(tool):
+	"""Return the state of a tool that has never run (status Idle, no job id)."""
 	return {
 		"tool": tool,
 		"jobId": None,
@@ -83,6 +93,11 @@ def _jobStates():
 
 
 def _state(tool):
+	"""Return the live (shared, not copied) state of a tool.
+
+	Raises:
+		ValueError: If the tool is not one of TOOLS.
+	"""
 	if tool not in TOOLS:
 		raise ValueError("Unknown migration tool '%s'." % tool)
 	return _jobStates()[tool]
@@ -235,9 +250,157 @@ def getState(tool, configMode="full"):
 
 
 def getAllStates():
-	"""Return getState() for every tool."""
+	"""Return getState() for every tool.
+
+	Not used by the views; kept as public API for scripts and the live test harness.
+	"""
 	return [getState(tool) for tool in TOOLS]
 
+
+def getToolLabel(tool):
+	"""Return the name users see for a tool (the tool key if it has none)."""
+	return TOOL_LABELS.get(tool, tool)
+
+
+def getToolOptions():
+	"""Return dropdown options for every tool, labelled with the names users see."""
+	return [{"value": tool, "label": getToolLabel(tool)} for tool in TOOLS]
+
+
+def describeJob(state):
+	"""Return a one-line, human-readable summary of a job state (as returned by getState).
+
+	Args:
+		state (dict): A getState() result. None or an empty dict reads as no job.
+
+	Returns:
+		str: For example "Running: 12,500 rows copied." or "Paused: 800 rows copied. Click Resume to continue."
+	"""
+	if not state or state.get("jobId") is None:
+		return "No job yet. Progress appears here once you start."
+	status = state.get("status") or STATUS_IDLE
+	rows = "{:,} rows copied".format(int(state.get("totalRows") or 0))
+	failed = int(state.get("failedRows") or 0)
+	if failed:
+		rows += ", {:,} rejected".format(failed)
+	message = (state.get("message") or "").strip()
+	if status == STATUS_RUNNING:
+		if state.get("pauseRequested"):
+			return "Pausing at the next checkpoint: %s." % rows
+		if state.get("cancelRequested"):
+			return "Cancelling at the next checkpoint: %s." % rows
+		return "Running: %s." % rows
+	if status == STATUS_COMPLETE:
+		return message or ("Complete: %s." % rows)
+	if status in RESUMABLE_STATUSES:
+		detail = (" " + message) if message and status == STATUS_ERROR else ""
+		return "%s: %s.%s Click Resume to continue from the last checkpoint, or Reset to start over." % (status, rows, detail)
+	if status == STATUS_CANCELLED:
+		return "Cancelled: %s. Reset the tool to start a new job." % rows
+	return message or status
+
+
+
+def formatDuration(milliseconds):
+	"""Return a duration as text, for example "850 ms", "12.4 s" or "3 min 05 s".
+
+	Args:
+		milliseconds (int): Duration in milliseconds. None reads as 0.
+
+	Returns:
+		str: The duration with units.
+	"""
+	milliseconds = int(milliseconds or 0)
+	if milliseconds < 1000:
+		return "%d ms" % milliseconds
+	seconds = milliseconds / 1000.0
+	if seconds < 60:
+		return "%.1f s" % seconds
+	minutes, seconds = divmod(int(seconds), 60)
+	if minutes < 60:
+		return "%d min %02d s" % (minutes, seconds)
+	hours, minutes = divmod(minutes, 60)
+	return "%d h %02d min" % (hours, minutes)
+
+
+def describeProgress(payload):
+	"""Return label/text rows for a jobProgress message, ready for a StatusRow repeater.
+
+	Args:
+		payload (dict): An exchange.historyMigration.jobProgress payload (tool, status, step,
+			message, totalRows, failedRows, elapsedMs).
+
+	Returns:
+		list: [{"label": str, "text": str}, ...] in display order; missing values are left out.
+	"""
+	payload = payload or {}
+	elapsedMs = payload.get("elapsedMs")
+	rows = []
+	if payload.get("tool"):
+		rows.append({"label": "Tool", "text": getToolLabel(payload.get("tool"))})
+	for key, label in (("status", "Status"), ("step", "Step"), ("message", "Message")):
+		if payload.get(key) not in (None, ""):
+			rows.append({"label": label, "text": payload.get(key)})
+	if payload.get("totalRows") is not None:
+		rows.append({"label": "Rows Copied", "text": "{:,}".format(int(payload.get("totalRows") or 0))})
+	if payload.get("failedRows"):
+		rows.append({"label": "Rows Rejected", "text": "{:,}".format(int(payload.get("failedRows")))})
+	if elapsedMs:
+		rows.append({"label": "Elapsed Time", "text": formatDuration(elapsedMs)})
+		if payload.get("totalRows"):
+			rate = float(payload.get("totalRows")) / (float(elapsedMs) / 1000.0)
+			rows.append({"label": "Rate", "text": "{:,} rows/s".format(int(rate))})
+	return rows
+
+
+# Status dock labels for job state fields
+STATE_LABELS = [("status", "Status"), ("message", "Message"), ("jobId", "Job ID"), ("tagIndex", "Tag #"),
+	("lastTimestamp", "Last Timestamp"), ("totalRows", "Rows Copied"), ("failedRows", "Rows Rejected"), ("updatedAt", "Updated")]
+
+
+def describeState(state):
+	"""Return label/text rows for a job state (from getState), ready for a StatusRow repeater.
+
+	Args:
+		state (dict): A getState() result. None or {} returns no rows.
+
+	Returns:
+		list: [{"label": str, "text": value}, ...] with timestamps formatted as yyyy-MM-dd HH:mm:ss.
+	"""
+	rows = []
+	if not state:
+		return rows
+	for key, label in STATE_LABELS:
+		text = state.get(key)
+		if key in ("lastTimestamp", "updatedAt") and text:
+			text = system.date.format(system.date.fromMillis(long(text)), "yyyy-MM-dd HH:mm:ss")
+		elif key == "tagIndex" and text is not None:
+			# Stored zero-based; shown as the tag's position in the tag map
+			text = int(text) + 1
+		elif key in ("totalRows", "failedRows") and text is not None:
+			text = "{:,}".format(int(text))
+		rows.append({"label": label, "text": text})
+	return rows
+
+
+def getConfigLabel(key):
+	"""Return a readable label for a job input key, for example "batchSize" becomes "Batch size".
+
+	Args:
+		key (str): A job config key.
+
+	Returns:
+		str: The key split at capitals, first letter upper case.
+	"""
+	words = []
+	for char in key or "":
+		if char.isupper() and words:
+			words.append(" ")
+			words.append(char.lower())
+		else:
+			words.append(char)
+	text = "".join(words)
+	return text[:1].upper() + text[1:]
 
 def startJob(tool, config, resume=False):
 	"""Claim a tool for a new or resumed job.
@@ -422,6 +585,7 @@ def runJob(tool, config, work, resume=False, sessionId=None):
 	state = startJob(tool, config, resume)
 
 	def execute():
+		"""Run the work on the async thread and record how it ended."""
 		try:
 			work(state)
 		except JobPaused:
@@ -453,12 +617,12 @@ def _notify(tool, sessionId):
 		"message": state["message"],
 		"totalRows": state["totalRows"],
 		"failedRows": state["failedRows"],
-		"elapseTime": (state["updatedAt"] or 0) - (state["startedAt"] or 0),
+		"elapsedMs": (state["updatedAt"] or 0) - (state["startedAt"] or 0),
 	}
 	try:
 		if sessionId:
 			system.perspective.sendMessage("exchange.historyMigration.jobFinished", payload, scope="session", sessionId=sessionId)
-			system.perspective.sendMessage("MigrationUpdate", payload, scope="session", sessionId=sessionId)
+			system.perspective.sendMessage("exchange.historyMigration.jobProgress", payload, scope="session", sessionId=sessionId)
 	except:
 		import sys
 		logger.debug("Could not notify session %s: %s" % (sessionId, str(sys.exc_info()[1])))
@@ -483,19 +647,6 @@ def setBenchmarkingEnabled(enabled):
 	query = """INSERT INTO ex_hm_setting (setting_key, setting_value) VALUES ('benchmarkingEnabled', ?)
 		ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value"""
 	system.db.runPrepUpdate(query, ["true" if enabled else "false"], AUDIT_DATABASE)
-
-
-def getSetupStatus():
-	"""Return the readiness of the suite for the header dock.
-
-	Returns:
-		dict: {"version": checkVersion(), "auditReady": bool, "benchmarking": bool}.
-	"""
-	return {
-		"version": exchange.historyMigration.gatewayConfig.checkVersion(),
-		"auditReady": isAuditDatabaseReady(),
-		"benchmarking": isBenchmarkingEnabled(),
-	}
 
 
 def logMigrationMetrics(tool, sourceName, sourceType, targetName, targetType, startTime, rowsMigrated, config):

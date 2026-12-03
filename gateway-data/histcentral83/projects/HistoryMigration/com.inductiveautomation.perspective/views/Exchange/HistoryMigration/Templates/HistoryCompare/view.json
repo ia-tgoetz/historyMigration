@@ -11,6 +11,7 @@
   },
   "props": {
     "defaultSize": {
+      "height": 640,
       "width": 1055
     }
   },
@@ -18,7 +19,7 @@
     "children": [
       {
         "meta": {
-          "name": "PowerChart"
+          "name": "ComparisonChart"
         },
         "position": {
           "basis": "600px",
@@ -28,7 +29,7 @@
           "props.pens[0].data.source": {
             "binding": {
               "config": {
-                "path": "../Table.props.selection.data[0].Target"
+                "path": "../TagMapTable.props.selection.data[0].Target"
               },
               "overlayOptOut": true,
               "type": "property"
@@ -37,7 +38,7 @@
           "props.pens[0].enabled": {
             "binding": {
               "config": {
-                "path": "../Table.props.selection.data[0].Target"
+                "path": "../TagMapTable.props.selection.data[0].Target"
               },
               "overlayOptOut": true,
               "transforms": [
@@ -52,7 +53,7 @@
           "props.pens[1].data.source": {
             "binding": {
               "config": {
-                "path": "../Table.props.selection.data[0].Source"
+                "path": "../TagMapTable.props.selection.data[0].Source"
               },
               "overlayOptOut": true,
               "type": "property"
@@ -61,7 +62,7 @@
           "props.pens[1].enabled": {
             "binding": {
               "config": {
-                "path": "../Table.props.selection.data[0].Source"
+                "path": "../TagMapTable.props.selection.data[0].Source"
               },
               "overlayOptOut": true,
               "transforms": [
@@ -131,11 +132,9 @@
                 "styles": {
                   "highlighted": {
                     "fill": {
-                      "color": "#63BEA2",
                       "opacity": 1
                     },
                     "stroke": {
-                      "color": "#63BEA2",
                       "dashArray": 0,
                       "opacity": 1,
                       "width": 1
@@ -143,11 +142,9 @@
                   },
                   "muted": {
                     "fill": {
-                      "color": "#63BEA2",
                       "opacity": 0.4
                     },
                     "stroke": {
-                      "color": "#63BEA2",
                       "dashArray": 0,
                       "opacity": 0.4,
                       "width": 1
@@ -155,11 +152,9 @@
                   },
                   "normal": {
                     "fill": {
-                      "color": "#63BEA2",
                       "opacity": 0.8
                     },
                     "stroke": {
-                      "color": "#63BEA2",
                       "dashArray": 0,
                       "opacity": 0.8,
                       "width": 1
@@ -167,11 +162,9 @@
                   },
                   "selected": {
                     "fill": {
-                      "color": "#63BEA2",
                       "opacity": 1
                     },
                     "stroke": {
-                      "color": "#63BEA2",
                       "dashArray": 0,
                       "opacity": 1,
                       "width": 1
@@ -197,11 +190,9 @@
                 "styles": {
                   "highlighted": {
                     "fill": {
-                      "color": "#E78AC3",
                       "opacity": 1
                     },
                     "stroke": {
-                      "color": "#E78AC3",
                       "dashArray": 0,
                       "opacity": 1,
                       "width": 1
@@ -209,11 +200,9 @@
                   },
                   "muted": {
                     "fill": {
-                      "color": "#E78AC3",
                       "opacity": 0.4
                     },
                     "stroke": {
-                      "color": "#E78AC3",
                       "dashArray": 0,
                       "opacity": 0.4,
                       "width": 1
@@ -221,11 +210,9 @@
                   },
                   "normal": {
                     "fill": {
-                      "color": "#E78AC3",
                       "opacity": 0.8
                     },
                     "stroke": {
-                      "color": "#E78AC3",
                       "dashArray": 0,
                       "opacity": 0.8,
                       "width": 1
@@ -233,11 +220,9 @@
                   },
                   "selected": {
                     "fill": {
-                      "color": "#E78AC3",
                       "opacity": 1
                     },
                     "stroke": {
-                      "color": "#E78AC3",
                       "dashArray": 0,
                       "opacity": 1,
                       "width": 1
@@ -257,7 +242,15 @@
       },
       {
         "meta": {
-          "name": "Table"
+          "name": "TagMapTable",
+          "tooltip": {
+            "enabled": true,
+            "style": {
+              "maxWidth": "320px",
+              "whiteSpace": "normal"
+            },
+            "text": "Select a pair to trend its source and target history."
+          }
         },
         "position": {
           "basis": "400px",
@@ -322,7 +315,7 @@
                 "style": {
                   "classes": ""
                 },
-                "title": ""
+                "title": "Source"
               },
               "justify": "auto",
               "nullFormat": {
@@ -414,7 +407,7 @@
                 "style": {
                   "classes": ""
                 },
-                "title": ""
+                "title": "Target"
               },
               "justify": "auto",
               "nullFormat": {
@@ -467,14 +460,19 @@
               "visible": true,
               "width": ""
             }
-          ]
+          ],
+          "emptyMessage": {
+            "noData": {
+              "text": "No pairs to compare."
+            },
+            "noFilterResults": {
+              "text": "No pairs match the filter."
+            }
+          }
         },
         "type": "ia.display.table"
       }
     ],
-    "custom": {
-      "tags": "value"
-    },
     "meta": {
       "name": "root"
     },

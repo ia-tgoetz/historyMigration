@@ -1,17 +1,8 @@
 {
   "custom": {},
   "params": {
-    "label": "value",
-    "text": {
-      "batchSize": 50000,
-      "delete_source_file": false,
-      "gateway": "histcentral83",
-      "history_prov": "CoreHistorian1",
-      "selected_tz": "+0000",
-      "source_csv": "/usr/local/bin/ignition/data/CSVRAWData/DM_WWLVL.csv",
-      "tag_path": "randomdouble0",
-      "tag_prov": "default"
-    }
+    "label": "",
+    "text": ""
   },
   "propConfig": {
     "params.label": {
@@ -32,7 +23,7 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "NameLabel"
         },
         "position": {
           "basis": "25%",
@@ -59,7 +50,6 @@
             "margin": "2px"
           },
           "textStyle": {
-            "fontSize": "14px",
             "fontWeight": "bolder",
             "textAlign": "right"
           }
@@ -68,7 +58,7 @@
       },
       {
         "meta": {
-          "name": "Text"
+          "name": "ValueLabel"
         },
         "position": {
           "basis": "50%",

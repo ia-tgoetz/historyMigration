@@ -1,6 +1,6 @@
 {
-  "title": "",
-  "description": "",
+  "title": "History Migration",
+  "description": "Move Ignition tag history between tags, historian providers and databases.",
   "enabled": true,
   "inheritable": false
 }

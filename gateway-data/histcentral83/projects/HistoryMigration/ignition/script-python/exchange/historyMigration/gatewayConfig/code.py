@@ -22,6 +22,17 @@ TRANSLATOR_DIALECTS = {
 	"SQLITE": "sqlite",
 	"ORACLE": "oracle",
 }
+DIALECT_NAMES = {
+	"mssql": "SQL Server",
+	"postgresql": "PostgreSQL",
+	"mysql": "MySQL",
+	"mariadb": "MariaDB",
+	"sqlite": "SQLite",
+	"oracle": "Oracle",
+	"generic": "other database",
+}
+# The SQL tools (Internal, Cross-DB, SQL to Historian) read and write historian tables directly
+SQL_TOOL_UNSUPPORTED_DIALECTS = ("oracle",)
 
 
 def checkVersion():
@@ -160,7 +171,10 @@ def getHistoryProviderType(name):
 
 
 def getDatabaseForProvider(name):
-	"""Return the database connection behind a SQL historian provider, or None."""
+	"""Return the database connection behind a SQL historian provider, or None.
+
+	Public API for scripts and the live test harness (the views do not call it).
+	"""
 	provider = getHistoryProvider(name)
 	if provider is None or provider["type"] != "SQL":
 		return None
@@ -174,6 +188,8 @@ def getProvidersForDatabase(connectionName):
 
 def setHistoryProviderEnabled(name, enabled):
 	"""Enable or disable a historian provider through system.config.
+
+	Public API for scripts (for example to switch test providers on and off); the views do not call it.
 
 	Args:
 		name (str): Historian provider name.
@@ -200,6 +216,97 @@ def setHistoryProviderEnabled(name, enabled):
 	)
 	logger.info("Historian provider '%s' set to %s." % (name, "enabled" if enabled else "disabled"))
 	return True
+
+
+def _waitForScan(future, timeoutSec):
+	"""Wait for one gateway scan future and describe how it ended.
+
+	Args:
+		future (CompletableFuture): The future returned by a manager's requestScan().
+		timeoutSec (int): Seconds to wait before reporting the scan as still running.
+
+	Returns:
+		dict: ok (bool), status ("Finished", "Still running" or "Failed") and seconds (float).
+	"""
+	from java.util.concurrent import TimeUnit, TimeoutException
+	import sys
+	import time
+	started = time.time()
+	try:
+		future.get(timeoutSec, TimeUnit.SECONDS)
+		return {"ok": True, "status": "Finished", "seconds": round(time.time() - started, 1)}
+	except TimeoutException:
+		return {"ok": False, "status": "Still running", "seconds": round(time.time() - started, 1),
+			"detail": "The scan is still running after %d seconds; it will finish on its own." % timeoutSec}
+	except:
+		error = sys.exc_info()[1]
+		cause = error.getCause() if hasattr(error, "getCause") and error.getCause() is not None else error
+		return {"ok": False, "status": "Failed", "seconds": round(time.time() - started, 1), "detail": str(cause)}
+
+
+def scanGatewayFiles(scanConfig=True, scanProjects=True, timeoutSec=30):
+	"""Make the gateway re-read its configuration and project files from disk.
+
+	Use it after editing files under data/config or data/projects directly (for example a
+	bind-mounted Docker volume or a git pull), so the gateway picks up the change without a
+	restart. Changes made through the Designer, the gateway web pages or system.config do not
+	need a scan. Uses the gateway's internal ConfigurationManager and ProjectManager scans
+	(the same scans as the gateway's /data/api/v1/scan routes).
+
+	Args:
+		scanConfig (bool): Scan the gateway configuration (data/config).
+		scanProjects (bool): Scan the projects (data/projects).
+		timeoutSec (int): Seconds to wait for each scan.
+
+	Returns:
+		dict: ok (bool), message (str, one line per scan) and one entry per scan run
+		("config", "projects"), each with ok, status, seconds and an optional detail.
+	"""
+	from com.inductiveautomation.ignition.gateway import IgnitionGateway
+	import sys
+	context = IgnitionGateway.get()
+	scans = []
+	if scanConfig:
+		scans.append(("config", "Gateway configuration", lambda: context.getConfigurationManager().requestScan()))
+	if scanProjects:
+		scans.append(("projects", "Projects", lambda: context.getProjectManager().requestScan()))
+	result = {"ok": True}
+	lines = []
+	for key, label, request in scans:
+		try:
+			outcome = _waitForScan(request(), timeoutSec)
+		except:
+			outcome = {"ok": False, "status": "Failed", "seconds": 0, "detail": str(sys.exc_info()[1])}
+		result[key] = outcome
+		result["ok"] = result["ok"] and outcome["ok"]
+		line = "%s: %s (%s s)." % (label, outcome["status"], outcome["seconds"])
+		if outcome.get("detail"):
+			line += " " + outcome["detail"]
+		lines.append(line)
+		if outcome["status"] == "Failed":
+			logger.warn("%s scan failed: %s" % (label, outcome.get("detail")))
+	if not lines:
+		result["ok"] = False
+		lines.append("Nothing to scan: choose the gateway configuration, the projects, or both.")
+	result["message"] = "\n".join(lines)
+	# Kept on the gateway: a project scan can reload the session that asked for it
+	finishedAt = system.date.format(system.date.now(), "yyyy-MM-dd HH:mm:ss")
+	_suiteGlobals()["lastScan"] = {"ok": result["ok"], "message": result["message"], "finishedAt": finishedAt}
+	return result
+
+
+def getLastScan():
+	"""Return the result of the last scanGatewayFiles call since the gateway started.
+
+	Returns:
+		dict: ok (bool), message (str) and finishedAt (str), or None if no scan has run.
+	"""
+	return _suiteGlobals().get("lastScan")
+
+
+def _suiteGlobals():
+	"""Return this suite's dictionary in the gateway globals."""
+	return system.util.getGlobals().setdefault("exchange", {}).setdefault("historyMigration", {})
 
 
 def getDialect(connectionName):
@@ -258,15 +365,61 @@ def getDatabaseConnections(includeDisabled=True):
 	return sorted(connections, key=lambda item: item["name"].lower())
 
 
-def getHistorianDatabaseOptions(includeDisabled=False):
-	"""Return dropdown options for connections that back at least one SQL historian provider."""
+def getDatabaseOptions(historianOnly=True, forSqlTools=True):
+	"""Return dropdown options for database connections.
+
+	Every option label reads "<connection> - <database type> - historian <providers>". Connections
+	that cannot be used stay in the list (so users see why) but are not selectable: disabled
+	connections, and Oracle connections when the options are for the SQL tools.
+
+	Args:
+		historianOnly (bool): Only connections that back at least one SQL historian provider.
+			False also lists other connections, for example a restored historian database that
+			no provider on this gateway uses.
+		forSqlTools (bool): Mark dialects the SQL tools do not support as unselectable.
+
+	Returns:
+		list: Dicts with value, label and isDisabled.
+	"""
 	options = []
-	for connection in getDatabaseConnections(includeDisabled):
-		if not connection["historyProviders"]:
+	for connection in getDatabaseConnections(True):
+		providers = connection["historyProviders"]
+		if historianOnly and not providers:
 			continue
-		label = "%s (%s; provider %s)" % (connection["name"], connection["dialect"], ", ".join(connection["historyProviders"]))
-		options.append({"value": connection["name"], "label": label, "isDisabled": not connection["enabled"]})
+		parts = [connection["name"], DIALECT_NAMES.get(connection["dialect"], connection["dialect"])]
+		if providers:
+			parts.append("historian %s" % ", ".join(providers))
+		reason = None
+		if not connection["enabled"]:
+			reason = "connection disabled"
+		elif forSqlTools and connection["dialect"] in SQL_TOOL_UNSUPPORTED_DIALECTS:
+			reason = "not supported by the SQL tools"
+		label = " - ".join(parts)
+		if reason:
+			label += " (%s)" % reason
+		options.append({"value": connection["name"], "label": label, "isDisabled": reason is not None})
 	return options
+
+
+def getHistorianDatabaseOptions(includeDisabled=False):
+	"""Return SQL-tool dropdown options for connections that back a SQL historian provider."""
+	return [option for option in getDatabaseOptions(True, True) if includeDisabled or not option["isDisabled"]]
+
+
+def writeTagProperties(tagPath, values):
+	"""Write configuration properties (for example historyEnabled) of one tag.
+
+	Args:
+		tagPath (str): Full tag path, for example "[default]Line1/Speed".
+		values (dict): Property name to new value.
+
+	Returns:
+		list: Names of the properties whose write did not return Good quality (empty when all worked).
+	"""
+	names = sorted(values.keys())
+	paths = ["%s.%s" % (tagPath, name) for name in names]
+	results = system.tag.writeBlocking(paths, [values[name] for name in names])
+	return [name for name, quality in zip(names, results) if not quality.isGood()]
 
 
 def getTagProviders():

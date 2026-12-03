@@ -18,7 +18,7 @@
     "cacheEnabled": false,
     "database": "{}",
     "fallbackEnabled": false,
-    "lastModificationSignature": "f807063364c4781e3acbbe59ffcbc03f985df14734040d11e96067ba7db87475",
+    "lastModificationSignature": "70e7a1d57dccd6f726643f8cf9b620be8b398e331cc114dbeffc5c87fea8e5e2",
     "permissions": [
       {
         "zone": "",
@@ -27,7 +27,7 @@
     ],
     "lastModification": {
       "actor": "admin",
-      "timestamp": "2026-02-18T14:02:56Z"
+      "timestamp": "2026-02-17T18:57:02Z"
     },
     "parameters": [
       {
@@ -36,9 +36,9 @@
         "sqlType": 7
       },
       {
-        "type": "QueryString",
-        "identifier": "tableName",
-        "sqlType": 7
+        "type": "Parameter",
+        "identifier": "tagId",
+        "sqlType": 2
       }
     ]
   }

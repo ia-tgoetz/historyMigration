@@ -1,22 +1,21 @@
 {
   "custom": {
-    "dbSetupStatus": 1,
-    "tagsSetup": {
-      "errors": "",
-      "status": true,
-      "tools": []
+    "auditDbReady": true,
+    "gatewayCheck": {
+      "message": "",
+      "ok": true
     }
   },
   "params": {},
   "propConfig": {
-    "custom.dbSetupStatus": {
+    "custom.auditDbReady": {
       "binding": {
         "config": {
           "expression": "now(5000)"
         },
         "transforms": [
           {
-            "code": "\treturn 1 if exchange.historyMigration.jobs.isAuditDatabaseReady() else 0",
+            "code": "\treturn exchange.historyMigration.jobs.isAuditDatabaseReady()",
             "type": "script"
           }
         ],
@@ -24,14 +23,14 @@
       },
       "persistent": true
     },
-    "custom.tagsSetup": {
+    "custom.gatewayCheck": {
       "binding": {
         "config": {
           "expression": "now(30000)"
         },
         "transforms": [
           {
-            "code": "\tversion \u003d exchange.historyMigration.gatewayConfig.checkVersion()\n\treturn {\"status\": version[\u0027ok\u0027], \"errors\": version[\u0027message\u0027], \"tools\": []}",
+            "code": "\tversion \u003d exchange.historyMigration.gatewayConfig.checkVersion()\n\tif version[\"ok\"]:\n\t\treturn {\"ok\": True, \"message\": \"Ignition %s is supported.\" % version[\"version\"]}\n\treturn {\"ok\": False, \"message\": version[\"message\"]}",
             "type": "script"
           }
         ],
@@ -50,7 +49,7 @@
     "children": [
       {
         "meta": {
-          "name": "Icon"
+          "name": "AppIcon"
         },
         "position": {
           "basis": "60px"
@@ -66,14 +65,14 @@
       },
       {
         "meta": {
-          "name": "Label"
+          "name": "TitleLabel"
         },
         "position": {
           "basis": "50px",
           "grow": 1
         },
         "props": {
-          "text": "History Migration Suite",
+          "text": "History Migration",
           "textStyle": {
             "fontSize": "20px",
             "marginLeft": "4px",
@@ -83,14 +82,11 @@
         "type": "ia.display.label"
       },
       {
-        "custom": {
-          "status": "value"
-        },
         "events": {
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tresult \u003d exchange.historyMigration.jobs.setupAuditDatabase()\n\tsystem.perspective.print(result[\u0027message\u0027])\n\tself.view.refreshBinding(\"custom.dbSetupStatus\")"
+                "script": "\t# Show the result to the user; the audit database is created on the gateway\n\tresult \u003d exchange.historyMigration.jobs.setupAuditDatabase()\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.setupResult\", view\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\",\n\t\tparams\u003d{\"markdown\": result[\"message\"]}, title\u003d\"Set Up Audit Database\", modal\u003dTrue, overlayDismiss\u003dTrue)\n\tself.view.refreshBinding(\"custom.auditDbReady\")"
               },
               "scope": "G",
               "type": "script"
@@ -98,19 +94,17 @@
           }
         },
         "meta": {
-          "name": "Setup_0",
+          "name": "SetupAuditDbButton",
           "tooltip": {
-            "style": {
-              "textAlign": "left",
-              "whiteSpace": "pre"
-            }
+            "enabled": true,
+            "text": "Creates the audit database that stores job progress, so jobs survive a gateway restart."
           }
         },
         "propConfig": {
           "position.display": {
             "binding": {
               "config": {
-                "expression": "{view.custom.dbSetupStatus}!\u003d1"
+                "expression": "!{view.custom.auditDbReady}"
               },
               "type": "expr"
             }
@@ -122,7 +116,7 @@
             "paddingLeft": "4px",
             "paddingRight": "4px"
           },
-          "text": "Setup Tool Audits"
+          "text": "Set Up Audit Database"
         },
         "type": "ia.input.button"
       },
@@ -148,7 +142,7 @@
           }
         },
         "meta": {
-          "name": "Button"
+          "name": "ToolsButton"
         },
         "position": {
           "basis": "100px"
@@ -167,14 +161,11 @@
         "type": "ia.input.button"
       },
       {
-        "custom": {
-          "status": "value"
-        },
         "events": {
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\tself.view.refreshBinding(\"custom.tagsSetup\")"
+                "script": "\tself.view.refreshBinding(\"custom.gatewayCheck\")\n\tversion \u003d exchange.historyMigration.gatewayConfig.checkVersion()\n\tmessage \u003d (\"Ignition %s is supported.\" % version[\"version\"]) if version[\"ok\"] else version[\"message\"]\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.gatewayCheck\", view\u003d\"Exchange/HistoryMigration/Templates/ToolDefinition\",\n\t\tparams\u003d{\"markdown\": message}, title\u003d\"Check Gateway\", modal\u003dTrue, overlayDismiss\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -182,27 +173,19 @@
           }
         },
         "meta": {
-          "name": "Setup",
+          "name": "CheckGatewayButton",
           "tooltip": {
             "style": {
               "textAlign": "left",
-              "whiteSpace": "pre"
+              "whiteSpace": "pre-wrap"
             }
           }
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.custom.tagsSetup.status}"
-              },
-              "type": "expr"
-            }
-          },
           "meta.tooltip.text": {
             "binding": {
               "config": {
-                "path": "view.custom.tagsSetup.errors"
+                "path": "view.custom.gatewayCheck.message"
               },
               "type": "property"
             }
@@ -210,27 +193,17 @@
           "props.style.backgroundColor": {
             "binding": {
               "config": {
-                "path": "view.custom.tagsSetup.status"
+                "expression": "if({view.custom.gatewayCheck.ok}, \"var(--success)\", \"var(--error)\")"
               },
-              "transforms": [
-                {
-                  "fallback": null,
-                  "inputType": "scalar",
-                  "mappings": [
-                    {
-                      "input": true,
-                      "output": "--success"
-                    },
-                    {
-                      "input": false,
-                      "output": "--error"
-                    }
-                  ],
-                  "outputType": "scalar",
-                  "type": "map"
-                }
-              ],
-              "type": "property"
+              "type": "expr"
+            }
+          },
+          "props.style.borderColor": {
+            "binding": {
+              "config": {
+                "expression": "if({view.custom.gatewayCheck.ok}, \"var(--success)\", \"var(--error)\")"
+              },
+              "type": "expr"
             }
           }
         },
@@ -249,7 +222,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\t# Clear saved progress for every tool that is not running\n\tfor tool in exchange.historyMigration.jobs.TOOLS:\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.resetJob(tool)\n\t\texcept ValueError:\n\t\t\tpass\n\tself.props.value \u003d 0"
+                "script": "\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\",\n\t\tparams\u003d{\"message\": \"Discard the saved progress of **every tool** that is not running?\\n\\nPaused, failed and interrupted jobs can no longer be resumed.\",\n\t\t\t\"confirmText\": \"Reset All Tools\", \"isDestructive\": True, \"messageType\": \"exchange.historyMigration.header.resetAllTools\",\n\t\t\t\"payload\": {}, \"popupId\": \"exchange.historyMigration.confirm\"},\n\t\ttitle\u003d\"Reset All Tools\", modal\u003dTrue, overlayDismiss\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -257,46 +230,34 @@
           }
         },
         "meta": {
-          "name": "OneShotButton"
+          "name": "ResetAllToolsButton",
+          "tooltip": {
+            "enabled": true,
+            "text": "Discard the saved progress of every tool that is not running."
+          }
         },
         "position": {
           "basis": "140px"
         },
         "props": {
-          "confirm": {
-            "enabled": true
-          },
-          "readyState": {
+          "image": {
             "icon": {
-              "style": {
-                "height": "24px",
-                "width": "2rem"
-              }
-            },
-            "text": "Reset All Tools"
+              "path": "material/replay"
+            }
           },
           "style": {
             "margin": "4px"
           },
-          "writingState": {
-            "icon": {
-              "path": "material/hourglass_empty",
-              "style": {
-                "height": "24px",
-                "width": "2rem"
-              }
-            },
-            "text": "Writing..."
-          }
+          "text": "Reset All Tools"
         },
-        "type": "ia.input.oneshotbutton"
+        "type": "ia.input.button"
       },
       {
         "events": {
           "dom": {
             "onClick": {
               "config": {
-                "script": "\tsystem.perspective.sendMessage(\"refreshTagBinding\")"
+                "script": "\tsystem.perspective.sendMessage(\"exchange.historyMigration.refreshProviders\")"
               },
               "scope": "G",
               "type": "script"
@@ -304,7 +265,11 @@
           }
         },
         "meta": {
-          "name": "Icon_0"
+          "name": "RefreshListsIcon",
+          "tooltip": {
+            "enabled": true,
+            "text": "Refresh database and provider lists"
+          }
         },
         "position": {
           "basis": "30px",
@@ -324,9 +289,23 @@
     },
     "props": {
       "style": {
+        "borderBottomColor": "var(--neutral-50)",
         "borderBottomStyle": "solid",
         "fontWeight": "bolder"
       }
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "exchange.historyMigration.header.resetAllTools",
+          "pageScope": true,
+          "script": "\t# Clear saved progress for every tool that is not running (a running tool raises ValueError)\n\tfor tool in exchange.historyMigration.jobs.TOOLS:\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.resetJob(tool)\n\t\texcept ValueError:\n\t\t\tpass",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
     },
     "type": "ia.container.flex"
   }

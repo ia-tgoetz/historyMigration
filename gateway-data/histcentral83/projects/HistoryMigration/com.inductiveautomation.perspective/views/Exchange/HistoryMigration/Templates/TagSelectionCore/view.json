@@ -1,6 +1,7 @@
 {
   "custom": {},
   "params": {
+    "allowNewPath": false,
     "headerText": "",
     "historyProvider": null,
     "likeTagName": "",
@@ -28,6 +29,10 @@
         "type": "expr-struct"
       }
     },
+    "params.allowNewPath": {
+      "paramDirection": "input",
+      "persistent": true
+    },
     "params.headerText": {
       "paramDirection": "input",
       "persistent": true
@@ -35,7 +40,7 @@
     "params.historyProvider": {
       "onChange": {
         "enabled": null,
-        "script": "\tself.getChild(\"root\").getChild(\"gatewayDropdown\").props.value\u003dNone\n\tself.getChild(\"root\").getChild(\"tagProviderDropdown\").props.value\u003dNone"
+        "script": "\tself.getChild(\"root\").getChild(\"GatewayDropdown\").props.value\u003dNone\n\tself.getChild(\"root\").getChild(\"TagProviderDropdown\").props.value\u003dNone"
       },
       "paramDirection": "input",
       "persistent": true
@@ -44,18 +49,10 @@
       "paramDirection": "input",
       "persistent": true
     },
-    "params.map": {
-      "binding": {
-        "config": {
-          "path": "/root/tagProviderDropdown.props.value"
-        },
-        "type": "property"
-      }
-    },
     "params.selectedGateway": {
       "binding": {
         "config": {
-          "path": "/root/gatewayDropdown.props.value"
+          "path": "/root/GatewayDropdown.props.value"
         },
         "type": "property"
       },
@@ -65,7 +62,7 @@
     "params.selectedProvider": {
       "binding": {
         "config": {
-          "path": "/root/tagProviderDropdown.props.value"
+          "path": "/root/TagProviderDropdown.props.value"
         },
         "type": "property"
       },
@@ -75,7 +72,7 @@
     "params.tagId": {
       "binding": {
         "config": {
-          "path": "/root/Radio/RadioGroup.props.value"
+          "path": "/root/TagList/TagRadioGroup.props.value"
         },
         "type": "property"
       },
@@ -93,7 +90,7 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "HeaderLabel"
         },
         "position": {
           "shrink": 0
@@ -120,24 +117,13 @@
       },
       {
         "meta": {
-          "name": "gatewayDropdown",
-          "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
-          }
+          "name": "GatewayDropdown"
         },
         "position": {
           "basis": "30px",
           "shrink": 0
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.params.enableDropdowns}"
-              },
-              "type": "expr"
-            }
-          },
           "props.options": {
             "binding": {
               "config": {
@@ -149,7 +135,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tif value[\u0027fullTree\u0027] and len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
+                  "code": "\ttry:\n\t\tnames \u003d value[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]].keys()\n\texcept (KeyError, TypeError):\n\t\treturn []\n\treturn [{\"value\": name, \"label\": name} for name in sorted(names)]",
                   "type": "script"
                 }
               ],
@@ -159,7 +145,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": " \"Select Mapped Gateway (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select System (\" + len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -177,37 +163,26 @@
       },
       {
         "meta": {
-          "name": "tagProviderDropdown",
-          "tooltip": {
-            "text": "Mapping Cannot Be Executed Across Different History Providers"
-          }
+          "name": "TagProviderDropdown"
         },
         "position": {
           "basis": "30px",
           "shrink": 0
         },
         "propConfig": {
-          "meta.tooltip.enabled": {
-            "binding": {
-              "config": {
-                "expression": "!{view.params.enableDropdowns}"
-              },
-              "type": "expr"
-            }
-          },
           "props.options": {
             "binding": {
               "config": {
                 "struct": {
                   "fullTree": "{view.custom.tagProviders}",
                   "historyProvider": "{view.params.historyProvider}",
-                  "system": "{../gatewayDropdown.props.value}"
+                  "system": "{../GatewayDropdown.props.value}"
                 },
                 "waitOnAll": true
               },
               "transforms": [
                 {
-                  "code": "\tif value[\u0027fullTree\u0027] and len(value[\u0027fullTree\u0027].keys())\u003e0 and value[\u0027historyProvider\u0027] is not None and value[\u0027system\u0027] is not None:\n\t\tsystems\u003dvalue[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]].keys()\n\t\toptions\u003d[]\n\t\tfor x in systems:\n\t\t\toptions.append({\n\t\t\t\t  \"value\": x,\n\t\t\t\t  \"label\": x\n\t\t\t\t})\n\t\treturn options\n\treturn []",
+                  "code": "\ttry:\n\t\tnames \u003d value[\u0027fullTree\u0027][value[\u0027historyProvider\u0027]][value[\u0027system\u0027]].keys()\n\texcept (KeyError, TypeError):\n\t\treturn []\n\treturn [{\"value\": name, \"label\": name} for name in sorted(names)]",
                   "type": "script"
                 }
               ],
@@ -221,7 +196,7 @@
           "props.placeholder.text": {
             "binding": {
               "config": {
-                "expression": "\"Select Tag Provider (\"+len({this.props.options}) + \" available)...\""
+                "expression": "\"Select Tag Provider (\" + len({this.props.options}) + \" available)...\""
               },
               "type": "expr"
             }
@@ -239,13 +214,21 @@
       },
       {
         "meta": {
-          "name": "Search"
+          "name": "SearchField"
         },
         "position": {
           "basis": "30px",
           "shrink": 0
         },
         "propConfig": {
+          "props.placeholder": {
+            "binding": {
+              "config": {
+                "expression": "if({view.params.allowNewPath}, \"Type a new path, or filter existing paths...\", \"Filter by tag path...\")"
+              },
+              "type": "expr"
+            }
+          },
           "props.text": {
             "binding": {
               "config": {
@@ -263,7 +246,7 @@
         },
         "props": {
           "deferUpdates": false,
-          "placeholder": "Like Tag Path Search...",
+          "placeholder": "Filter by tag path...",
           "spellcheck": false,
           "style": {
             "margin": "2px"
@@ -302,7 +285,7 @@
           }
         ],
         "meta": {
-          "name": "CheckBoxes"
+          "name": "Filters"
         },
         "position": {
           "basis": "30px",
@@ -321,7 +304,7 @@
         "children": [
           {
             "meta": {
-              "name": "RadioGroup"
+              "name": "TagRadioGroup"
             },
             "position": {
               "shrink": 0
@@ -333,8 +316,8 @@
                     "struct": {
                       "fullTree": "{view.custom.tagProviders}",
                       "historyProvider": "{view.params.historyProvider}",
-                      "prov": "{.../tagProviderDropdown.props.value}",
-                      "system": "{.../gatewayDropdown.props.value}"
+                      "prov": "{.../TagProviderDropdown.props.value}",
+                      "system": "{.../GatewayDropdown.props.value}"
                     },
                     "waitOnAll": true
                   },
@@ -351,16 +334,20 @@
                 "binding": {
                   "config": {
                     "struct": {
-                      "likeTagName": "{.../Search.props.text}",
-                      "mapFilter": "{.../CheckBoxes/ShowAlreadyMapped.props.selected}",
+                      "allowNewPath": "{view.params.allowNewPath}",
+                      "historyProvider": "{view.params.historyProvider}",
+                      "likeTagName": "{.../SearchField.props.text}",
+                      "mapFilter": "{.../Filters/ShowAlreadyMapped.props.selected}",
                       "passedName": "{view.params.likeTagName}",
-                      "queryResults": "{this.custom.query}"
+                      "prov": "{.../TagProviderDropdown.props.value}",
+                      "queryResults": "{this.custom.query}",
+                      "system": "{.../GatewayDropdown.props.value}"
                     },
                     "waitOnAll": true
                   },
                   "transforms": [
                     {
-                      "code": "\tqueryResults\u003dvalue[\u0027queryResults\u0027]\n\tradios\u003d[]\n\tif queryResults is None or len(queryResults)\u003d\u003d0:\n\t\treturn []\n\tfor x in queryResults:\n\t\ttext\u003d\u0027{}\u0027.format(x[\u0027fullHistPath\u0027])\n\t\tif str(value[\u0027passedName\u0027])!\u003dstr(text) and (value[\u0027likeTagName\u0027] is None or value[\u0027likeTagName\u0027]\u003d\u003d\"\" or (value[\u0027likeTagName\u0027] is not None and value[\u0027likeTagName\u0027].lower() in str(x[\u0027fullHistPath\u0027].lower()))):\n\t\t\tradios.append({\n\t\t\t  \"text\": text,\n\t\t\t  \"selected\": False,\n\t\t\t  \"value\": {\u0027fullHistPath\u0027: text, \"tagName\": text.split(\"tag:\")[-1]}\n\t\t\t})\n\treturn radios",
+                      "code": "\tqueryResults \u003d value[\u0027queryResults\u0027]\n\tradios \u003d []\n\tsearch \u003d (value[\u0027likeTagName\u0027] or \"\").strip()\n\tfor row in queryResults or []:\n\t\ttext \u003d row[\u0027fullHistPath\u0027]\n\t\tif str(value[\u0027passedName\u0027]) \u003d\u003d str(text):\n\t\t\tcontinue\n\t\tif search and search.lower() not in str(text).lower():\n\t\t\tcontinue\n\t\tradios.append({\"text\": text, \"selected\": False, \"value\": {\"fullHistPath\": text, \"tagName\": text.split(\"tag:\")[-1]}})\n\t# A rename target may be a path with no history yet: offer the typed path when nothing matches it exactly\n\tknown \u003d [str(row[\u0027text\u0027]).lower() for row in queryResults or []]\n\tif value[\u0027allowNewPath\u0027] and search and value[\u0027historyProvider\u0027] and value[\u0027system\u0027] and value[\u0027prov\u0027] and search.lower() not in known:\n\t\tfullPath \u003d exchange.historyMigration.gatewayConfig.buildHistoryPath(value[\u0027historyProvider\u0027], value[\u0027system\u0027], value[\u0027prov\u0027], search)\n\t\tradios.insert(0, {\"text\": \"New path: \" + search, \"selected\": False, \"value\": {\"fullHistPath\": fullPath, \"tagName\": search}})\n\treturn radios",
                       "type": "script"
                     }
                   ],
@@ -373,7 +360,6 @@
               "index": null,
               "orientation": "column",
               "radioStyle": {
-                "fontSize": "12px",
                 "marginBottom": "1px",
                 "marginTop": "1px",
                 "paddingBottom": "1px",
@@ -401,7 +387,7 @@
               "extensionFunctions": null,
               "messageHandlers": [
                 {
-                  "messageType": "refreshRadios",
+                  "messageType": "exchange.historyMigration.refreshTagList",
                   "pageScope": true,
                   "script": "\tself.refreshBinding(\u0027custom.query\u0027)",
                   "sessionScope": false,
@@ -413,7 +399,7 @@
           }
         ],
         "meta": {
-          "name": "Radio"
+          "name": "TagList"
         },
         "position": {
           "basis": "200px"
@@ -431,7 +417,6 @@
       "direction": "column",
       "style": {
         "backgroundColor": "--neutral-30",
-        "fontSize": "12px",
         "margin": "4px",
         "padding": "4px"
       }

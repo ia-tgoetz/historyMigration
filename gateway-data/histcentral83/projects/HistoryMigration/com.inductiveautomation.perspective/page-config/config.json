@@ -1,7 +1,7 @@
 {
   "pages": {
     "/": {
-      "title": "",
+      "title": "History Migration",
       "viewPath": "Exchange/HistoryMigration/Main"
     }
   },
@@ -30,7 +30,7 @@
         "content": "push",
         "handle": "hide",
         "iconUrl": "",
-        "id": "",
+        "id": "header",
         "modal": false,
         "resizable": false,
         "show": "visible",

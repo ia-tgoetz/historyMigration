@@ -13,7 +13,7 @@ GitHub issue #14 ("default provider"), full read of the 8.3 project, Ignition so
 | Minimum version | **8.3.8+** (`system.config.*` first ships in 8.3.8). Tool checks at startup and asks to upgrade. Gateways older than 8.3.8 must upgrade first. |
 | Tool state (pause / cancel / resume / benchmarking flag) | **No tags.** Live control in `system.util.getGlobals()`; resume checkpoints keyed by job id in the SQLite audit DB. Fixes issue #14 (hard-coded `[default]` provider). |
 | 8.1 support | **Removed**: `gateway-data/histcentral`, `gateway-data/histedge`, 8.1 compose services, every `getVersion` branch and 8.1 API call. |
-| Oracle | Kept as-is (still listed unsupported). |
+| Oracle | **Shown as unsupported for the SQL tools** (Same Database, Cross Database, Delete SQL History list it disabled; a direct call is refused with a clear message). Native, CSV and SQL to Historian (as target) support it. |
 
 ## Findings
 
@@ -69,6 +69,44 @@ GitHub issue #14 ("default provider"), full read of the 8.3 project, Ignition so
 37. **A rejected config became a resumable job.** Input validation ran inside the job thread, so a bad mapping (for example the same database as source and target in Cross-DB) finished as status Error. The button then read "Resume Migration", and resume replays the saved inputs, so correcting the mapping and retrying repeated the same error until the user found Reset Tool. `startMigration` now builds the migrator on the caller's thread first: a bad config is reported as "Not started" and leaves no job behind.
 38. CSV tool: "CVS File Location" and "Delete Origanal CSV" typos; the target-path preview label showed `histprov:None:/sys:None:...` before anything was selected (now hidden until the path is complete).
 
+### Found during the full system review (Phase 6, fixed and re-tested)
+39. **Native lost points on read-window edges (718 of 720).** `queryRawPoints` for `[start, end)` can return the first stored point after `end`, and the next window's read can then leave that point out. Native skipped the trailing point in one window and never saw it in the next. Each window now reads `[start - 1, end + 1]`, sorts, and copies only points newer than the last copied timestamp and inside the job range. The checkpoint never moves back past a copied point. Boundary test: 200 points, every window edge on a point, 0 missing.
+40. **Oracle SQL historian tables have lower-case quoted columns.** Ignition creates upper-case tables but `"id"`, `"tagpath"`, `"t_stamp"`, … columns, so unquoted SQL (all of the SQL tools' named queries) fails on Oracle. That is why the SQL tools refuse Oracle (Decisions). The test harness quotes columns on Oracle.
+41. **An unknown target dialect fell through to the generic schema.** `SqlTargetMigrator` now raises a clear `ValueError` naming the dialect, and `CREATE_SCHEMA_QUERIES` maps each supported dialect to its `CrossDB/CreateSchema/<Dialect>` query.
+42. **Core Rename could only pick existing paths.** To rename to a new path, type it in the target filter: the list offers "New path: <text>" (`TagSelectionCore.allowNewPath`).
+43. **Header icon `material/restart_alt` does not exist** in the gateway's Material icon set; the empty icon crashed the Header (`React.cloneElement` null). Replaced with `material/replay`.
+44. **Check Gateway button bindings lacked the `binding` wrapper** in `propConfig`, so they never ran. Fixed; the button opens a "Check Gateway" popup with the version result.
+45. **Destructive actions had no confirmation.** Every Migrate, Cancel, Reset, Reset All Tools, Delete SQL History and "Import and Delete File" now opens `Templates/ConfirmAction` with a summary of what will happen.
+46. **Tool tabs showed scroll bars.** Two-line tab labels needed ~44 px in a 42 px tab. Tabs are now 48 px, `ToolTab` has 2 px vertical padding and `overflow: hidden`; "Historian to Historian Migrator" wraps after "to" so it clears its (i) icon at 1366 px. Checked at 1366, 1600 and 1920 px: no scroll bars in the header or tabs.
+47. **History Charts and Configuration Scan restored** (both had been removed: the Tools chart button in this phase, `scanFileSystem` in Phase 3). Tools > **History Charts** opens `Templates/HistoryCompare` as a standalone Power Chart; each tool's **Compare History** button still opens it with the tag map. Tools > **Configuration Scan** opens `Templates/ConfigScan`, backed by `gatewayConfig.scanGatewayFiles` (the gateway's ConfigurationManager / ProjectManager `requestScan()`, run off the session thread, about 6 s for config and 1 s for projects on this gateway). A project scan can reload open sessions of this project, including the one that asked, so the last result is kept in the gateway globals (`getLastScan`) and shown when the popup reopens. On this gateway every project scan from the popup reloaded the session even with no file changes. Per the Ignition source (`ResourceCollectionManagerImpl.onFileTreeChange`), a resource whose `lastModification` signature does not verify is re-stamped "external" on every scan, which marks the project changed. Hand-written `resource.json` files are the likely cause; this is not verified.
+
+### UI and style-guide changes (Phase 6)
+- Every tool: numbered steps, empty states, a hint until the tag map is ready, and a one-line job status (`jobs.describeJob`) with Pause / Cancel / Reset beside it. Status dock and status popup use readable labels and durations.
+- SQL to Historian: optional "delete source after copying"; read window in hours (default 24). "Retire source" removed from Native and Core Rename (it has no meaning there).
+- Colours use theme variables; style classes moved under `exchange/history-migration/...`; project title "History Migration"; Vision client tags removed.
+- ~150 components renamed to PascalCase (`MigrateButton`, `TagMapTable`, `GatewayDropdown`, …); template params camelCase.
+
+### Release notes: renamed resources
+Anything outside this project that references the old names must be updated.
+
+| Kind | Old | New |
+|---|---|---|
+| View | `Templates/toolControl`, `statusView`, `configEdit`, `tab` | `Templates/ToolControl`, `StatusRow`, `ConfigField`, `ToolTab` |
+| View | `Templates/FileBrowser/embeddedViews/Files`, `Folder` | `Templates/FileBrowser/EmbeddedViews/FileItem`, `FolderItem` |
+| View | `Templates/HistTargetSelection` | deleted (unused) |
+| Named query | `UI/Get_Unique_Gateways` | `UI/GetHistorianSystems` |
+| Named query | `UI/SetRetiredTagToNull` (`tagid`) | `UI/UnretireTag` (`tagId`) |
+| Named query | `CrossDB/CountAnnotation` (`annoId`) | `CrossDB/CountAnnotations` (`annotationId`) |
+| Named query | `CrossDB/InsertAnnotation` (`annoId`, `dataVal`) | same path (`annotationId`, `dataValue`) |
+| Named query | `Migration/RegisterPartition` (`pName`, `drvId`) | same path (`partitionName`, `driverId`) |
+| Named query | `CrossDB/CreateSchema_<dialect>` | `CrossDB/CreateSchema/{MariaDb, Mssql, MySql, PostgreSql, Sqlite}`; Oracle deleted |
+| Named query | `DataWiper/*` | `TagData/*`; `DataWiper/GetTagIds` and `Verification/` deleted |
+| Message handler | `WipeComplete`, `WipeFinished_EnableButton` | `exchange.historyMigration.deleteSqlHistory.deleteComplete`, `.deleteFinished` |
+| Message handler | `refreshRadios`, `MigrationUpdate` | `exchange.historyMigration.refreshTagList`, `.jobProgress` |
+| Message handler | `fileOpen`, `rootFolder` | `exchange.historyMigration.fileBrowser.fileSelected`, `.openFolder` |
+| Message handler | `refreshTagBinding` | `exchange.historyMigration.refreshProviders` and `.tagHistoryConfig.refreshTagConfig` |
+| Job message | `elapseTime` | `elapsedMs` |
+
 ## system.config replacement map
 
 | Today | Replacement |
@@ -115,5 +153,11 @@ Named queries: added `CrossDB/CreateTimestampIndex`, `CrossDB/CountAnnotation`, 
   - `gatewayConfig.setHistoryProviderEnabled` through `system.config.replace`: enable/disable, no-op, unknown name.
   - UI test (headless Chromium via Playwright, real Perspective session): startup popup, all seven tabs, Tools and Check Gateway, Status dock render with no browser console errors and no gateway errors. Internal (pgHist `hmsrc` → `hmtgt`) and Cross-DB (pgHist → mariaHist) driven entirely through the UI: pick database/system/provider, select tags, add mapping, Migrate; status popup reported 720 rows and SQL counts matched. Findings 37–38 fixed and re-tested.
   - Not covered: Oracle (container not running); the SqlToNative, Native, CSV and Virtual screens were opened but not driven end to end through the UI (their library paths were tested above).
-  - Note: the SQL Historian adds a point at "now" to raw queries for a tag in the gateway's own system; it is not a stored row.
+  - Note: a raw query can return the first stored point *after* `endTime` (see finding 39). The "extra point" seen here was that point, not a synthetic one.
 - [x] Phase 5 — Help text rewritten to match tested behaviour (`aboutMessage.md`, `startupMessage.md`, `allMarkdown.md`; copied into `Main` view custom props): 8.3.8 requirement, job control, delete/retire semantics, pre-processed partition guidance (Ignition never backfills pre-processed data; dropping those tables makes ranges read raw, it does not rebuild them), TimescaleDB setup.
+- [x] Phase 6 — Full system review: style-guide renames, UI polish and flow, help text, re-test. Findings 39–46.
+  - Database matrix (86 cells, run r258456, after the Phase 6 library changes): Same Database on all 7 databases, Cross Database for all 42 ordered pairs, SQL to Historian (every SQL source → Core, pgHist → every SQL target), Historian to Historian (every provider → Core, Core → every SQL provider), CSV to every provider, Core Rename. 84 pass. The two CSV cells (to tsHist and oracleHist) read the job state as Idle right after start, although the data arrived (2,500 points). Re-run on their own, both passed with "Complete: 2,500 rows migrated", so treat this as a test-harness timing flake, not a tool fault.
+  - Oracle: the SQL tools refuse it with "Oracle SQL Historian databases are not supported." (14 cells, expected). Historian to Historian, CSV and SQL to Historian with Oracle as target copy all 720 rows.
+  - UI end to end (Playwright): every tool driven through its screen (720/721 rows each, CSV 300 via the file browser), Tools popup items, Check Gateway, Reset All Tools, Delete SQL History, Pause / Resume / Cancel / Reset, Unretire Tags (retired value cleared in the database). No browser console errors.
+  - Static: `tests/static/checkRefs.py` 0 problems; 219 view scripts + 5 library modules compile under the gateway's Jython 2.7.
+  - Test providers restored to disabled; `selfTest` removed from the gateway project (source stays in `tests/live/selfTest.py`).

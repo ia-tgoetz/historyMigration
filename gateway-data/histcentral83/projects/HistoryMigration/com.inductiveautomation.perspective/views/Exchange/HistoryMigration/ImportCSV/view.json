@@ -1,26 +1,15 @@
 {
   "custom": {
-    "dataList": 0,
-    "gateway": "histcentral83",
     "historicalTagPath": null,
     "migratorInfo": {
-      "delete_source_file": false,
-      "selectCustomGateway": false,
-      "selected_tz": "+0000",
-      "tagBrowseSelection": [],
-      "tagConfig": {
-        "dataType": "Float8",
-        "historyEnabled": true,
-        "historyProvider": "SQLite",
-        "name": "RandomDouble0",
-        "opcItemPath": "ns\u003d1;s\u003d[SIM]Random/RandomDouble0",
-        "opcServer": "Ignition OPC UA Server",
-        "path": "[default]Random/RandomDouble0",
-        "tagType": "AtomicTag",
-        "valueSource": "opc"
-      }
+      "deleteSourceFile": false,
+      "gateway": null,
+      "historyProvider": null,
+      "sourceFilePath": "",
+      "tagPath": null,
+      "tagProvider": null,
+      "timezoneOffset": "+0000"
     },
-    "thisGateway": "histcentral83",
     "toolInfo": {
       "job": {},
       "tool": "CsvMigrator"
@@ -28,15 +17,6 @@
   },
   "params": {},
   "propConfig": {
-    "custom.gateway": {
-      "binding": {
-        "config": {
-          "expression": "if({/root/GetHistoryPath.props.params.selectedGateway}!\u003dnull,{/root/GetHistoryPath.props.params.selectedGateway},{view.custom.thisGateway})"
-        },
-        "type": "expr"
-      },
-      "persistent": true
-    },
     "custom.historicalTagPath": {
       "binding": {
         "config": {
@@ -44,7 +24,7 @@
         },
         "transforms": [
           {
-            "code": "\ttry:\n\t\treturn exchange.historyMigration.gatewayConfig.buildHistoryPath(value[\u0027history_prov\u0027], value[\u0027gateway\u0027], value[\u0027tag_prov\u0027], value[\u0027tag_path\u0027])\n\texcept:\n\t\treturn None",
+            "code": "\ttry:\n\t\treturn exchange.historyMigration.gatewayConfig.buildHistoryPath(value[\u0027historyProvider\u0027], value[\u0027gateway\u0027], value[\u0027tagProvider\u0027], value[\u0027tagPath\u0027])\n\texcept:\n\t\treturn None",
             "type": "script"
           }
         ],
@@ -55,67 +35,45 @@
     "custom.migratorInfo": {
       "persistent": true
     },
-    "custom.migratorInfo.customPath": {
-      "binding": {
-        "config": {
-          "path": "/root/GetHistoryPath.props.params.customPath"
-        },
-        "type": "property"
-      }
-    },
     "custom.migratorInfo.gateway": {
       "binding": {
         "config": {
-          "path": "/root/GetHistoryPath.props.params.selectedGateway"
+          "path": "/root/TargetHistoryPath.props.params.selectedGateway"
         },
         "type": "property"
       }
     },
-    "custom.migratorInfo.history_prov": {
+    "custom.migratorInfo.historyProvider": {
       "binding": {
         "config": {
-          "path": "/root/GetHistoryPath.props.params.selectedHistProvider"
+          "path": "/root/TargetHistoryPath.props.params.selectedHistProvider"
         },
         "type": "property"
       }
     },
-    "custom.migratorInfo.source_csv": {
+    "custom.migratorInfo.sourceFilePath": {
       "binding": {
         "config": {
-          "path": "/root/FlexContainer/CSVLocation.props.text"
+          "path": "/root/CsvFilePicker/CsvPathField.props.text"
         },
         "type": "property"
       }
     },
-    "custom.migratorInfo.tag_path": {
+    "custom.migratorInfo.tagPath": {
       "binding": {
         "config": {
-          "path": "/root/GetHistoryPath.props.params.tagId.tagpath"
+          "path": "/root/TargetHistoryPath.props.params.tagId.tagpath"
         },
         "type": "property"
       }
     },
-    "custom.migratorInfo.tag_prov": {
+    "custom.migratorInfo.tagProvider": {
       "binding": {
         "config": {
-          "path": "/root/GetHistoryPath.props.params.tagProvider"
+          "path": "/root/TargetHistoryPath.props.params.tagProvider"
         },
         "type": "property"
       }
-    },
-    "custom.test": {
-      "persistent": true
-    },
-    "custom.thisGateway": {
-      "binding": {
-        "config": {
-          "fallbackDelay": 2.5,
-          "mode": "direct",
-          "tagPath": "[System]Gateway/SystemName"
-        },
-        "type": "tag"
-      },
-      "persistent": true
     },
     "custom.toolInfo": {
       "persistent": true
@@ -141,20 +99,38 @@
   },
   "props": {
     "defaultSize": {
-      "height": 941,
+      "height": 1180,
       "width": 600
     }
   },
   "root": {
     "children": [
       {
+        "meta": {
+          "name": "StepFileLabel"
+        },
+        "position": {
+          "basis": "24px",
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "fontWeight": "bold",
+            "marginLeft": "4px",
+            "marginTop": "8px"
+          },
+          "text": "1. CSV file"
+        },
+        "type": "ia.display.label"
+      },
+      {
         "children": [
           {
             "meta": {
-              "name": "CSVLocation",
+              "name": "CsvPathField",
               "tooltip": {
                 "enabled": true,
-                "text": "The file must exist on the same server as the Gateway"
+                "text": "The file must be on the gateway server, not your computer."
               }
             },
             "position": {
@@ -169,7 +145,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\timport os\n\tfile_path \u003d value\n\treturn os.path.dirname(file_path)",
+                      "code": "\timport os\n\tfilePath \u003d value or \"\"\n\treturn os.path.dirname(filePath)",
                       "type": "script"
                     }
                   ],
@@ -183,7 +159,7 @@
                   },
                   "transforms": [
                     {
-                      "code": "\tif value[-3:].lower()!\u003d\"csv\":\n\t\treturn \"--error\"\n\treturn \"\"",
+                      "code": "\tif value and value[-4:].lower() !\u003d \".csv\":\n\t\treturn \"var(--error)\"\n\treturn \"\"",
                       "type": "script"
                     }
                   ],
@@ -192,7 +168,7 @@
               }
             },
             "props": {
-              "placeholder": "CSV File Location...",
+              "placeholder": "Path to CSV file on the gateway server...",
               "style": {
                 "margin": "4px"
               }
@@ -210,10 +186,10 @@
                     "overlayDismiss": true,
                     "resizable": true,
                     "showCloseIcon": true,
-                    "title": "Browse For Files",
+                    "title": "Choose CSV File",
                     "type": "open",
                     "viewParams": {
-                      "originPath": "{/root/FlexContainer/CSVLocation.custom.parentFolder}"
+                      "originPath": "{/root/CsvFilePicker/CsvPathField.custom.parentFolder}"
                     },
                     "viewPath": "Exchange/HistoryMigration/Templates/FileBrowser/Main",
                     "viewportBound": false
@@ -224,7 +200,11 @@
               }
             },
             "meta": {
-              "name": "Icon"
+              "name": "BrowseIcon",
+              "tooltip": {
+                "enabled": true,
+                "text": "Browse the gateway\u0027s file system"
+              }
             },
             "position": {
               "basis": "30px"
@@ -240,7 +220,7 @@
           }
         ],
         "meta": {
-          "name": "FlexContainer"
+          "name": "CsvFilePicker"
         },
         "position": {
           "basis": "38px",
@@ -250,7 +230,25 @@
       },
       {
         "meta": {
-          "name": "Timezone"
+          "name": "StepTimezoneLabel"
+        },
+        "position": {
+          "basis": "24px",
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "fontWeight": "bold",
+            "marginLeft": "4px",
+            "marginTop": "8px"
+          },
+          "text": "2. Time zone"
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "TimezoneDropdown"
         },
         "position": {
           "basis": "30px",
@@ -261,7 +259,7 @@
             "binding": {
               "config": {
                 "bidirectional": true,
-                "path": "view.custom.migratorInfo.selected_tz"
+                "path": "view.custom.migratorInfo.timezoneOffset"
               },
               "type": "property"
             }
@@ -351,7 +349,7 @@
             }
           ],
           "placeholder": {
-            "text": "Select Timezone Represented In CSV \"TIME\" column..."
+            "text": "Time zone of the CSV timestamps..."
           },
           "showClearIcon": true,
           "style": {
@@ -362,34 +360,25 @@
       },
       {
         "meta": {
-          "name": "deleteOrigin"
+          "name": "StepTargetLabel"
         },
         "position": {
-          "basis": "30px",
+          "basis": "24px",
           "shrink": 0
-        },
-        "propConfig": {
-          "props.selected": {
-            "binding": {
-              "config": {
-                "bidirectional": true,
-                "path": "view.custom.migratorInfo.delete_source_file"
-              },
-              "type": "property"
-            }
-          }
         },
         "props": {
           "style": {
-            "margin": "4px"
+            "fontWeight": "bold",
+            "marginLeft": "4px",
+            "marginTop": "8px"
           },
-          "text": "Delete Original CSV After Complete"
+          "text": "3. Target"
         },
-        "type": "ia.input.checkbox"
+        "type": "ia.display.label"
       },
       {
         "meta": {
-          "name": "GetHistoryPath"
+          "name": "TargetHistoryPath"
         },
         "position": {
           "basis": "320px",
@@ -411,33 +400,18 @@
             },
             "onChange": {
               "enabled": null,
-              "script": "\tif currentValue.value\u003d\u003d\"CORE\":\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\u003d100000\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.value\u003d100000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000000\n\t\t\n\telse:\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value\u003d1000\n\t\tself.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d1000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.value\u003d100000\n\t\tself.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.inputBounds.maximum\u003d100000"
-            }
-          },
-          "props.params.isTargetApplyGatewayRule": {
-            "binding": {
-              "config": {
-                "expression": "1"
-              },
-              "transforms": [
-                {
-                  "code": "\treturn False",
-                  "type": "script"
-                }
-              ],
-              "type": "expr"
+              "script": "\t# The Core Historian accepts larger store calls than a SQL Historian\n\tbatchField \u003d self.parent.getChild(\"BatchSize\").getChild(\"BatchSizeField\")\n\tif currentValue.value \u003d\u003d \"CORE\":\n\t\tbatchField.props.inputBounds.maximum \u003d 1000000\n\t\tbatchField.props.value \u003d 100000\n\telse:\n\t\tbatchField.props.inputBounds.maximum \u003d 1000\n\t\tbatchField.props.value \u003d 1000"
             }
           }
         },
         "props": {
           "params": {
-            "customPath": true,
-            "datesNeeded": false,
+            "allowCustomPath": true,
             "enableDropdowns": true,
             "endDate": null,
-            "filterList": [],
-            "headerText": "Target History Path",
+            "headerText": "Target tag",
             "likeTagName": "",
+            "lockGateway": false,
             "map": {
               "logicalid": null,
               "physicalid": null,
@@ -445,6 +419,7 @@
             },
             "selectedGateway": null,
             "selectedHistProvider": null,
+            "showDates": false,
             "startDate": null,
             "tagId": "",
             "tagProvider": null
@@ -454,172 +429,8 @@
         "type": "ia.display.view"
       },
       {
-        "children": [
-          {
-            "meta": {
-              "name": "Label"
-            },
-            "position": {
-              "basis": "95px",
-              "shrink": 0
-            },
-            "props": {
-              "style": {
-                "marginRight": "4px"
-              },
-              "text": "Batch Size:",
-              "textStyle": {
-                "textAlign": "right"
-              }
-            },
-            "type": "ia.display.label"
-          },
-          {
-            "meta": {
-              "name": "NumericEntryField"
-            },
-            "position": {
-              "basis": "100px",
-              "shrink": 0
-            },
-            "props": {
-              "inputBounds": {
-                "maximum": 1000,
-                "minimum": 1
-              },
-              "spinner": {
-                "enabled": false
-              },
-              "value": 1000
-            },
-            "type": "ia.input.numeric-entry-field"
-          },
-          {
-            "meta": {
-              "name": "Label_0"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "style": {
-                "marginLeft": "4px"
-              },
-              "text": "rows",
-              "textStyle": {
-                "textAlign": "right"
-              }
-            },
-            "type": "ia.display.label"
-          }
-        ],
         "meta": {
-          "name": "Batch",
-          "tooltip": {
-            "enabled": true,
-            "style": {
-              "whiteSpace": "pre"
-            },
-            "text": "The number of rows written to the target system\nper transaction. Higher values improve write\nthroughput, but setting this too high will overflow\nthe Store \u0026 Forward memory buffer.\n"
-          }
-        },
-        "position": {
-          "basis": "28px",
-          "shrink": 0
-        },
-        "props": {
-          "justify": "center",
-          "style": {
-            "margin": "4px"
-          }
-        },
-        "type": "ia.container.flex"
-      },
-      {
-        "children": [
-          {
-            "meta": {
-              "name": "Label"
-            },
-            "position": {
-              "basis": "95px",
-              "shrink": 0
-            },
-            "props": {
-              "style": {
-                "marginRight": "4px"
-              },
-              "text": "Rows/CSV:",
-              "textStyle": {
-                "textAlign": "right"
-              }
-            },
-            "type": "ia.display.label"
-          },
-          {
-            "meta": {
-              "name": "NumericEntryField"
-            },
-            "position": {
-              "basis": "100px",
-              "shrink": 0
-            },
-            "props": {
-              "inputBounds": {
-                "maximum": 100000,
-                "minimum": 1
-              },
-              "spinner": {
-                "enabled": false
-              },
-              "value": 100000
-            },
-            "type": "ia.input.numeric-entry-field"
-          },
-          {
-            "meta": {
-              "name": "Label_0"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "style": {
-                "marginLeft": "4px"
-              },
-              "text": "rows",
-              "textStyle": {
-                "textAlign": "right"
-              }
-            },
-            "type": "ia.display.label"
-          }
-        ],
-        "meta": {
-          "name": "RowsPerChunk",
-          "tooltip": {
-            "enabled": true,
-            "style": {
-              "whiteSpace": "pre"
-            },
-            "text": "The maximum number of rows per temporary CSV chunk. Lower values protect Gateway memory;\nHigher values process faster but risk\nout-of-memory errors on massive files."
-          }
-        },
-        "position": {
-          "basis": "28px",
-          "shrink": 0
-        },
-        "props": {
-          "justify": "center",
-          "style": {
-            "margin": "4px"
-          }
-        },
-        "type": "ia.container.flex"
-      },
-      {
-        "meta": {
-          "name": "Label"
+          "name": "TargetPathLabel"
         },
         "position": {
           "basis": "16px",
@@ -646,22 +457,275 @@
           }
         },
         "props": {
+          "style": {
+            "color": "var(--neutral-70)"
+          },
           "textStyle": {
-            "fontSize": 10,
             "textAlign": "center"
           }
         },
         "type": "ia.display.label"
       },
       {
-        "custom": {
-          "running": 0
+        "meta": {
+          "name": "StepOptionsLabel"
         },
+        "position": {
+          "basis": "24px",
+          "shrink": 0
+        },
+        "props": {
+          "style": {
+            "fontWeight": "bold",
+            "marginLeft": "4px",
+            "marginTop": "8px"
+          },
+          "text": "4. Options"
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "BatchSizeLabel"
+            },
+            "position": {
+              "basis": "160px",
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "margin": "0 4px",
+                "marginRight": "4px"
+              },
+              "text": "Batch size:",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "meta": {
+              "name": "BatchSizeField"
+            },
+            "position": {
+              "basis": "100px",
+              "shrink": 0
+            },
+            "props": {
+              "inputBounds": {
+                "maximum": 1000,
+                "minimum": 1
+              },
+              "spinner": {
+                "enabled": false
+              },
+              "value": 1000
+            },
+            "type": "ia.input.numeric-entry-field"
+          },
+          {
+            "meta": {
+              "name": "BatchSizeUnit"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "margin": "0 4px",
+                "marginLeft": "4px"
+              },
+              "text": "points",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          }
+        ],
+        "meta": {
+          "name": "BatchSize",
+          "tooltip": {
+            "enabled": true,
+            "style": {
+              "whiteSpace": "pre"
+            },
+            "text": "Points sent to the historian per store call.\nSQL Historian targets take up to 1,000; the Core Historian up to 1,000,000."
+          }
+        },
+        "position": {
+          "basis": "28px",
+          "shrink": 0
+        },
+        "props": {
+          "justify": "center",
+          "style": {
+            "margin": "4px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "children": [
+          {
+            "meta": {
+              "name": "RowsPerFileLabel"
+            },
+            "position": {
+              "basis": "160px",
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "margin": "0 4px",
+                "marginRight": "4px"
+              },
+              "text": "Rows per chunk file:",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "meta": {
+              "name": "RowsPerFileField"
+            },
+            "position": {
+              "basis": "100px",
+              "shrink": 0
+            },
+            "props": {
+              "inputBounds": {
+                "maximum": 1000000,
+                "minimum": 1
+              },
+              "spinner": {
+                "enabled": false
+              },
+              "value": 50000
+            },
+            "type": "ia.input.numeric-entry-field"
+          },
+          {
+            "meta": {
+              "name": "RowsPerFileUnit"
+            },
+            "position": {
+              "shrink": 0
+            },
+            "props": {
+              "style": {
+                "margin": "0 4px",
+                "marginLeft": "4px"
+              },
+              "text": "rows",
+              "textStyle": {
+                "textAlign": "right"
+              }
+            },
+            "type": "ia.display.label"
+          }
+        ],
+        "meta": {
+          "name": "RowsPerFile",
+          "tooltip": {
+            "enabled": true,
+            "style": {
+              "whiteSpace": "pre"
+            },
+            "text": "Rows per temporary chunk file.\nLower values use less gateway memory; higher values import faster."
+          }
+        },
+        "position": {
+          "basis": "28px",
+          "shrink": 0
+        },
+        "props": {
+          "justify": "center",
+          "style": {
+            "margin": "4px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "meta": {
+          "name": "DeleteSourceFile"
+        },
+        "position": {
+          "basis": "30px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.selected": {
+            "binding": {
+              "config": {
+                "bidirectional": true,
+                "path": "view.custom.migratorInfo.deleteSourceFile"
+              },
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "4px"
+          },
+          "text": "Delete the CSV file when the import is complete"
+        },
+        "type": "ia.input.checkbox"
+      },
+      {
+        "meta": {
+          "name": "ImportHintLabel"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "struct": {
+                  "canResume": "{view.custom.toolInfo.job.canResume}",
+                  "migrator": "{view.custom.migratorInfo}",
+                  "running": "{view.custom.toolInfo.job.isRunning}"
+                },
+                "waitOnAll": true
+              },
+              "transforms": [
+                {
+                  "code": "\tif value[\u0027running\u0027]:\n\t\treturn \"An import is running. Use Pause or Cancel below.\"\n\tif value[\u0027canResume\u0027]:\n\t\treturn \"The last import stopped before it finished. Resume Import continues from the last checkpoint; Reset starts over.\"\n\tinfo \u003d value[\u0027migrator\u0027] or {}\n\tmissing \u003d []\n\tsource \u003d str(info.get(\u0027sourceFilePath\u0027) or \"\")\n\tif not source:\n\t\tmissing.append(\"choose a CSV file (step 1)\")\n\telif source[-4:].lower() !\u003d \".csv\":\n\t\tmissing.append(\"choose a file that ends in .csv (step 1)\")\n\tif not info.get(\u0027timezoneOffset\u0027):\n\t\tmissing.append(\"choose the time zone (step 2)\")\n\tif not info.get(\u0027historyProvider\u0027) or not info.get(\u0027gateway\u0027) or not info.get(\u0027tagProvider\u0027):\n\t\tmissing.append(\"choose the target historian, system and tag provider (step 3)\")\n\telif not info.get(\u0027tagPath\u0027):\n\t\tmissing.append(\"select the target tag or type a custom tag path (step 3)\")\n\tif missing:\n\t\treturn \"To import, \" + \"; \".join(missing) + \".\"\n\treturn \"Ready. Click Import CSV to review the import and start it.\"",
+                  "type": "script"
+                }
+              ],
+              "type": "expr-struct"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "color": "var(--neutral-70)",
+            "margin": "0 4px"
+          },
+          "text": "",
+          "textStyle": {
+            "whiteSpace": "normal"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
         "events": {
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\ttool \u003d self.view.custom.toolInfo.tool\n\tconfig \u003d None\n\t# A paused, interrupted or failed job is resumed with its saved inputs; Reset discards it\n\tif not self.view.custom.toolInfo.job.canResume:\n\t\tinfo \u003d self.view.custom.migratorInfo\n\t\tconfig \u003d {\n\t\t\t\"sourceFilePath\": info.source_csv,\n\t\t\t\"historyProvider\": info.history_prov,\n\t\t\t\"tagProvider\": info.tag_prov,\n\t\t\t\"tagPath\": info.tag_path,\n\t\t\t\"gatewayName\": info.gateway,\n\t\t\t\"timezoneOffset\": info.selected_tz,\n\t\t\t\"deleteSourceFile\": info.delete_source_file,\n\t\t\t\"batchSize\": self.parent.getChild(\"Batch\").getChild(\"NumericEntryField\").props.value,\n\t\t\t\"rowsPerFile\": self.parent.getChild(\"RowsPerChunk\").getChild(\"NumericEntryField\").props.value,\n\t\t}\n\tself.getSibling(\"Progress\").props.mode \u003d \"indeterminate\"\n\tself.props.style.backgroundColor \u003d \"#ffa500\"\n\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\texchange.historyMigration.migrate.startFromUi(tool, config, self.session.props.id)\n\tself.view.refreshBinding(\"custom.toolInfo.job\")\n\tself.props.value \u003d 0"
+                "script": "\t# Resuming continues a confirmed job; a new import is summarised and confirmed first\n\tif self.view.custom.toolInfo.job.canResume:\n\t\tself.startImport()\n\t\treturn\n\tinfo \u003d self.view.custom.migratorInfo\n\tdeleteFile \u003d bool(info.deleteSourceFile)\n\tmessage \u003d \"**Import:** `%s`\\n\\n**Into:** `%s`\\n\\n**Time zone:** %s\\n\\n**Batch size:** %s points, **rows per chunk file:** %s\" % (\n\t\tinfo.sourceFilePath, self.view.custom.historicalTagPath, info.timezoneOffset,\n\t\tself.parent.getChild(\"BatchSize\").getChild(\"BatchSizeField\").props.value,\n\t\tself.parent.getChild(\"RowsPerFile\").getChild(\"RowsPerFileField\").props.value)\n\tif deleteFile:\n\t\tmessage +\u003d \"\\n\\n**The CSV file is deleted when the import is complete.** Keep a copy if you may need it again.\"\n\tparams \u003d {\n\t\t\"message\": message,\n\t\t\"confirmText\": \"Import and Delete File\" if deleteFile else \"Import CSV\",\n\t\t\"isDestructive\": deleteFile,\n\t\t\"messageType\": \"exchange.historyMigration.importCsv.confirmImport\",\n\t\t\"payload\": {},\n\t\t\"popupId\": \"exchange.historyMigration.confirm\",\n\t}\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\", title\u003d\"Start CSV Import\", params\u003dparams,\n\t\tmodal\u003dTrue, showCloseIcon\u003dTrue, draggable\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -669,10 +733,10 @@
           }
         },
         "meta": {
-          "name": "ConvertHistory"
+          "name": "ImportButton"
         },
         "position": {
-          "basis": "34px",
+          "basis": "38px",
           "shrink": 0
         },
         "propConfig": {
@@ -681,7 +745,6 @@
               "config": {
                 "struct": {
                   "canResume": "{view.custom.toolInfo.job.canResume}",
-                  "fileSource": "{../FlexContainer/CSVLocation.props.text}",
                   "migrator": "{view.custom.migratorInfo}",
                   "running": "{view.custom.toolInfo.job.isRunning}"
                 },
@@ -689,64 +752,85 @@
               },
               "transforms": [
                 {
-                  "code": "\tif value[\u0027running\u0027]:\n\t\treturn False\n\tif value[\u0027canResume\u0027]:\n\t\treturn True\n\tinfo \u003d value[\u0027migrator\u0027] or {}\n\trequired \u003d [info.get(key) for key in (\u0027source_csv\u0027, \u0027history_prov\u0027, \u0027tag_prov\u0027, \u0027selected_tz\u0027, \u0027gateway\u0027, \u0027tag_path\u0027)]\n\treturn all(required) and str(value[\u0027fileSource\u0027] or \"\")[-3:].lower() \u003d\u003d \"csv\"",
+                  "code": "\tif value[\u0027running\u0027]:\n\t\treturn False\n\tif value[\u0027canResume\u0027]:\n\t\treturn True\n\tinfo \u003d value[\u0027migrator\u0027] or {}\n\trequired \u003d [info.get(key) for key in (\u0027sourceFilePath\u0027, \u0027historyProvider\u0027, \u0027tagProvider\u0027, \u0027timezoneOffset\u0027, \u0027gateway\u0027, \u0027tagPath\u0027)]\n\treturn all(required) and str(info.get(\u0027sourceFilePath\u0027) or \"\")[-4:].lower() \u003d\u003d \".csv\"",
                   "type": "script"
                 }
               ],
               "type": "expr-struct"
             }
           },
-          "props.readyState.text": {
+          "props.text": {
             "binding": {
               "config": {
-                "path": "view.custom.toolInfo.job.canResume"
+                "struct": {
+                  "canResume": "{view.custom.toolInfo.job.canResume}",
+                  "running": "{view.custom.toolInfo.job.isRunning}"
+                },
+                "waitOnAll": true
               },
               "transforms": [
                 {
-                  "code": "\tif not value:\n\t\treturn \"Import History To Storage Provider\"\n\telse:\n\t\treturn \"RESUME Import History To Storage Provider\"",
+                  "code": "\tif value[\u0027running\u0027]:\n\t\treturn \"Importing...\"\n\tif value[\u0027canResume\u0027]:\n\t\treturn \"Resume Import\"\n\treturn \"Import CSV\"",
                   "type": "script"
                 }
               ],
-              "type": "property"
+              "type": "expr-struct"
             }
           }
         },
         "props": {
-          "confirm": {
-            "enabled": true
-          },
-          "readyState": {
-            "icon": {
-              "style": {
-                "height": "24px",
-                "width": "2rem"
-              }
-            }
-          },
+          "primary": true,
           "style": {
-            "backgroundColor": "",
             "margin": "4px"
           },
-          "value": 0,
-          "writingState": {
-            "icon": {
-              "path": "material/hourglass_empty",
-              "style": {
-                "height": "24px",
-                "width": "2rem"
-              }
-            },
-            "text": "Writing History..."
-          }
+          "text": "Import CSV"
         },
-        "type": "ia.input.oneshotbutton"
+        "scripts": {
+          "customMethods": [
+            {
+              "name": "startImport",
+              "params": [],
+              "script": "\ttool \u003d self.view.custom.toolInfo.tool\n\tconfig \u003d None\n\t# A paused, interrupted or failed job is resumed with its saved inputs; Reset discards it\n\tif not self.view.custom.toolInfo.job.canResume:\n\t\tinfo \u003d self.view.custom.migratorInfo\n\t\tconfig \u003d {\n\t\t\t\"sourceFilePath\": info.sourceFilePath,\n\t\t\t\"historyProvider\": info.historyProvider,\n\t\t\t\"tagProvider\": info.tagProvider,\n\t\t\t\"tagPath\": info.tagPath,\n\t\t\t\"gatewayName\": info.gateway,\n\t\t\t\"timezoneOffset\": info.timezoneOffset,\n\t\t\t\"deleteSourceFile\": info.deleteSourceFile,\n\t\t\t\"batchSize\": self.parent.getChild(\"BatchSize\").getChild(\"BatchSizeField\").props.value,\n\t\t\t\"rowsPerFile\": self.parent.getChild(\"RowsPerFile\").getChild(\"RowsPerFileField\").props.value,\n\t\t}\n\tsystem.perspective.openPopup(id\u003d\"Status\", view\u003d\"Exchange/HistoryMigration/Templates/StatusPopup\")\n\texchange.historyMigration.migrate.startFromUi(tool, config, self.session.props.id)\n\tself.view.refreshBinding(\"custom.toolInfo.job\")"
+            }
+          ],
+          "extensionFunctions": null,
+          "messageHandlers": [
+            {
+              "messageType": "exchange.historyMigration.importCsv.confirmImport",
+              "pageScope": true,
+              "script": "\tself.startImport()",
+              "sessionScope": false,
+              "viewScope": false
+            }
+          ]
+        },
+        "type": "ia.input.button"
       },
       {
         "meta": {
-          "name": "Progress"
+          "name": "ImportProgress"
         },
         "position": {
-          "basis": "20px"
+          "basis": "20px",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.mode": {
+            "binding": {
+              "config": {
+                "expression": "if({view.custom.toolInfo.job.isRunning}, \"indeterminate\", \"determinate\")"
+              },
+              "type": "expr"
+            }
+          },
+          "props.value": {
+            "binding": {
+              "config": {
+                "expression": "if({view.custom.toolInfo.job.status} \u003d \"Complete\", 100, 0)"
+              },
+              "type": "expr"
+            }
+          }
         },
         "props": {
           "style": {
@@ -757,8 +841,94 @@
         "type": "ia.display.progress"
       },
       {
+        "children": [
+          {
+            "meta": {
+              "name": "JobStatusLabel"
+            },
+            "position": {
+              "basis": "200px",
+              "grow": 1
+            },
+            "propConfig": {
+              "props.style.color": {
+                "binding": {
+                  "config": {
+                    "expression": "if({view.custom.toolInfo.job.status} \u003d \"Complete\", \"var(--success)\", if({view.custom.toolInfo.job.status} \u003d \"Error\" || {view.custom.toolInfo.job.status} \u003d \"Cancelled\", \"var(--error)\", if({view.custom.toolInfo.job.status} \u003d \"Running\" || {view.custom.toolInfo.job.status} \u003d \"Paused\" || {view.custom.toolInfo.job.status} \u003d \"Interrupted\", \"var(--warning)\", \"var(--neutral-90)\")))"
+                  },
+                  "type": "expr"
+                }
+              },
+              "props.text": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.toolInfo.job"
+                  },
+                  "transforms": [
+                    {
+                      "code": "\treturn exchange.historyMigration.jobs.describeJob(exchange.historyMigration.migrate.toPlain(value))",
+                      "type": "script"
+                    }
+                  ],
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "text": "",
+              "textStyle": {
+                "whiteSpace": "normal"
+              }
+            },
+            "type": "ia.display.label"
+          },
+          {
+            "meta": {
+              "name": "ToolControl"
+            },
+            "position": {
+              "basis": "360px",
+              "shrink": 0
+            },
+            "propConfig": {
+              "props.params.tool": {
+                "binding": {
+                  "config": {
+                    "path": "view.custom.toolInfo.tool"
+                  },
+                  "type": "property"
+                }
+              }
+            },
+            "props": {
+              "params": {
+                "tool": ""
+              },
+              "path": "Exchange/HistoryMigration/Templates/ToolControl"
+            },
+            "type": "ia.display.view"
+          }
+        ],
         "meta": {
-          "name": "PowerChart"
+          "name": "JobStatus"
+        },
+        "position": {
+          "basis": "48px",
+          "shrink": 0
+        },
+        "props": {
+          "alignItems": "center",
+          "style": {
+            "marginLeft": "4px",
+            "marginRight": "4px",
+            "paddingRight": "80px"
+          }
+        },
+        "type": "ia.container.flex"
+      },
+      {
+        "meta": {
+          "name": "PreviewChart"
         },
         "position": {
           "basis": "600px"
@@ -767,15 +937,15 @@
           "meta.visible": {
             "binding": {
               "config": {
-                "path": "../ConvertHistory.props.enabled"
+                "expression": "!isNull(try({../TargetHistoryPath.props.params.tagId.fullHistPath}, null))"
               },
-              "type": "property"
+              "type": "expr"
             }
           },
           "props.pens[0].data.source": {
             "binding": {
               "config": {
-                "path": "../GetHistoryPath.props.params.tagId.fullHistPath"
+                "path": "../TargetHistoryPath.props.params.tagId.fullHistPath"
               },
               "type": "property"
             }
@@ -835,60 +1005,10 @@
                 "breakLine": true,
                 "interpolation": "curveLinear",
                 "radius": 3,
-                "styles": {
-                  "highlighted": {
-                    "fill": {
-                      "color": "#FC8D62",
-                      "opacity": 1
-                    },
-                    "stroke": {
-                      "color": "#FC8D62",
-                      "dashArray": 0,
-                      "opacity": 1,
-                      "width": 1
-                    }
-                  },
-                  "muted": {
-                    "fill": {
-                      "color": "#FC8D62",
-                      "opacity": 0.4
-                    },
-                    "stroke": {
-                      "color": "#FC8D62",
-                      "dashArray": 0,
-                      "opacity": 0.4,
-                      "width": 1
-                    }
-                  },
-                  "normal": {
-                    "fill": {
-                      "color": "#FC8D62",
-                      "opacity": 0.8
-                    },
-                    "stroke": {
-                      "color": "#FC8D62",
-                      "dashArray": 0,
-                      "opacity": 0.8,
-                      "width": 1
-                    }
-                  },
-                  "selected": {
-                    "fill": {
-                      "color": "#FC8D62",
-                      "opacity": 1
-                    },
-                    "stroke": {
-                      "color": "#FC8D62",
-                      "dashArray": 0,
-                      "opacity": 1,
-                      "width": 1
-                    }
-                  }
-                },
                 "type": "line"
               },
               "enabled": true,
-              "name": "randomdouble0",
+              "name": "Target tag",
               "plot": 0,
               "selectable": true,
               "visible": true
@@ -911,14 +1031,14 @@
         {
           "messageType": "exchange.historyMigration.jobFinished",
           "pageScope": false,
-          "script": "\tif payload.get(\u0027tool\u0027) !\u003d self.view.custom.toolInfo.tool:\n\t\treturn\n\tself.view.custom.dataList \u003d payload.get(\u0027totalRows\u0027)\n\tself.getChild(\"Progress\").props.mode \u003d \"determinate\"\n\tself.getChild(\"Progress\").props.value \u003d 100\n\tself.getChild(\"ConvertHistory\").props.style.backgroundColor \u003d \"--success\" if payload.get(\u0027status\u0027) \u003d\u003d \u0027Complete\u0027 else \"--error\"\n\tself.view.refreshBinding(\"custom.toolInfo.job\")",
+          "script": "\tif payload.get(\u0027tool\u0027) \u003d\u003d self.view.custom.toolInfo.tool:\n\t\tself.view.refreshBinding(\"custom.toolInfo.job\")",
           "sessionScope": true,
           "viewScope": false
         },
         {
-          "messageType": "fileOpen",
+          "messageType": "exchange.historyMigration.fileBrowser.fileSelected",
           "pageScope": true,
-          "script": "\tself.getChild(\"FlexContainer\").getChild(\"CSVLocation\").props.text\u003dpayload[\u0027path\u0027]",
+          "script": "\tself.getChild(\"CsvFilePicker\").getChild(\"CsvPathField\").props.text \u003d payload[\u0027path\u0027]",
           "sessionScope": false,
           "viewScope": false
         }

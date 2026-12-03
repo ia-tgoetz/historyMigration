@@ -15,6 +15,7 @@ to 500 characters. Remove the selfTest folder from the project when done.
 """
 import time
 
+import re
 import java.lang
 
 logger = system.util.getLogger("exchange.historyMigration.script.selfTest.SelfTest")
@@ -63,10 +64,23 @@ def countRaw(path, startMs=None, endMs=None):
 	return dataset.getRowCount()
 
 
+# Ignition's Oracle historian creates upper-case tables but lower-case quoted columns
+ORACLE_COLUMNS = ("logicalid", "physicalid", "provider", "tagpath", "scid", "drvid", "retired", "pname", "tagid",
+	"created", "start_time", "end_time", "blocksize", "name", "id")
+
+
+def _sql(database, sql):
+	"""Return sql with the historian column names quoted when the database is Oracle."""
+	if _gc().getDialect(database) != "oracle":
+		return sql
+	pattern = r'(?<![\w"])(%s)(?![\w"(])' % "|".join(ORACLE_COLUMNS)
+	return re.sub(pattern, r'"\1"', sql)
+
+
 def systemMap(database, systemName, tagProvider="default"):
 	"""{"physicalid", "logicalid"} of a system/tag provider in a SQL Historian database."""
-	rows = system.db.runPrepQuery("SELECT l.id AS logicalid, p.id AS physicalid, l.provider FROM sqlth_drv l "
-		"JOIN sqlth_drv p ON l.name = p.name WHERE l.name = ? AND l.provider IS NOT NULL AND p.provider IS NULL", [systemName], database)
+	rows = system.db.runPrepQuery(_sql(database, "SELECT l.id AS logicalid, p.id AS physicalid, l.provider FROM sqlth_drv l "
+		"JOIN sqlth_drv p ON l.name = p.name WHERE l.name = ? AND l.provider IS NOT NULL AND p.provider IS NULL"), [systemName], database)
 	for row in rows:
 		if str(row["provider"]).lower() == tagProvider.lower():
 			return {"physicalid": row["physicalid"], "logicalid": row["logicalid"], "provider": row["provider"]}
@@ -74,17 +88,17 @@ def systemMap(database, systemName, tagProvider="default"):
 
 
 def tagId(database, logicalId, tagPath):
-	rows = system.db.runPrepQuery("SELECT te.id FROM sqlth_te te JOIN sqlth_scinfo s ON te.scid = s.id "
-		"WHERE s.drvid = ? AND LOWER(te.tagpath) = LOWER(?) AND te.retired IS NULL ORDER BY te.id DESC", [logicalId, tagPath], database)
+	rows = system.db.runPrepQuery(_sql(database, "SELECT te.id FROM sqlth_te te JOIN sqlth_scinfo s ON te.scid = s.id "
+		"WHERE s.drvid = ? AND LOWER(te.tagpath) = LOWER(?) AND te.retired IS NULL ORDER BY te.id DESC"), [logicalId, tagPath], database)
 	return rows[0][0] if rows.getRowCount() else None
 
 
 def sqlCount(database, physicalId, tagIdValue):
 	"""Rows for a tag id across every partition table of a system (direct SQL)."""
-	tables = system.db.runPrepQuery("SELECT DISTINCT pname FROM sqlth_partitions WHERE drvid = ?", [physicalId], database)
+	tables = system.db.runPrepQuery(_sql(database, "SELECT DISTINCT pname FROM sqlth_partitions WHERE drvid = ?"), [physicalId], database)
 	total = 0
 	for row in tables:
-		total += system.db.runScalarPrepQuery("SELECT COUNT(*) FROM %s WHERE tagid = ?" % row[0], [tagIdValue], database) or 0
+		total += system.db.runScalarPrepQuery(_sql(database, "SELECT COUNT(*) FROM %s WHERE tagid = ?" % row[0]), [tagIdValue], database) or 0
 	return total
 
 
@@ -490,3 +504,360 @@ def callSafely(module, function, kwargs=None):
 		return "OK %s" % (result,)
 	except (Exception, java.lang.Throwable), error:
 		return "RAISED %s: %s" % (type(error).__name__, error)
+
+
+# =============================================================================
+# FULL MATRIX: every tool against every relevant historian / database
+# =============================================================================
+SQL_PROVIDERS = ["pgHist", "mssqlHist", "mySQLHist", "mariaHist", "sqliteHist", "tsHist", "oracleHist"]
+ALL_PROVIDERS = SQL_PROVIDERS + ["Core"]
+SQL_TOOL_UNSUPPORTED = ("oracle",)
+SEED_COUNT = 720
+
+
+def _waitFor(check, expected, timeoutSec=60):
+	"""Poll check() until it returns expected (or more); return the last value."""
+	started = time.time()
+	value = None
+	while time.time() - started < timeoutSec:
+		try:
+			value = check()
+		except (Exception, java.lang.Throwable):
+			value = None
+		if value is not None and value >= expected:
+			return value
+		time.sleep(1)
+	return value
+
+
+def _sqlTagCount(provider, systemName, tagPath):
+	database = _gc().getDatabaseForProvider(provider)
+	systemInfo = systemMap(database, systemName)
+	if systemInfo is None:
+		return None
+	tagIdValue = tagId(database, systemInfo["logicalid"], tagPath)
+	if tagIdValue is None:
+		return None
+	return sqlCount(database, systemInfo["physicalid"], tagIdValue)
+
+
+def _seedAndWait(provider, systemName, tagPath, count=SEED_COUNT, endMs=None):
+	"""Seed a tag and wait until the historian has stored every point."""
+	seed(provider, systemName, [tagPath], count=count, endMs=endMs, name="mxSeed")
+	if provider == "Core":
+		return _waitFor(lambda: countRaw(_path(provider, systemName, tagPath)), count, 90)
+	return _waitFor(lambda: _sqlTagCount(provider, systemName, tagPath), count, 90)
+
+
+def _isUnsupportedSql(provider):
+	return _gc().getDialect(_gc().getDatabaseForProvider(provider)) in SQL_TOOL_UNSUPPORTED
+
+
+def _runExpectingRefusal(tool, config):
+	"""Start a tool that must refuse its input; return (refused, message)."""
+	try:
+		state = runTool(tool, config)
+	except (Exception, java.lang.Throwable), error:
+		return True, str(error)
+	return state.get("status") == "Error", str(state.get("message"))
+
+
+def _cellSql(tool, sourceProvider, targetProvider, runId):
+	tagPath = "mx/%s/%s_%s_%s" % (runId, tool[:5], sourceProvider, targetProvider)
+	sourceDb = _gc().getDatabaseForProvider(sourceProvider)
+	targetDb = _gc().getDatabaseForProvider(targetProvider)
+	seeded = _seedAndWait(sourceProvider, "hmsrc", tagPath)
+	targetSeed = _seedAndWait(targetProvider, "hmtgt", tagPath, count=1, endMs=_nowMs() - DAY_MS / 2)
+	sourceMap = systemMap(sourceDb, "hmsrc")
+	targetMap = systemMap(targetDb, "hmtgt")
+	config = {"sourceMap": sourceMap, "targetMap": targetMap,
+		"tagMapList": [{"oldId": tagId(sourceDb, sourceMap["logicalid"], tagPath), "newId": tagId(targetDb, targetMap["logicalid"], tagPath)}]}
+	if tool == "InternalMigrator":
+		config["database"] = sourceDb
+	else:
+		config.update({"sourceDatabase": sourceDb, "targetDatabase": targetDb})
+	if _isUnsupportedSql(sourceProvider) or _isUnsupportedSql(targetProvider):
+		refused, message = _runExpectingRefusal(tool, config)
+		return {"ok": refused, "expect": "refused (Oracle)", "message": message[:160]}
+	state = runTool(tool, config)
+	expected = SEED_COUNT + 1
+	target = _sqlTagCount(targetProvider, "hmtgt", tagPath)
+	source = _sqlTagCount(sourceProvider, "hmsrc", tagPath)
+	trend = countRaw(_gc().historyPathForDatabase(targetDb, "hmtgt", "default", tagPath))
+	return {"ok": state["status"] == "Complete" and target == expected and source == SEED_COUNT and trend == expected,
+		"status": state["status"], "rows": state.get("totalRows"), "seconds": state.get("seconds"), "seeded": [seeded, targetSeed],
+		"sourceSql": source, "targetSql": target, "targetTrend": trend, "expected": expected, "message": str(state.get("message"))[:160]}
+
+
+def _targetCount(targetProvider, systemName, tagPath, expected, startMs=None, endMs=None):
+	"""Stored points for a target tag: direct SQL for SQL Historians (raw queries on this
+	gateway's own system add a synthetic boundary point), raw query for the Core Historian."""
+	if targetProvider == "Core":
+		return _waitFor(lambda: countRaw(_path(targetProvider, systemName, tagPath), startMs, endMs), expected, 30)
+	return _waitFor(lambda: _sqlTagCount(targetProvider, systemName, tagPath), expected, 30)
+
+
+def _cellSqlToNative(sourceProvider, targetProvider, runId):
+	tagPath = "mx/%s/s2n_%s_%s" % (runId, sourceProvider, targetProvider)
+	sourceDb = _gc().getDatabaseForProvider(sourceProvider)
+	seeded = _seedAndWait(sourceProvider, "hmsrc", tagPath)
+	sourceMap = systemMap(sourceDb, "hmsrc")
+	systemName = _gc().getSystemName()
+	config = {"sourceDatabase": sourceDb, "sourceMap": sourceMap, "historyProvider": targetProvider, "tagProvider": "default",
+		"gatewayName": systemName, "tagMapList": [{"oldId": tagId(sourceDb, sourceMap["logicalid"], tagPath), "targetPath": tagPath}]}
+	if _isUnsupportedSql(sourceProvider):
+		refused, message = _runExpectingRefusal("SqlToNative", config)
+		return {"ok": refused, "expect": "refused (Oracle source)", "message": message[:160]}
+	state = runTool("SqlToNative", config)
+	trend = _targetCount(targetProvider, systemName, tagPath, SEED_COUNT)
+	return {"ok": state["status"] == "Complete" and trend == SEED_COUNT, "status": state["status"], "rows": state.get("totalRows"),
+		"seconds": state.get("seconds"), "seeded": seeded, "targetTrend": trend, "expected": SEED_COUNT, "message": str(state.get("message"))[:160]}
+
+
+def _cellNative(sourceProvider, targetProvider, runId):
+	tagPath = "mx/%s/nat_%s_%s" % (runId, sourceProvider, targetProvider)
+	seeded = _seedAndWait(sourceProvider, "hmsrc", tagPath)
+	sourcePath = _path(sourceProvider, "hmsrc", tagPath)
+	systemName = _gc().getSystemName()
+	config = {"targetHistoryProvider": targetProvider, "targetTagProvider": "default", "gatewayName": systemName,
+		"tagMapList": [{"sourcePath": sourcePath, "targetPath": tagPath}],
+		"startTime": _nowMs() - 400 * DAY_MS, "endTime": _nowMs(), "chunkHours": 24 * 30}
+	state = runTool("NativeMigrator", config)
+	trend = _targetCount(targetProvider, systemName, tagPath, SEED_COUNT)
+	return {"ok": state["status"] == "Complete" and trend == SEED_COUNT, "status": state["status"], "rows": state.get("totalRows"),
+		"seconds": state.get("seconds"), "seeded": seeded, "targetTrend": trend, "expected": SEED_COUNT, "message": str(state.get("message"))[:160]}
+
+
+def _cellCsv(targetProvider, runId):
+	tagPath = "mx/%s/csv_%s" % (runId, targetProvider)
+	summary = testCsv(targetProvider, tagPath, rows=2500, rowsPerFile=1000, name="mxCsv")
+	systemName = _gc().getSystemName()
+	trend = _targetCount(targetProvider, systemName, tagPath, 2500, _nowMs() - 11 * DAY_MS, _nowMs() - DAY_MS)
+	return {"ok": summary.startswith("Complete") and trend == 2500, "targetTrend": trend, "expected": 2500, "message": summary[:200]}
+
+
+def _cellVirtual(runId):
+	oldTag = "mx/%s/virt_old" % runId
+	newTag = "mx/%s/virt_new" % runId
+	seeded = _seedAndWait("Core", "hmsrc", oldTag)
+	oldPath = _path("Core", "hmsrc", oldTag)
+	newPath = _path("Core", "hmsrc", newTag)
+	state = runTool("VirtualMigrator", {"tagMapList": [{"sourcePath": oldPath, "targetPath": newPath}]})
+	trend = _waitFor(lambda: countRaw(newPath), SEED_COUNT, 30)
+	return {"ok": state["status"] == "Complete" and trend == SEED_COUNT, "status": state["status"], "seeded": seeded,
+		"targetTrend": trend, "expected": SEED_COUNT, "message": str(state.get("message"))[:160]}
+
+
+def matrixCells(tools=None, providers=None):
+	"""Every (tool, source, target) cell of the full matrix, optionally limited to some tools / providers."""
+	cells = []
+	for provider in SQL_PROVIDERS:
+		cells.append(("InternalMigrator", provider, provider))
+	for source in SQL_PROVIDERS:
+		for target in SQL_PROVIDERS:
+			if source != target:
+				cells.append(("CrossDBMigrator", source, target))
+	for source in SQL_PROVIDERS:
+		cells.append(("SqlToNative", source, "Core"))
+	for target in SQL_PROVIDERS:
+		if target != "pgHist":
+			cells.append(("SqlToNative", "pgHist", target))
+	for source in ALL_PROVIDERS:
+		cells.append(("NativeMigrator", source, "Core"))
+	for target in SQL_PROVIDERS:
+		cells.append(("NativeMigrator", "Core", target))
+	for target in ALL_PROVIDERS:
+		cells.append(("CsvMigrator", "csv", target))
+	cells.append(("VirtualMigrator", "Core", "Core"))
+	if tools:
+		cells = [cell for cell in cells if cell[0] in tools]
+	if providers:
+		allowed = set(providers) | set(["csv"])
+		cells = [cell for cell in cells if cell[1] in allowed and cell[2] in allowed]
+	return cells
+
+
+def _runCell(cell, runId):
+	tool, source, target = cell
+	if tool in ("InternalMigrator", "CrossDBMigrator"):
+		return _cellSql(tool, source, target, runId)
+	if tool == "SqlToNative":
+		return _cellSqlToNative(source, target, runId)
+	if tool == "NativeMigrator":
+		return _cellNative(source, target, runId)
+	if tool == "CsvMigrator":
+		return _cellCsv(target, runId)
+	return _cellVirtual(runId)
+
+
+def startMatrix(tools=None, providers=None, name="matrix"):
+	"""Run the matrix on a background thread; results go to /tmp/hmtest/<name>.json after every cell."""
+	runId = "r%d" % (_nowMs() / 1000 % 1000000)
+	cells = matrixCells(tools, providers)
+
+	def work():
+		results = []
+		for cell in cells:
+			started = time.time()
+			try:
+				result = _runCell(cell, runId)
+			except (Exception, java.lang.Throwable), error:
+				result = {"ok": False, "exception": str(error)[:300]}
+			result.update({"tool": cell[0], "source": cell[1], "target": cell[2], "cellSeconds": round(time.time() - started, 1)})
+			results.append(result)
+			_write(name, {"runId": runId, "done": len(results), "total": len(cells),
+				"failed": len([item for item in results if not item["ok"]]), "results": results})
+		logger.info("Matrix %s finished: %d cells" % (runId, len(results)))
+
+	_write(name, {"runId": runId, "done": 0, "total": len(cells), "failed": 0, "results": []})
+	system.util.invokeAsynchronous(work)
+	return "started %s: %d cells" % (runId, len(cells))
+
+
+def recheckOwnSystem(name="matrix"):
+	"""Re-count failed matrix cells whose target is a SQL provider in this gateway's system, with direct SQL."""
+	data = system.util.jsonDecode(system.file.readFileAsString("%s/%s.json" % (OUT, name)))
+	systemName = _gc().getSystemName()
+	lines = []
+	for result in data["results"]:
+		if result["ok"] or result["target"] == "Core":
+			continue
+		prefix = {"SqlToNative": "s2n", "NativeMigrator": "nat", "CsvMigrator": "csv"}[result["tool"]]
+		if prefix == "csv":
+			tagPath = "mx/%s/csv_%s" % (data["runId"], result["target"])
+		else:
+			tagPath = "mx/%s/%s_%s_%s" % (data["runId"], prefix, result["source"], result["target"])
+		lines.append("%s %s->%s sql=%s trend=%s" % (result["tool"], result["source"], result["target"],
+			_sqlTagCount(result["target"], systemName, tagPath), result.get("targetTrend")))
+	_write("recheck", {"lines": lines})
+	return " | ".join(lines)
+
+
+# UI test data: one fresh source tag per tool, so a Playwright run never touches earlier data
+UI_SQL_CASES = (("sameDb", "pgHist", "pgHist"), ("crossDb", "pgHist", "mySQLHist"), ("sqlToHist", "pgHist", None))
+UI_CORE_CASES = ("native", "rename")
+
+
+def prepareUiData(runId):
+	"""Seed the source (and existing target) tags the UI test drives, and write the UI test CSV."""
+	results = {}
+	for name, sourceProvider, targetProvider in UI_SQL_CASES:
+		tagPath = "ui/%s/%s" % (runId, name)
+		results[name] = _seedAndWait(sourceProvider, "hmsrc", tagPath)
+		if targetProvider:
+			results[name + "Target"] = _seedAndWait(targetProvider, "hmtgt", tagPath, count=1, endMs=_nowMs() - DAY_MS / 2)
+	for name in UI_CORE_CASES:
+		results[name] = _seedAndWait("Core", "hmsrc", "ui/%s/%s" % (runId, name))
+	folder = OUT + "/csv"
+	java.io.File(folder).mkdirs()
+	startMs = _nowMs() - 10 * DAY_MS
+	lines = ["DATE,TIME,Value"]
+	for index in range(300):
+		stamp = system.date.fromMillis(startMs + index * 60000L)
+		lines.append("%s,%s,%s" % (system.date.format(stamp, "M/d/yyyy"), system.date.format(stamp, "H:mm:ss.SSS"), index * 1.5))
+	system.file.writeFile(folder + "/ui_%s.csv" % runId, "\n".join(lines) + "\n")
+	results["csv"] = folder + "/ui_%s.csv" % runId
+	_write("ui_" + runId, results)
+	return results
+
+
+def uiCounts(runId):
+	"""Count what the UI test wrote to each target."""
+	ownSystem = _gc().getSystemName()
+	counts = {
+		"sameDb": _sqlTagCount("pgHist", "hmtgt", "ui/%s/sameDb" % runId),
+		"crossDb": _sqlTagCount("mySQLHist", "hmtgt", "ui/%s/crossDb" % runId),
+		"sqlToHist": countRaw(_path("Core", ownSystem, "ui/%s/sqlToHistOut" % runId)),
+		"native": _sqlTagCount("pgHist", ownSystem, "ui/%s/nativeOut" % runId),
+		"rename": countRaw(_path("Core", "hmsrc", "ui/%s/renamed" % runId)),
+		"csv": _sqlTagCount("pgHist", ownSystem, "ui/%s/csvOut" % runId),
+	}
+	_write("uiCounts_" + runId, counts)
+	return counts
+
+
+def diffPaths(sourcePath, targetPath, startMs=None, endMs=None):
+	"""Timestamps (ms) present in sourcePath but missing from targetPath, from raw historian reads."""
+	start = system.date.fromMillis(long(startMs or (_nowMs() - 400 * DAY_MS)))
+	end = system.date.fromMillis(long(endMs or (_nowMs() + DAY_MS)))
+	def stamps(path):
+		dataset = system.historian.queryRawPoints(paths=[path], startTime=start, endTime=end, returnFormat="TALL")
+		column = list(dataset.getColumnNames()).index("timestamp")
+		return set([system.date.toMillis(dataset.getValueAt(row, column)) for row in range(dataset.getRowCount())])
+	source = stamps(sourcePath)
+	target = stamps(targetPath)
+	missing = sorted(source - target)
+	result = {"source": len(source), "target": len(target), "missing": [str(system.date.fromMillis(ms)) for ms in missing][:20],
+		"extra": len(target - source)}
+	_write("diff", result)
+	return result
+
+
+def testNativeBoundaries(runId, sourceProvider="Core", targetProvider="pgHist"):
+	"""Historian to Historian with every read-window boundary on a source point; every point must copy once."""
+	tagPath = "boundary/%s/source" % runId
+	endMs = _nowMs() - DAY_MS
+	_seedAndWait(sourceProvider, "hmsrc", tagPath, count=200, endMs=endMs)
+	firstMs = endMs - 199 * 10800000L
+	ownSystem = _gc().getSystemName()
+	targetTag = "boundary/%s/target" % runId
+	config = {"targetHistoryProvider": targetProvider, "targetTagProvider": "default", "gatewayName": ownSystem,
+		"chunkHours": 3, "batchSize": 1, "startTime": firstMs, "endTime": endMs + 1,
+		"tagMapList": [{"sourcePath": _path(sourceProvider, "hmsrc", tagPath), "targetPath": targetTag}]}
+	state = runTool("NativeMigrator", config)
+	time.sleep(3)
+	result = diffPaths(_path(sourceProvider, "hmsrc", tagPath), _path(targetProvider, ownSystem, targetTag))
+	result["state"] = _short(state)
+	_write("boundary_" + runId, result)
+	return result
+
+
+def rawWindow(path, startMs, endMs):
+	"""Raw points the historian returns for [startMs, endMs]: count plus first and last timestamps."""
+	dataset = system.historian.queryRawPoints(paths=[path], startTime=system.date.fromMillis(long(startMs)),
+		endTime=system.date.fromMillis(long(endMs)), returnFormat="TALL")
+	column = list(dataset.getColumnNames()).index("timestamp")
+	stamps = [system.date.toMillis(dataset.getValueAt(row, column)) for row in range(dataset.getRowCount())]
+	return {"count": len(stamps), "first": stamps[:3], "last": stamps[-3:]}
+
+
+def probeNative(runId):
+	"""Replay the Historian to Historian window sequence for a UI test tag and report each window's raw read."""
+	migrate = exchange.historyMigration.migrate
+	path = _path("Core", "hmsrc", "ui/%s/native" % runId)
+	everything = rawWindow(path, _nowMs() - 400 * DAY_MS, _nowMs())
+	current = long(system.date.toMillis(system.date.getDate(2000, 0, 1)))
+	endMs = _nowMs()
+	windowMs = 480 * 3600000L
+	windows = []
+	while current < endMs:
+		chunkEnd = min(current + windowMs, endMs)
+		result = rawWindow(path, current - 1, chunkEnd + 1)
+		inWindow = len([1 for stamp in result["first"] + result["last"] if current <= stamp < chunkEnd])
+		if result["count"]:
+			windows.append({"start": current, "end": chunkEnd, "count": result["count"], "first": result["first"], "last": result["last"]})
+		windowMs = migrate._nextWindow(windowMs, result["count"], 2500)
+		current = chunkEnd
+	data = {"all": everything, "windows": windows, "sum": sum([w["count"] for w in windows])}
+	_write("probe_" + runId, data)
+	return {"all": everything["count"], "sum": data["sum"], "windows": len(windows)}
+
+
+def seedBig(runId, count=60000):
+	"""Seed a large Core tag (one point a minute) so a UI test can pause and cancel a running job."""
+	tagPath = "ui/%s/big" % runId
+	return seed("Core", "hmsrc", [tagPath], count=count, stepMs=60000, name="big_" + runId)
+
+
+def retireForUi(runId, database="pgHist", systemName="hmsrc", tagPath=None):
+	"""Retire a UI test tag (so the Unretire Tags tool has something to restore); return its id and retired value."""
+	tagPath = tagPath or "ui/%s/sameDb" % runId
+	logicalId = systemMap(database, systemName)["logicalid"]
+	identifier = tagId(database, logicalId, tagPath)
+	system.db.runPrepUpdate("UPDATE sqlth_te SET retired = ? WHERE id = ?", [_nowMs(), identifier], database)
+	return {"id": identifier, "retired": system.db.runScalarPrepQuery("SELECT retired FROM sqlth_te WHERE id = ?", [identifier], database)}
+
+
+def retiredValue(identifier, database="pgHist"):
+	"""The retired column of one sqlth_te row (None when the tag is active)."""
+	return system.db.runScalarPrepQuery("SELECT retired FROM sqlth_te WHERE id = ?", [identifier], database)

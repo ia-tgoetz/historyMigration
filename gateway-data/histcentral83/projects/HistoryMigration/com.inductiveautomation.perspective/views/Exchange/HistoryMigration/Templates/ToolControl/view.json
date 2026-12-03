@@ -3,7 +3,7 @@
     "job": {}
   },
   "params": {
-    "tool": "CsvMigrator"
+    "tool": ""
   },
   "propConfig": {
     "custom.job": {
@@ -50,9 +50,10 @@
           }
         },
         "meta": {
-          "name": "Pause",
+          "name": "PauseButton",
           "tooltip": {
-            "text": "Stop at the next checkpoint; press Migrate (Resume) to continue."
+            "enabled": true,
+            "text": "Stops at the next checkpoint and keeps the progress. Click Resume to continue."
           }
         },
         "position": {
@@ -78,7 +79,7 @@
           "style": {
             "margin": "2px"
           },
-          "text": "PAUSE"
+          "text": "Pause"
         },
         "type": "ia.input.button"
       },
@@ -87,7 +88,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\texchange.historyMigration.jobs.requestCancel(self.view.params.tool)"
+                "script": "\tlabel \u003d exchange.historyMigration.jobs.getToolLabel(self.view.params.tool)\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\",\n\t\tparams\u003d{\"message\": \"Cancel the **%s** job?\\n\\nIt stops at the next checkpoint and its saved progress is discarded. Rows already copied stay in the target.\" % label, \"confirmText\": \"Cancel Job\", \"isDestructive\": True,\n\t\t\t\"messageType\": \"exchange.historyMigration.toolControl.confirmAction\",\n\t\t\t\"payload\": {\"tool\": self.view.params.tool, \"action\": \"cancel\"}, \"popupId\": \"exchange.historyMigration.confirm\"},\n\t\ttitle\u003d\"Cancel \" + label, modal\u003dTrue, overlayDismiss\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -95,7 +96,11 @@
           }
         },
         "meta": {
-          "name": "Cancel"
+          "name": "CancelButton",
+          "tooltip": {
+            "enabled": true,
+            "text": "Stops the job at the next checkpoint and discards its saved progress."
+          }
         },
         "position": {
           "basis": "50%",
@@ -105,7 +110,7 @@
           "props.enabled": {
             "binding": {
               "config": {
-                "expression": "{view.custom.job.isRunning}"
+                "expression": "{view.custom.job.isRunning} || {view.custom.job.canResume}"
               },
               "type": "expr"
             }
@@ -120,7 +125,7 @@
           "style": {
             "margin": "2px"
           },
-          "text": "CANCEL"
+          "text": "Cancel"
         },
         "type": "ia.input.button"
       },
@@ -129,7 +134,7 @@
           "component": {
             "onActionPerformed": {
               "config": {
-                "script": "\texchange.historyMigration.jobs.resetJob(self.view.params.tool)\n\tself.view.refreshBinding(\"custom.job\")"
+                "script": "\tlabel \u003d exchange.historyMigration.jobs.getToolLabel(self.view.params.tool)\n\tsystem.perspective.openPopup(id\u003d\"exchange.historyMigration.confirm\", view\u003d\"Exchange/HistoryMigration/Templates/ConfirmAction\",\n\t\tparams\u003d{\"message\": \"Reset the **%s**?\\n\\nIts saved progress is discarded, so a paused or failed job can no longer be resumed. Rows already copied stay in the target.\" % label, \"confirmText\": \"Reset Tool\", \"isDestructive\": True,\n\t\t\t\"messageType\": \"exchange.historyMigration.toolControl.confirmAction\",\n\t\t\t\"payload\": {\"tool\": self.view.params.tool, \"action\": \"reset\"}, \"popupId\": \"exchange.historyMigration.confirm\"},\n\t\ttitle\u003d\"Reset \" + label, modal\u003dTrue, overlayDismiss\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -137,9 +142,10 @@
           }
         },
         "meta": {
-          "name": "Reset",
+          "name": "ResetButton",
           "tooltip": {
-            "text": "Discard the saved progress so the next Migrate starts a new job."
+            "enabled": true,
+            "text": "Discard the saved progress so the next run starts from the beginning."
           }
         },
         "position": {
@@ -165,13 +171,26 @@
           "style": {
             "margin": "2px"
           },
-          "text": "Reset Tool"
+          "text": "Reset"
         },
         "type": "ia.input.button"
       }
     ],
     "meta": {
       "name": "root"
+    },
+    "scripts": {
+      "customMethods": [],
+      "extensionFunctions": null,
+      "messageHandlers": [
+        {
+          "messageType": "exchange.historyMigration.toolControl.confirmAction",
+          "pageScope": true,
+          "script": "\t# Every ToolControl on the page receives the confirmation; only the one for this tool acts\n\tif payload.get(\"tool\") !\u003d self.view.params.tool:\n\t\treturn\n\tif payload.get(\"action\") \u003d\u003d \"cancel\":\n\t\texchange.historyMigration.jobs.requestCancel(self.view.params.tool)\n\telif payload.get(\"action\") \u003d\u003d \"reset\":\n\t\ttry:\n\t\t\texchange.historyMigration.jobs.resetJob(self.view.params.tool)\n\t\texcept ValueError:\n\t\t\tpass\n\tself.view.refreshBinding(\"custom.job\")",
+          "sessionScope": false,
+          "viewScope": false
+        }
+      ]
     },
     "type": "ia.container.flex"
   }

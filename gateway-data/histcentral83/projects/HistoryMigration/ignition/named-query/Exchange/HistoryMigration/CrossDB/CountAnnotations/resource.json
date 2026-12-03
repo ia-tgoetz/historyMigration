@@ -12,23 +12,18 @@
     "fallbackValue": "",
     "maxReturnSize": 100,
     "cacheUnit": "SEC",
-    "type": "Query",
+    "type": "ScalarQuery",
     "enabled": true,
     "cacheAmount": 1,
     "cacheEnabled": false,
     "database": "{}",
     "fallbackEnabled": false,
-    "lastModificationSignature": "43c6eccd65fb039a5431c4973ed319cf112474a814535ecebe3143adcfe1e4dc",
     "permissions": [
       {
         "zone": "",
         "role": ""
       }
     ],
-    "lastModification": {
-      "actor": "admin",
-      "timestamp": "2026-04-02T09:59:36Z"
-    },
     "parameters": [
       {
         "type": "Database",
@@ -37,12 +32,22 @@
       },
       {
         "type": "Parameter",
-        "identifier": "tagPath",
+        "identifier": "newTagId",
+        "sqlType": 2
+      },
+      {
+        "type": "Parameter",
+        "identifier": "start",
+        "sqlType": 3
+      },
+      {
+        "type": "Parameter",
+        "identifier": "type",
         "sqlType": 7
       },
       {
         "type": "Parameter",
-        "identifier": "systemName",
+        "identifier": "annotationId",
         "sqlType": 7
       }
     ]

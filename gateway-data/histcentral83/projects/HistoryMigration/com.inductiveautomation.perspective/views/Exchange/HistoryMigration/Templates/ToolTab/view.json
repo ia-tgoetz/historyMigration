@@ -1,20 +1,16 @@
 {
-  "custom": {
-    "key": "value"
-  },
+  "custom": {},
   "params": {
     "currentTabIndex": 0,
     "icon": "material/info",
-    "myIndex": 1,
-    "targetPopupParams": {},
-    "targetPopupPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
-    "text": "SQL Internal Migration Tool",
-    "toolName": "value"
+    "popupParams": {},
+    "popupTitle": "",
+    "popupViewPath": "Exchange/HistoryMigration/Templates/ToolDefinition",
+    "tabIndex": 1,
+    "text": "",
+    "toolName": ""
   },
   "propConfig": {
-    "custom.key": {
-      "persistent": true
-    },
     "params.currentTabIndex": {
       "paramDirection": "input",
       "persistent": true
@@ -23,15 +19,19 @@
       "paramDirection": "input",
       "persistent": true
     },
-    "params.myIndex": {
+    "params.popupParams": {
       "paramDirection": "input",
       "persistent": true
     },
-    "params.targetPopupParams": {
+    "params.popupTitle": {
       "paramDirection": "input",
       "persistent": true
     },
-    "params.targetPopupPath": {
+    "params.popupViewPath": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.tabIndex": {
       "paramDirection": "input",
       "persistent": true
     },
@@ -46,7 +46,7 @@
   },
   "props": {
     "defaultSize": {
-      "height": 81,
+      "height": 48,
       "width": 193
     }
   },
@@ -54,7 +54,7 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "TabLabel"
         },
         "position": {
           "basis": "50px",
@@ -83,7 +83,7 @@
           "dom": {
             "onClick": {
               "config": {
-                "script": "\tid\u003d\"toolDesc\"\n\tview\u003dself.view.params.targetPopupPath\n\tparams\u003dsystem.util.jsonDecode(system.util.jsonEncode(self.view.params.targetPopupParams))\n\tsystem.perspective.openPopup(id\u003did, view\u003dview, params\u003dparams, title\u003d\"Tool Description\" , modal\u003dTrue, viewportBound\u003d True, overlayDismiss\u003dTrue)"
+                "script": "\tparams \u003d system.util.jsonDecode(system.util.jsonEncode(self.view.params.popupParams))\n\tsystem.perspective.openPopup(id\u003d\"toolDesc\", view\u003dself.view.params.popupViewPath, params\u003dparams,\n\t\ttitle\u003dself.view.params.popupTitle or \"How to Use\", modal\u003dTrue, viewportBound\u003dTrue, overlayDismiss\u003dTrue)"
               },
               "scope": "G",
               "type": "script"
@@ -91,7 +91,11 @@
           }
         },
         "meta": {
-          "name": "Icon"
+          "name": "InfoIcon",
+          "tooltip": {
+            "enabled": true,
+            "text": "How to use this tool"
+          }
         },
         "position": {
           "basis": "30px"
@@ -100,7 +104,7 @@
           "position.display": {
             "binding": {
               "config": {
-                "expression": "{view.params.currentTabIndex}\u003d{view.params.myIndex}"
+                "expression": "{view.params.currentTabIndex}\u003d{view.params.tabIndex}"
               },
               "enabled": false,
               "type": "expr"
@@ -109,7 +113,7 @@
           "props.color": {
             "binding": {
               "config": {
-                "expression": "{view.params.currentTabIndex}\u003d{view.params.myIndex}"
+                "expression": "{view.params.currentTabIndex}\u003d{view.params.tabIndex}"
               },
               "transforms": [
                 {
@@ -118,7 +122,7 @@
                   "mappings": [
                     {
                       "input": false,
-                      "output": "--neutral-50"
+                      "output": "var(--neutral-50)"
                     },
                     {
                       "input": true,
@@ -157,7 +161,7 @@
       "props.style.borderBottomWidth": {
         "binding": {
           "config": {
-            "expression": "if({view.params.currentTabIndex}\u003d{view.params.myIndex},\"4px\",\"1px\")"
+            "expression": "if({view.params.currentTabIndex}\u003d{view.params.tabIndex},\"4px\",\"1px\")"
           },
           "type": "expr"
         }
@@ -165,12 +169,13 @@
     },
     "props": {
       "style": {
-        "borderBottomColor": "--neutral-50",
+        "borderBottomColor": "var(--neutral-50)",
         "borderBottomStyle": "solid",
         "marginLeft": "4px",
         "marginRight": "4px",
         "outlineStyle": "none",
-        "padding": "4px"
+        "overflow": "hidden",
+        "padding": "2px 4px"
       }
     },
     "type": "ia.container.flex"

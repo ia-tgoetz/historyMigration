@@ -5,9 +5,10 @@
   },
   "params": {
     "enabled": false,
-    "label": "value",
-    "output": "Test",
-    "text": "Test"
+    "key": "",
+    "label": "",
+    "output": "",
+    "text": ""
   },
   "propConfig": {
     "custom.type": {
@@ -25,7 +26,7 @@
     "custom.typeCast.bool": {
       "binding": {
         "config": {
-          "path": "/root/Checkbox.props.selected"
+          "path": "/root/BooleanInput.props.selected"
         },
         "type": "property"
       }
@@ -33,7 +34,7 @@
     "custom.typeCast.numeric": {
       "binding": {
         "config": {
-          "path": "/root/NumericEntryField.props.value"
+          "path": "/root/NumberInput.props.value"
         },
         "type": "property"
       }
@@ -41,12 +42,16 @@
     "custom.typeCast.string": {
       "binding": {
         "config": {
-          "path": "/root/TextField.props.text"
+          "path": "/root/TextInput.props.text"
         },
         "type": "property"
       }
     },
     "params.enabled": {
+      "paramDirection": "input",
+      "persistent": true
+    },
+    "params.key": {
       "paramDirection": "input",
       "persistent": true
     },
@@ -65,7 +70,7 @@
         },
         "transforms": [
           {
-            "code": "\tif value[\u0027typeSel\u0027] in [\u0027Long\u0027, \u0027Double\u0027]:\n\t\treturn value[\u0027options\u0027][\u0027numeric\u0027]\n\telif value[\u0027typeSel\u0027] in [\u0027Boolean\u0027]:\n\t\treturn value[\u0027options\u0027][\u0027bool\u0027]\n\telse:\n\t\treturn value[\u0027options\u0027][\u0027string\u0027]\t",
+            "code": "\tif value[\"typeSel\"] in [\"Long\", \"Double\"]:\n\t\treturn value[\"options\"][\"numeric\"]\n\telif value[\"typeSel\"] in [\"Boolean\"]:\n\t\treturn value[\"options\"][\"bool\"]\n\treturn value[\"options\"][\"string\"]",
             "type": "script"
           }
         ],
@@ -88,7 +93,7 @@
     "children": [
       {
         "meta": {
-          "name": "Label"
+          "name": "NameLabel"
         },
         "position": {
           "basis": "25%",
@@ -115,7 +120,6 @@
             "margin": "2px"
           },
           "textStyle": {
-            "fontSize": "14px",
             "fontWeight": "bolder",
             "textAlign": "right"
           }
@@ -124,7 +128,7 @@
       },
       {
         "meta": {
-          "name": "Checkbox"
+          "name": "BooleanInput"
         },
         "position": {
           "basis": "50%",
@@ -163,7 +167,7 @@
       },
       {
         "meta": {
-          "name": "NumericEntryField"
+          "name": "NumberInput"
         },
         "position": {
           "basis": "50%",
@@ -207,7 +211,11 @@
       },
       {
         "meta": {
-          "name": "TextField"
+          "name": "TextInput",
+          "tooltip": {
+            "enabled": true,
+            "text": "Text inputs cannot be changed; reset the tool to start with new ones."
+          }
         },
         "position": {
           "basis": "50%",
@@ -222,14 +230,6 @@
               "type": "expr"
             }
           },
-          "props.enabled": {
-            "binding": {
-              "config": {
-                "expression": "{view.params.enabled}\u0026\u0026false "
-              },
-              "type": "expr"
-            }
-          },
           "props.text": {
             "binding": {
               "config": {
@@ -240,7 +240,8 @@
           }
         },
         "props": {
-          "deferUpdates": false
+          "deferUpdates": false,
+          "enabled": false
         },
         "type": "ia.input.text-field"
       }

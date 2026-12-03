@@ -28,6 +28,8 @@ STORE_BACKOFF_MS = 2000
 MIN_WINDOW_MS = 60000
 MAX_WINDOW_MS = 31 * DAY_MS
 TIMESTAMP_INDEX_SUFFIX = "t_stampndx"
+# CREATE TABLE query per database dialect (CrossDB/CreateSchema/<name>); other dialects cannot be SQL targets
+CREATE_SCHEMA_QUERIES = {"mssql": "Mssql", "postgresql": "PostgreSql", "mysql": "MySql", "mariadb": "MariaDb", "sqlite": "Sqlite"}
 
 # Rows per multi-row INSERT, bounded by each driver's bind-parameter limit (7 parameters per row)
 MAX_ROWS_PER_STATEMENT = {
@@ -158,6 +160,11 @@ def _toMillis(value):
 	return long(value)
 
 
+def _countText(count, noun):
+	"""Return a count with a thousands separator and a singular or plural noun, such as "1 row" or "2,500 rows"."""
+	return "{:,} {}{}".format(int(count), noun, "" if int(count) == 1 else "s")
+
+
 def _formatMillis(value):
 	return system.date.format(system.date.fromMillis(long(value)), "yyyy-MM-dd HH:mm")
 
@@ -206,7 +213,7 @@ class BaseMigrator(object):
 			raise
 
 	def _sendUpdate(self, step, message, status="Running", force=False):
-		"""Send a MigrationUpdate to the session that started the job (at most once a second)."""
+		"""Send a jobProgress message to the session that started the job (at most once a second)."""
 		if not self.sessionId:
 			return
 		nowMs = system.date.toMillis(system.date.now())
@@ -220,18 +227,18 @@ class BaseMigrator(object):
 			"message": message,
 			"totalRows": self.totalRows,
 			"failedRows": self.failedRows,
-			"elapseTime": system.date.millisBetween(self.startTime, system.date.now()),
+			"elapsedMs": system.date.millisBetween(self.startTime, system.date.now()),
 		}
 		try:
-			system.perspective.sendMessage("MigrationUpdate", payload, scope="session", sessionId=self.sessionId)
+			system.perspective.sendMessage("exchange.historyMigration.jobProgress", payload, scope="session", sessionId=self.sessionId)
 		except (Exception, java.lang.Throwable), error:
 			self.logger.debug("Progress message not delivered: %s" % error)
 
 	def _complete(self, sourceName, sourceType, targetName, targetType):
 		"""Mark the job complete and write the benchmarking row."""
-		message = "Complete: %d rows migrated." % self.totalRows
+		message = "Complete: %s migrated." % _countText(self.totalRows, "row")
 		if self.failedRows:
-			message += " %d rows rejected (see gateway log)." % self.failedRows
+			message += " %s rejected (see gateway log)." % _countText(self.failedRows, "row")
 		if self.warnings:
 			message += " Warnings: " + " | ".join(self.warnings[:5])
 		exchange.historyMigration.jobs.logMigrationMetrics(self.toolName, sourceName, sourceType, targetName, targetType,
@@ -286,7 +293,7 @@ class SqlSourceMigrator(BaseMigrator):
 		partition are never scanned.
 		"""
 		for table in self.sourceTables:
-			bounds = self._select("DataWiper/GetTagTimeBounds", {"database": self.sourceDatabase, "tableName": table, "tagId": oldTagId})
+			bounds = self._select("TagData/GetTagTimeBounds", {"database": self.sourceDatabase, "tableName": table, "tagId": oldTagId})
 			if not bounds or bounds[0]["min_t"] is None:
 				continue
 			start = _toMillis(bounds[0]["min_t"])
@@ -321,6 +328,8 @@ class SqlTargetMigrator(SqlSourceMigrator):
 		self.targetDialect = exchange.historyMigration.gatewayConfig.getDialect(self.targetDatabase)
 		if self.targetDialect == "oracle":
 			raise ValueError("Oracle SQL Historian databases are not supported.")
+		if self.targetDialect not in CREATE_SCHEMA_QUERIES:
+			raise ValueError("Database '%s' is not a supported target. The SQL tools write to SQL Server, PostgreSQL, MySQL, MariaDB and SQLite." % self.targetDatabase)
 		if self.targetDatabase == self.sourceDatabase:
 			targetPartitions = self.sourcePartitions
 		else:
@@ -445,7 +454,7 @@ class PartitionRouter(object):
 		if any(row["pname"] == table and row["start"] == windowEnd for row in self.rows):
 			storedEnd -= 1
 		if storedStart <= storedEnd:
-			self.migrator._update("Migration/RegisterPartition", {"database": self.database, "pName": table, "drvId": self.systemId,
+			self.migrator._update("Migration/RegisterPartition", {"database": self.database, "partitionName": table, "driverId": self.systemId,
 				"startTime": storedStart, "endTime": storedEnd})
 			self.migrator.logger.info("Registered partition window %s [%s, %s] in %s." % (table, _formatMillis(storedStart), _formatMillis(storedEnd), self.database))
 		self.rows.append({"pname": table, "drvid": self.systemId, "start": windowStart, "end": windowEnd})
@@ -471,7 +480,7 @@ class PartitionRouter(object):
 		if table in self.knownTables:
 			return
 		try:
-			self.migrator._update("CrossDB/CreateSchema_%s" % self.dialect, {"database": self.database, "tableName": table})
+			self.migrator._update("CrossDB/CreateSchema/" + CREATE_SCHEMA_QUERIES[self.dialect], {"database": self.database, "tableName": table})
 		except (Exception, java.lang.Throwable), error:
 			# The table can exist without a partition row (an earlier run stopped part way)
 			self.migrator.logger.warn("CREATE TABLE %s failed (%s); assuming it already exists." % (table, error))
@@ -534,10 +543,10 @@ class InternalMigrator(SqlTargetMigrator):
 			rows = self._update("Migration/ConsolidateTagData", parameters, txId) or 0
 			if self.deleteSourceData and not (sourceTable == targetTable and tagMap["newId"] == tagMap["oldId"]):
 				window = {"database": self.sourceDatabase, "tableName": sourceTable, "tagId": tagMap["oldId"], "startTime": start, "endTime": end}
-				sourceRows = self._scalar("DataWiper/CountTagRows", window, txId) or 0
+				sourceRows = self._scalar("TagData/CountTagRows", window, txId) or 0
 				# The copy skips timestamps the target already has; deleting those source rows would lose their values
 				if rows >= sourceRows:
-					self._update("DataWiper/DeleteTagDataChunk", window, txId)
+					self._update("TagData/DeleteTagDataChunk", window, txId)
 				else:
 					self._skippedDeletes += sourceRows - rows
 			system.db.commitTransaction(txId)
@@ -643,10 +652,10 @@ class CrossDBMigrator(SqlTargetMigrator):
 		notes = self._select("CrossDB/GetAnnotations", {"database": self.sourceDatabase, "oldTagId": tagMap["oldId"]})
 		for note in notes:
 			parameters = {"database": self.targetDatabase, "newTagId": tagMap["newId"], "start": note["start_time"],
-				"type": note["type"], "annoId": note["annotationid"]}
-			if self._scalar("CrossDB/CountAnnotation", parameters):
+				"type": note["type"], "annotationId": note["annotationid"]}
+			if self._scalar("CrossDB/CountAnnotations", parameters):
 				continue
-			parameters.update({"end": note["end_time"], "dataVal": note["datavalue"]})
+			parameters.update({"end": note["end_time"], "dataValue": note["datavalue"]})
 			self._update("CrossDB/InsertAnnotation", parameters)
 
 
@@ -735,7 +744,7 @@ class SqlToHistorianMigrator(SqlSourceMigrator):
 			self.totalRows += storeDataPoints([historyPath] * len(values[batch]), values[batch], timestamps[batch], qualities[batch], self.logger)
 		# Only delete what the historian has accepted; a rejected store raised above
 		if self.deleteSourceData and values:
-			self._update("DataWiper/DeleteTagDataChunk", {"database": self.sourceDatabase, "tableName": sourceTable,
+			self._update("TagData/DeleteTagDataChunk", {"database": self.sourceDatabase, "tableName": sourceTable,
 				"tagId": oldTagId, "startTime": start, "endTime": end})
 		return len(values)
 
@@ -814,9 +823,11 @@ class NativeToAnywhereMigrator(BaseMigrator):
 				resumeMs = None
 				continue
 			current = max(self.startMs, resumeMs) if resumeMs is not None else self.startMs
+			# Newest source timestamp already stored for this tag; nothing at or before it is copied again
+			self.lastCopiedMs = current - 1
 			windowMs = self.chunkMs
 			while current < self.endMs:
-				self._control(tagIndex, current, "Moving Data", "%s - %s" % (label, _formatMillis(current)))
+				self._control(tagIndex, max(current, self.lastCopiedMs + 1), "Moving Data", "%s - %s" % (label, _formatMillis(current)))
 				chunkEnd = min(current + windowMs, self.endMs)
 				rows = self._copyWindow(sourcePath, targetPath, current, chunkEnd)
 				windowMs = _nextWindow(windowMs, rows, self.batchSize)
@@ -826,26 +837,39 @@ class NativeToAnywhereMigrator(BaseMigrator):
 		return self._complete("historian", "historian", self.targetHistoryProvider, "historian")
 
 	def _copyWindow(self, sourcePath, targetPath, start, end):
-		dataset = system.historian.queryRawPoints(paths=[sourcePath], startTime=system.date.fromMillis(start),
-			endTime=system.date.fromMillis(end), returnFormat="TALL")
+		"""Copy the source points read for [start, end) that are newer than the last copied point.
+
+		Historians do not agree on window edges: a raw read can include the first point after the
+		end, and the next read can then leave that point out. Every point the read returns inside
+		the job's time range is therefore copied once, in timestamp order, whichever window it
+		arrives in.
+
+		Returns:
+			int: Points read for the window, used to size the next window.
+		"""
+		dataset = system.historian.queryRawPoints(paths=[sourcePath], startTime=system.date.fromMillis(start - 1),
+			endTime=system.date.fromMillis(end + 1), returnFormat="TALL")
 		columns = [str(name).lower() for name in dataset.getColumnNames()]
 		valueIndex = columns.index("value") if "value" in columns else 1
 		qualityIndex = columns.index("quality") if "quality" in columns else 2
 		timeIndex = columns.index("timestamp") if "timestamp" in columns else 3
-		values, timestamps, qualities = [], [], []
+		points = []
 		for row in range(dataset.getRowCount()):
 			timestampMs = _toMillis(dataset.getValueAt(row, timeIndex))
-			# Windows are half-open so a boundary point is copied exactly once
-			if timestampMs is None or timestampMs < start or timestampMs >= end:
+			if timestampMs is None or timestampMs <= self.lastCopiedMs or timestampMs < self.startMs or timestampMs >= self.endMs:
 				continue
 			quality = dataset.getValueAt(row, qualityIndex)
-			values.append(dataset.getValueAt(row, valueIndex))
-			timestamps.append(system.date.fromMillis(timestampMs))
-			qualities.append(int(quality) if quality is not None else 192)
+			points.append((timestampMs, dataset.getValueAt(row, valueIndex), int(quality) if quality is not None else 192))
+		points.sort(key=lambda point: point[0])
+		values = [point[1] for point in points]
+		timestamps = [system.date.fromMillis(point[0]) for point in points]
+		qualities = [point[2] for point in points]
 		for index in range(0, len(values), self.batchSize):
 			batch = slice(index, index + self.batchSize)
 			self.totalRows += storeDataPoints([targetPath] * len(values[batch]), values[batch], timestamps[batch], qualities[batch], self.logger)
-		return len(values)
+		if points:
+			self.lastCopiedMs = points[-1][0]
+		return dataset.getRowCount()
 
 
 # =============================================================================
@@ -1029,7 +1053,7 @@ def startMigration(tool, config=None, sessionId=None, resume=False):
 	Args:
 		tool (str): A key of MIGRATORS.
 		config (dict): Tool inputs (see the tool's class docstring). Ignored on resume.
-		sessionId (str): Perspective session that receives MigrationUpdate messages.
+		sessionId (str): Perspective session that receives exchange.historyMigration.jobProgress messages.
 		resume (bool): Continue the tool's paused or interrupted job.
 
 	Returns:
@@ -1088,11 +1112,11 @@ def startFromUi(tool, config, sessionId):
 	Args:
 		tool (str): A key of MIGRATORS.
 		config (dict): Inputs built from the view (Perspective objects are accepted).
-		sessionId (str): The calling session; receives MigrationUpdate messages.
+		sessionId (str): The calling session; receives exchange.historyMigration.jobProgress messages.
 
 	Returns:
 		dict: {"ok": bool, "message": str}. Failures are also sent to the session as a
-		MigrationUpdate with status "Error" so the status popup shows them.
+		jobProgress message with status "Error" so the status popup shows them.
 	"""
 	try:
 		state = exchange.historyMigration.jobs.getState(tool, "none")
@@ -1110,8 +1134,8 @@ def startFromUi(tool, config, sessionId):
 		logger.warn("%s did not start: %s" % (tool, message))
 		if sessionId:
 			payload = {"tool": tool, "status": "Error", "step": "Not started", "message": message,
-				"totalRows": 0, "failedRows": 0, "elapseTime": 0}
-			system.perspective.sendMessage("MigrationUpdate", payload, scope="session", sessionId=sessionId)
+				"totalRows": 0, "failedRows": 0, "elapsedMs": 0}
+			system.perspective.sendMessage("exchange.historyMigration.jobProgress", payload, scope="session", sessionId=sessionId)
 		return {"ok": False, "message": message}
 
 
@@ -1226,10 +1250,10 @@ def deleteTagHistory(tagId, database, chunkDays=1):
 	project = system.util.getProjectName()
 	chunkMs = long(chunkDays) * DAY_MS
 	totalDeleted = 0
-	partitions = _datasetRows(system.db.execQuery(path=NQ_ROOT + "DataWiper/GetPartitions", parameters={"database": database}, project=project))
+	partitions = _datasetRows(system.db.execQuery(path=NQ_ROOT + "TagData/GetPartitions", parameters={"database": database}, project=project))
 	for partition in partitions:
 		table = partition["pname"]
-		bounds = _datasetRows(system.db.execQuery(path=NQ_ROOT + "DataWiper/GetTagTimeBounds",
+		bounds = _datasetRows(system.db.execQuery(path=NQ_ROOT + "TagData/GetTagTimeBounds",
 			parameters={"database": database, "tableName": table, "tagId": tagId}, project=project))
 		if not bounds or bounds[0]["min_t"] is None:
 			continue
@@ -1237,10 +1261,63 @@ def deleteTagHistory(tagId, database, chunkDays=1):
 		end = _toMillis(bounds[0]["max_t"]) + 1
 		while current < end:
 			chunkEnd = min(current + chunkMs, end)
-			totalDeleted += system.db.execUpdate(path=NQ_ROOT + "DataWiper/DeleteTagDataChunk", parameters={"database": database,
+			totalDeleted += system.db.execUpdate(path=NQ_ROOT + "TagData/DeleteTagDataChunk", parameters={"database": database,
 				"tableName": table, "tagId": tagId, "startTime": current, "endTime": chunkEnd}, project=project) or 0
 			current = chunkEnd
-	system.db.execUpdate(path=NQ_ROOT + "DataWiper/DeleteAnnotations", parameters={"database": database, "tagId": tagId}, project=project)
-	system.db.execUpdate(path=NQ_ROOT + "DataWiper/DeleteTagEntity", parameters={"database": database, "tagId": tagId}, project=project)
+	system.db.execUpdate(path=NQ_ROOT + "TagData/DeleteAnnotations", parameters={"database": database, "tagId": tagId}, project=project)
+	system.db.execUpdate(path=NQ_ROOT + "TagData/DeleteTagEntity", parameters={"database": database, "tagId": tagId}, project=project)
 	wiperLogger.info("Deleted %d rows and the sqlth_te entry for tag id %s in %s." % (totalDeleted, tagId, database))
 	return totalDeleted
+
+
+def deleteTagHistoryFromUi(tagId, database, chunkDays, tagPath, sessionId, pageId):
+	"""Start deleting one SQL Historian tag's history for the Delete SQL History view.
+
+	Turns off history logging for the tag (when it is on this gateway), then runs
+	deleteTagHistory() in the background. The page is told when it finishes through
+	exchange.historyMigration.deleteSqlHistory.deleteComplete ({"rows", "database"} or
+	{"error"}), exchange.historyMigration.refreshTagList and, always last,
+	exchange.historyMigration.deleteSqlHistory.deleteFinished.
+
+	Args:
+		tagId (int): sqlth_te id of the tag.
+		database (str): Database connection of the SQL Historian.
+		chunkDays (int): Days per DELETE statement.
+		tagPath (str): Full tag path on this gateway, or None for a tag of another system.
+		sessionId (str): Perspective session to notify.
+		pageId (str): Perspective page to notify.
+
+	Returns:
+		dict: {"ok": bool, "message": str}. Nothing is changed when ok is False.
+	"""
+	wiperLogger = system.util.getLogger("exchange.historyMigration.script.migrate.DataWiper")
+	try:
+		chunkDays = int(chunkDays or 0)
+	except (TypeError, ValueError):
+		chunkDays = 0
+	if tagId is None or not database or chunkDays <= 0:
+		return {"ok": False, "message": "Select a tag and a chunk size of at least 1 day first."}
+	if exchange.historyMigration.gatewayConfig.getDialect(database) in exchange.historyMigration.gatewayConfig.SQL_TOOL_UNSUPPORTED_DIALECTS:
+		return {"ok": False, "message": "Database '%s' is not supported by the SQL tools." % database}
+	if tagPath:
+		# Stop new history for the tag before deleting what is stored
+		system.tag.writeBlocking([tagPath + ".historyEnabled"], [False])
+
+	target = {"scope": "page", "sessionId": sessionId, "pageId": pageId}
+
+	def work():
+		try:
+			rows = deleteTagHistory(tagId, database, chunkDays)
+			result = {"rows": rows, "tagId": tagId, "database": database}
+		except (Exception, java.lang.Throwable), error:
+			wiperLogger.error("Delete of tag id %s in %s failed: %s" % (tagId, database, error))
+			result = {"error": str(error), "tagId": tagId, "database": database}
+		try:
+			system.perspective.sendMessage("exchange.historyMigration.deleteSqlHistory.deleteComplete", payload=result, **target)
+			system.perspective.sendMessage("exchange.historyMigration.refreshTagList", payload={}, **target)
+		finally:
+			system.perspective.sendMessage("exchange.historyMigration.deleteSqlHistory.deleteFinished", payload={}, **target)
+
+	wiperLogger.info("Deleting history of tag id %s in %s (%d day chunks)." % (tagId, database, chunkDays))
+	system.util.invokeAsynchronous(work, description="exchange.historyMigration.deleteTagHistory")
+	return {"ok": True, "message": "Deleting..."}

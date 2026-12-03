@@ -2,7 +2,7 @@
   "custom": {
     "lastToolUpdates": {},
     "selectedTool": {
-      "name": "CsvMigrator"
+      "name": "InternalMigrator"
     }
   },
   "params": {},
@@ -10,26 +10,7 @@
     "custom.lastToolUpdates": {
       "persistent": true
     },
-    "custom.selectedTool": {
-      "binding": {
-        "config": {
-          "struct": {
-            "dropdownOptions": "{/root/Dropdown.props.options}",
-            "index": "{/root/Dropdown.props.value}"
-          },
-          "waitOnAll": true
-        },
-        "transforms": [
-          {
-            "code": "\ttry:\n\t\treturn {\"name\": value[\u0027dropdownOptions\u0027][value[\u0027index\u0027]][\u0027label\u0027]}\n\texcept:\n\t\treturn {\"name\": None}",
-            "type": "script"
-          }
-        ],
-        "type": "expr-struct"
-      },
-      "persistent": true
-    },
-    "custom.selectedUDTData": {
+    "custom.selectedJob": {
       "binding": {
         "config": {
           "struct": {
@@ -46,6 +27,21 @@
         ],
         "type": "expr-struct"
       }
+    },
+    "custom.selectedTool": {
+      "binding": {
+        "config": {
+          "path": "/root/ToolDropdown.props.value"
+        },
+        "transforms": [
+          {
+            "code": "\treturn {\"name\": value}",
+            "type": "script"
+          }
+        ],
+        "type": "property"
+      },
+      "persistent": true
     }
   },
   "props": {
@@ -57,17 +53,27 @@
     "children": [
       {
         "meta": {
-          "name": "Dropdown"
+          "name": "ToolDropdown",
+          "tooltip": {
+            "enabled": true,
+            "text": "The tool whose job is shown below"
+          }
         },
         "position": {
           "basis": "36px"
         },
         "propConfig": {
-          "custom.selIndex": {
+          "props.options": {
             "binding": {
               "config": {
-                "expression": "{this.props.options}[{this.props.value}]"
+                "expression": "1"
               },
+              "transforms": [
+                {
+                  "code": "\treturn exchange.historyMigration.jobs.getToolOptions()",
+                  "type": "script"
+                }
+              ],
               "type": "expr"
             }
           },
@@ -79,45 +85,20 @@
           }
         },
         "props": {
-          "options": [
-            {
-              "label": "InternalMigrator",
-              "value": 0
-            },
-            {
-              "label": "CrossDBMigrator",
-              "value": 1
-            },
-            {
-              "label": "CsvMigrator",
-              "value": 2
-            },
-            {
-              "label": "SqlToNative",
-              "value": 3
-            },
-            {
-              "label": "NativeMigrator",
-              "value": 4
-            },
-            {
-              "label": "VirtualMigrator",
-              "value": 5
-            }
-          ],
+          "options": [],
           "placeholder": {
-            "text": "Select Tool..."
+            "text": "Select a tool..."
           },
           "style": {
             "margin": "4px"
           },
-          "value": 2
+          "value": "InternalMigrator"
         },
         "type": "ia.input.dropdown"
       },
       {
         "meta": {
-          "name": "toolControl"
+          "name": "ToolControl"
         },
         "position": {
           "basis": "45px"
@@ -133,16 +114,46 @@
           }
         },
         "props": {
-          "path": "Exchange/HistoryMigration/Templates/toolControl"
+          "path": "Exchange/HistoryMigration/Templates/ToolControl"
         },
         "type": "ia.display.view"
       },
       {
-        "custom": {
-          "udtInstance": "value"
-        },
         "meta": {
-          "name": "Status"
+          "name": "JobSummaryLabel"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "config": {
+                "path": "view.custom.selectedJob"
+              },
+              "transforms": [
+                {
+                  "code": "\treturn exchange.historyMigration.jobs.describeJob(value)",
+                  "type": "script"
+                }
+              ],
+              "type": "property"
+            }
+          }
+        },
+        "props": {
+          "style": {
+            "margin": "4px",
+            "padding": "4px",
+            "whiteSpace": "pre-wrap"
+          }
+        },
+        "type": "ia.display.label"
+      },
+      {
+        "meta": {
+          "name": "JobStateRepeater"
         },
         "position": {
           "shrink": 0
@@ -151,11 +162,11 @@
           "props.instances": {
             "binding": {
               "config": {
-                "path": "view.custom.selectedUDTData"
+                "path": "view.custom.selectedJob"
               },
               "transforms": [
                 {
-                  "code": "\tinstances \u003d []\n\tif not value:\n\t\treturn instances\n\tfor key in (\"status\", \"message\", \"jobId\", \"tagIndex\", \"lastTimestamp\", \"totalRows\", \"failedRows\", \"updatedAt\"):\n\t\ttext \u003d value.get(key)\n\t\tif key in (\"lastTimestamp\", \"updatedAt\") and text:\n\t\t\ttext \u003d system.date.format(system.date.fromMillis(long(text)), \"yyyy-MM-dd HH:mm:ss\")\n\t\tinstances.append({\"label\": key, \"text\": text})\n\treturn instances",
+                  "code": "\treturn exchange.historyMigration.jobs.describeState(value)",
                   "type": "script"
                 }
               ],
@@ -170,7 +181,7 @@
             "grow": 0,
             "shrink": 0
           },
-          "path": "Exchange/HistoryMigration/Templates/statusView",
+          "path": "Exchange/HistoryMigration/Templates/StatusRow",
           "style": {
             "margin": "4px"
           },
@@ -182,11 +193,8 @@
       {
         "children": [
           {
-            "custom": {
-              "udtInstance": "value"
-            },
             "meta": {
-              "name": "Config"
+              "name": "ConfigRepeater"
             },
             "position": {
               "shrink": 0
@@ -195,11 +203,11 @@
               "props.instances": {
                 "binding": {
                   "config": {
-                    "path": "view.custom.selectedUDTData"
+                    "path": "view.custom.selectedJob"
                   },
                   "transforms": [
                     {
-                      "code": "\tinstances \u003d []\n\tconfig \u003d (value or {}).get(\u0027config\u0027) or {}\n\tfor key in sorted(config.keys()):\n\t\tinstances.append({\"label\": key, \"text\": config[key], \"output\": config[key], \"enabled\": value.get(\u0027canResume\u0027, False)})\n\treturn instances",
+                      "code": "\t# Inputs are editable only while the job can be resumed; the job resumes with the new values\n\tinstances \u003d []\n\tconfig \u003d (value or {}).get(\"config\") or {}\n\tfor key in sorted(config.keys()):\n\t\tinstances.append({\"key\": key, \"label\": exchange.historyMigration.jobs.getConfigLabel(key), \"text\": config[key],\n\t\t\t\"output\": config[key], \"enabled\": value.get(\"canResume\", False)})\n\treturn instances",
                       "type": "script"
                     }
                   ],
@@ -214,7 +222,7 @@
                 "grow": 0,
                 "shrink": 0
               },
-              "path": "Exchange/HistoryMigration/Templates/configEdit",
+              "path": "Exchange/HistoryMigration/Templates/ConfigField",
               "style": {
                 "margin": "4px"
               },
@@ -229,7 +237,7 @@
               "component": {
                 "onActionPerformed": {
                   "config": {
-                    "script": "\t# Only scalar inputs of a paused job can change; the job resumes with them\n\texchange.historyMigration.jobs.updateConfig(self.view.custom.selectedTool.name, self.custom.config.configs)\n\tself.view.refreshBinding(\"custom.selectedUDTData\")"
+                    "script": "\t# Only scalar inputs of a paused job can change; the job resumes with them\n\texchange.historyMigration.jobs.updateConfig(self.view.custom.selectedTool.name, self.custom.config.configs)\n\tself.view.refreshBinding(\"custom.selectedJob\")"
                   },
                   "scope": "G",
                   "type": "script"
@@ -237,7 +245,11 @@
               }
             },
             "meta": {
-              "name": "Button"
+              "name": "ApplyConfigButton",
+              "tooltip": {
+                "enabled": true,
+                "text": "Save the changed inputs. The paused job resumes with them."
+              }
             },
             "position": {
               "basis": "34px"
@@ -246,11 +258,11 @@
               "custom.config": {
                 "binding": {
                   "config": {
-                    "path": "../Config.props.instances"
+                    "path": "../ConfigRepeater.props.instances"
                   },
                   "transforms": [
                     {
-                      "code": "\tconfigs\u003d{}\n\tstatus\u003dFalse\n\tfor x in value:\n\t\tif x[\u0027output\u0027]!\u003dx[\u0027text\u0027]:\n\t\t\tstatus\u003dTrue\n\t\tkey\u003dx[\u0027label\u0027]\n\t\tval\u003dx[\u0027output\u0027]\n\t\tconfigs[key]\u003dval\n\treturn {\u0027configs\u0027: configs, \u0027status\u0027:status}\n\t\n#\tsystem.tag.writeBlocking([base_tag + \"Config\"], [new_config])",
+                      "code": "\tconfigs \u003d {}\n\tchanged \u003d False\n\tfor instance in value:\n\t\tif instance[\"output\"] !\u003d instance[\"text\"]:\n\t\t\tchanged \u003d True\n\t\tconfigs[instance[\"key\"]] \u003d instance[\"output\"]\n\treturn {\"configs\": configs, \"status\": changed}",
                       "type": "script"
                     }
                   ],
@@ -262,7 +274,7 @@
                   "config": {
                     "struct": {
                       "changes": "{this.custom.config.status}",
-                      "data": "{view.custom.selectedUDTData}"
+                      "data": "{view.custom.selectedJob}"
                     },
                     "waitOnAll": true
                   },
@@ -280,19 +292,19 @@
               "style": {
                 "margin": "4px"
               },
-              "text": "ApplyConfigs"
+              "text": "Apply Changes"
             },
             "type": "ia.input.button"
           }
         ],
         "meta": {
-          "name": "FlexContainer"
+          "name": "ConfigPanel"
         },
         "propConfig": {
           "position.display": {
             "binding": {
               "config": {
-                "expression": "len({view.custom.selectedUDTData.config})\u003e0"
+                "expression": "len({view.custom.selectedJob.config})\u003e0"
               },
               "type": "expr"
             }
@@ -301,7 +313,7 @@
         "props": {
           "direction": "column",
           "style": {
-            "backgroundColor": "--neutral-30",
+            "backgroundColor": "var(--neutral-30)",
             "borderBottomLeftRadius": "8px",
             "borderBottomRightRadius": "8px",
             "borderTopLeftRadius": "8px",
@@ -313,11 +325,8 @@
         "type": "ia.container.flex"
       },
       {
-        "custom": {
-          "udtInstance": "value"
-        },
         "meta": {
-          "name": "Live"
+          "name": "LastUpdateRepeater"
         },
         "position": {
           "shrink": 0
@@ -330,7 +339,7 @@
               },
               "transforms": [
                 {
-                  "code": "\tinstances\u003d[]\n\tfor key in value.keys():\n\t\tif key in value.keys():\n\t\t\tinstances.append({\n\t\t\t  \"label\": key,\n\t\t\t  \"text\": value[key]\n\t\t\t})\n\treturn instances",
+                  "code": "\treturn exchange.historyMigration.jobs.describeProgress(value)",
                   "type": "script"
                 }
               ],
@@ -344,7 +353,7 @@
             "basis": "auto",
             "shrink": 0
           },
-          "path": "Exchange/HistoryMigration/Templates/statusView",
+          "path": "Exchange/HistoryMigration/Templates/StatusRow",
           "style": {
             "margin": "4px",
             "marginTop": "32px"
@@ -361,7 +370,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "backgroundColor": "--neutral-20"
+        "backgroundColor": "var(--neutral-20)"
       }
     },
     "scripts": {
@@ -369,10 +378,17 @@
       "extensionFunctions": null,
       "messageHandlers": [
         {
-          "messageType": "MigrationUpdate",
+          "messageType": "exchange.historyMigration.jobProgress",
           "pageScope": true,
-          "script": "\tself.view.custom.lastToolUpdates \u003d payload\n\ttry:\n\t\tself.getChild(\"Dropdown\").props.value \u003d exchange.historyMigration.jobs.TOOLS.index(payload.get(\u0027tool\u0027))\n\texcept ValueError:\n\t\tpass",
+          "script": "\tself.view.custom.lastToolUpdates \u003d payload\n\tif payload.get(\"tool\") in exchange.historyMigration.jobs.TOOLS:\n\t\tself.getChild(\"ToolDropdown\").props.value \u003d payload.get(\"tool\")",
           "sessionScope": true,
+          "viewScope": false
+        },
+        {
+          "messageType": "exchange.historyMigration.selectTool",
+          "pageScope": true,
+          "script": "\t# Sent by the main view when the user opens a tool\u0027s tab\n\tif payload.get(\"tool\") in exchange.historyMigration.jobs.TOOLS:\n\t\tself.getChild(\"ToolDropdown\").props.value \u003d payload.get(\"tool\")",
+          "sessionScope": false,
           "viewScope": false
         }
       ]
