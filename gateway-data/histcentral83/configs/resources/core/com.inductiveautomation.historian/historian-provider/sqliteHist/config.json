@@ -8,6 +8,7 @@
       "enabled": true,
       "optimized": false,
       "optimizedWindowSeconds": 60,
+      "partitionSeedQueryLimit": 2,
       "size": 1,
       "sizeUnits": "MONTH"
     },

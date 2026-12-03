@@ -9,11 +9,11 @@
   ],
   "attributes": {
     "lastModification": {
-      "actor": "admin",
-      "timestamp": "2026-04-01T17:34:42Z"
+      "actor": "Script - WebDev - HistoryMigration:_validate/script/exchange_historyMigration_gatewayConfig_setHistoryProviderEnabled:doGet",
+      "timestamp": "2026-12-03T00:50:22Z"
     },
     "uuid": "df0ed88b-ff8c-4d37-9fd0-13001f7c3fff",
-    "lastModificationSignature": "4bfded9c7589f65a55bc4ba19485d4eb599dec3a7793828d2a34e5cab082c5b5",
+    "lastModificationSignature": "e421e6e413d6f97b6992eaf81f936a9cfb9b9975dfd5324a30cee8c44eb2b679",
     "enabled": false
   }
 }

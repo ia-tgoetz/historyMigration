@@ -44,4 +44,11 @@
 
 # .env file - Create your own locally from the .env.example
 *.env
-/Context
+
+# Local data and customer context: never committed
+/extraData/*
+!/extraData/.gitkeep
+/Context/
+
+# Gateway API tokens (minted locally for testing)
+**/configs/resources/core/ignition/api-token/
